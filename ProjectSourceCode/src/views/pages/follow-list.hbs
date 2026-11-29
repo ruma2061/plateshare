@@ -1,7 +1,7 @@
 
-<div class="container mt-4">
+<main class="container recipe-page py-4 py-md-5">
 
-  <h2>{{profileUser.username}}'s {{listTitle}}</h2>
+  <h1 class="h3">{{profileUser.username}}'s {{listTitle}}</h1>
 
   <a href="/profile/{{profileUser.username}}"
      class="btn btn-outline-secondary mb-4">
@@ -12,7 +12,7 @@
 
     {{#each users}}
     <div class="list-group-item">
-        <div class="d-flex justify-content-between align-items-center">
+        <div class="connection-row">
 
         <a href="/profile/{{this.username}}">
             {{this.username}}
@@ -46,4 +46,4 @@
 
   </div>
 
-</div>
+</main>

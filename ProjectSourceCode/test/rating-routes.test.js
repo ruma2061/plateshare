@@ -149,3 +149,19 @@ test('Rated tab and profile show 10-point scores sorted best first', async () =>
     assert.doesNotMatch(html, /\/ 5</, url);
   }
 });
+
+test('a failed rating save leaves the comparison available to retry', async () => {
+  const alice = await site.client(1);
+  await alice.request('/recipes/4/rate', { _csrf: alice.token, sentiment: 'like' });
+  await alice.request('/recipes/5/rate', { _csrf: alice.token, sentiment: 'like' });
+  const answer = () => alice.request('/recipes/5/rate/answer', { _csrf: alice.token, answer: 'better' });
+  await db.none('ALTER TABLE ratings ADD CONSTRAINT block_test_save CHECK (recipe_id <> 5)');
+  try {
+    assert.equal((await answer()).status, 500);
+  } finally {
+    await db.none('ALTER TABLE ratings DROP CONSTRAINT block_test_save');
+  }
+  assert.equal((await alice.request('/recipes/5/rate')).status, 200);
+  assert.equal((await answer()).headers.get('location'), '/recipes/5#rating');
+  assert.deepEqual((await myRatings()).map(row => row.recipe_id), [5, 4]);
+});

@@ -98,3 +98,15 @@ test('finish and skip set a single completion flag, never requiring onboarding a
   assert.equal((await db.one('SELECT onboarding_completed FROM users WHERE user_id = 1')).onboarding_completed, true);
   assert.equal((await newcomer.request('/profile')).headers.get('location'), '/profile/new_cook');
 });
+
+test('switching back to public during onboarding accepts pending followers', async () => {
+  const newcomer = await site.client(1);
+  const follower = await site.client(3);
+  await saveProfile(newcomer, { is_private: 'true' });
+  await follower.request('/follow/1', { _csrf: follower.token });
+  const pending = () => db.any('SELECT requester_id FROM follow_requests WHERE recipient_id = 1');
+  assert.deepEqual(await pending(), [{ requester_id: 3 }]);
+  assert.equal((await saveProfile(newcomer)).status, 303);
+  assert.deepEqual(await pending(), []);
+  assert.deepEqual(await db.any('SELECT follower_id FROM follows WHERE following_id = 1'), [{ follower_id: 3 }]);
+});

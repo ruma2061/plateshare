@@ -8,7 +8,6 @@
   const status = photo.querySelector('[data-photo-status]');
   const remove = photo.querySelector('[data-photo-remove]');
   const form = photo.closest('form');
-  const url = form.querySelector('[data-photo-url]');
   const savedPhoto = preview.getAttribute('src') || '';
   let previewUrl;
   let dragDepth = 0;
@@ -76,10 +75,7 @@
     choosePhoto(input.files);
   });
   remove.addEventListener('change', () => {
-    if (remove.checked) {
-      input.value = '';
-      url.value = '';
-    }
+    if (remove.checked) input.value = '';
     resetPreview();
     status.classList.remove('text-danger');
     status.textContent = remove.checked ? 'Your photo will be removed when you save.' : 'Your current photo is unchanged.';

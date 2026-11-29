@@ -111,3 +111,10 @@ test('JPEG and WebP uploads work; multiple files and invalid details never repla
   assert.equal((await alice.request('/profile/details', profileForm(alice, { display_name: 'A' }))).status, 400);
   assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, saved);
 });
+
+test('editing settings preserves existing avatar URLs with an uppercase HTTPS scheme', async () => {
+  await db.none("UPDATE users SET avatar_url = 'HTTPS://example.com/alice.jpg' WHERE user_id = 1");
+  const alice = await site.client(1);
+  const settings = await (await alice.request('/settings/profile')).text();
+  assert.match(settings, /id="avatar_url"[^>]*value="HTTPS:\/\/example.com\/alice.jpg"/);
+});

@@ -19,7 +19,7 @@
       <div class="mb-3">
         <label for="avatar_url" class="form-label">Photo URL (optional)</label>
         <input id="avatar_url" name="avatar_url" class="form-control" type="url" maxlength="2000" placeholder="https://example.com/photo.jpg" value="{{profileUser.avatar_url}}">
-        <small class="text-muted">Use a public HTTPS image URL. File uploads can be added later.</small>
+        <small class="text-muted">Use a public HTTPS image URL. You can also upload a photo from your profile settings.</small>
       </div>
       <fieldset class="mb-3">
         <legend class="fs-6">Account visibility</legend>
@@ -34,7 +34,7 @@
     <p>You can follow public accounts immediately. Private accounts require approval.</p>
     <div class="list-group mb-4">
       {{#each profiles}}
-        <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+        <div class="list-group-item connection-row">
           <div><a href="/profile/{{username}}">{{#if display_name}}{{display_name}}{{else}}{{username}}{{/if}}</a>
             <small class="text-secondary">@{{username}}{{#if is_private}} · Private{{/if}}</small></div>
           {{#if is_following}}<span class="text-success">Following</span>

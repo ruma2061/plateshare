@@ -179,3 +179,11 @@ test('repeated search and registration fields return 400 and the app keeps servi
   ])).status, 400);
   assert.equal((await guest.request('/login')).status, 200);
 });
+
+test('Find cooks matches underscores literally in usernames', async () => {
+  await db.none("INSERT INTO users (username, password_hash) VALUES ('home_cook', 'hash'), ('homeXcook', 'hash')");
+  const viewer = await site.client(1);
+  const html = await (await viewer.request('/discover?q=home_cook')).text();
+  assert.match(html, /href="\/profile\/home_cook"/);
+  assert.doesNotMatch(html, /href="\/profile\/homeXcook"/);
+});

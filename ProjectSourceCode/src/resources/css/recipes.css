@@ -88,6 +88,7 @@ a { text-underline-offset: .22em; }
 .profile-photo-controls { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .library-identity h2 { overflow-wrap: anywhere; }
 .profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.connection-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; overflow-wrap: anywhere; }
 .profile-connections { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1.25rem 0; font-size: .9375rem; }
 .profile-connections a { color: var(--ps-ink); text-decoration: none; }
 .profile-connections a:hover { text-decoration: underline; }

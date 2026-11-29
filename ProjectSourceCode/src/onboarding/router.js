@@ -3,6 +3,7 @@ const auth = require('../middleware/auth');
 const { verifyCsrf } = require('../middleware/csrf');
 const { recipeVisibility } = require('../recipes/visibility');
 const { parseProfileDetails } = require('./profile');
+const { approvePendingFollowers } = require('../profiles/follows');
 const { receiveProfilePhoto, encodeProfilePhoto, profilePhotoFields } = require('../profiles/photo');
 
 function createOnboardingRouter(db) {
@@ -48,10 +49,15 @@ function createOnboardingRouter(db) {
           avatar_url: req.body.avatar_url, is_private: req.body.is_private === 'true' },
       });
     }
-    await db.none(`UPDATE users SET display_name = $1, bio = $2, avatar_url = $3,
-      is_private = $4 WHERE user_id = $5`,
-      [profile.displayName, profile.bio, profile.avatarUrl, req.body.is_private === 'true', userId]);
-    return res.redirect(303, '/onboarding/friends');
+    const makePrivate = req.body.is_private === 'true';
+    const updated = await db.tx(async tx => {
+      const row = await tx.oneOrNone(`UPDATE users SET display_name = $1, bio = $2, avatar_url = $3,
+        is_private = $4 WHERE user_id = $5 AND NOT onboarding_completed RETURNING user_id`,
+        [profile.displayName, profile.bio, profile.avatarUrl, makePrivate, userId]);
+      if (row && !makePrivate) await approvePendingFollowers(tx, userId);
+      return row;
+    });
+    return res.redirect(303, updated ? '/onboarding/friends' : '/recipes');
   }));
 
   router.get('/onboarding/friends', asyncRoute(async (req, res) => {
