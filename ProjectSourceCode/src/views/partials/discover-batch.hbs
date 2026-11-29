@@ -28,10 +28,10 @@
           {{> recipe-save recipe=this csrfToken=@root.csrfToken returnTo=returnTo inline=true}}
         </div>
         {{#if description}}<p class="feed-description">{{description}}</p>{{/if}}
-        <nav class="feed-detail-links" aria-label="{{title}} activity">
+        <div class="feed-detail-links">
           <a href="/recipes/{{recipe_id}}#comments" data-feed-recipe-link>Comments</a>
           <a href="/recipes/{{recipe_id}}#rating" data-feed-recipe-link>{{#if user_score}}Your score {{user_score}} / 10{{else if user_rating}}Your rating {{user_rating}} / 5{{else}}Rate recipe{{/if}}</a>
-        </nav>
+        </div>
         <p class="feed-save-status" data-feed-save-status role="status"></p>
       </div>
     </article>

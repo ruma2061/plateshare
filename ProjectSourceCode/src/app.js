@@ -512,7 +512,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
           `SELECT user_id, username, is_private
            FROM users
            WHERE user_id = $1
-           FOR UPDATE`,
+           FOR NO KEY UPDATE`,
           [followingId]
         );
 
@@ -616,7 +616,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
         // Coordinate with privacy changes and follow requests
         await t.one(
           `SELECT user_id FROM users
-           WHERE user_id = $1 FOR UPDATE`,
+           WHERE user_id = $1 FOR NO KEY UPDATE`,
           [recipientId]
         );
 

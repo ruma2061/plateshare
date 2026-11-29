@@ -89,6 +89,10 @@
   --bs-btn-active-border-color: var(--ps-action);
 }
 .btn-outline-secondary { --bs-btn-color: var(--ps-muted); }
+.btn-outline-danger {
+  --bs-btn-color: #b42335;
+  --bs-btn-border-color: #b42335;
+}
 [data-bs-theme="dark"] .text-success { color: var(--ps-green) !important; }
 [data-bs-theme="dark"] .text-danger { color: #ffadb3 !important; }
 [data-bs-theme="dark"] .btn-outline-danger {

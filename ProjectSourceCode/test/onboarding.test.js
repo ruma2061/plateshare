@@ -94,7 +94,7 @@ test('finish and skip set a single completion flag, never requiring onboarding a
   assert.equal((await newcomer.request('/onboarding/complete', { _csrf: '' })).status, 403);
   const done = await newcomer.request('/onboarding/complete', { _csrf: newcomer.token });
   assert.equal(done.status, 303);
-  assert.equal(done.headers.get('location'), '/recipes');
+  assert.equal(done.headers.get('location'), '/discover');
   assert.equal((await db.one('SELECT onboarding_completed FROM users WHERE user_id = 1')).onboarding_completed, true);
   assert.equal((await newcomer.request('/profile')).headers.get('location'), '/profile/new_cook');
 });
@@ -109,4 +109,15 @@ test('switching back to public during onboarding accepts pending followers', asy
   assert.equal((await saveProfile(newcomer)).status, 303);
   assert.deepEqual(await pending(), []);
   assert.deepEqual(await db.any('SELECT follower_id FROM follows WHERE following_id = 1'), [{ follower_id: 3 }]);
+});
+
+test('returning to onboarding keeps a profile photo uploaded through settings', async () => {
+  const avatar = 'data:image/jpeg;base64,ZmFrZQ==';
+  await db.none('UPDATE users SET avatar_url = $1 WHERE user_id = 1', [avatar]);
+  const newcomer = await site.client(1);
+  const profilePage = await newcomer.request('/onboarding/profile');
+  assert.equal(profilePage.status, 200);
+  assert.match(await profilePage.text(), /id="avatar_url"[^>]*value=""/);
+  assert.equal((await saveProfile(newcomer)).status, 303);
+  assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, avatar);
 });

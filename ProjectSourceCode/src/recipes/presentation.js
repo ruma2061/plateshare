@@ -39,10 +39,13 @@ function presentRecipe(recipe) {
   const [categoryName] = recipeCategories.find(([, pattern]) => pattern.test(recipe.title || ''))
     || ['From the community'];
   const hasTotalTime = recipe.prep_time != null || recipe.cook_time != null;
+  const recipeText = recipe.recipe_type === 'official'
+    ? recipeCopyForDisplay
+    : value => typeof value === 'string' ? value : null;
   return {
     ...recipe,
-    description: recipeCopyForDisplay(recipe.description),
-    directions: recipeCopyForDisplay(recipe.directions),
+    description: recipeText(recipe.description),
+    directions: recipeText(recipe.directions),
     image_url: imageUrl, categoryName,
     author: recipe.author || 'PlateShare',
     authorUrl: recipe.author ? `/profile/${encodeURIComponent(recipe.author)}` : null,

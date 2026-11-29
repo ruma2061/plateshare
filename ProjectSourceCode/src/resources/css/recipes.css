@@ -54,7 +54,7 @@ a { text-underline-offset: .22em; }
 .recipe-card-meta > span { margin-left: auto; white-space: nowrap; }
 .recipe-card-meta .ps-icon { width: 15px; height: 15px; }
 .recipe-author { color: inherit; }
-.recipe-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ps-muted); font-size: .9375rem; }
+.recipe-description { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ps-muted); font-size: .9375rem; }
 .recipe-card-rating { font-size: .875rem; font-weight: 600; color: var(--ps-green); }
 .recipe-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding-top: 1rem; }
 .recipe-card-actions form, .recipe-card-actions .btn { width: 100%; }
@@ -66,7 +66,7 @@ a { text-underline-offset: .22em; }
 .recipe-save .ps-icon, .recipe-card .btn .ps-icon, .recipe-detail .btn .ps-icon { width: 17px; height: 17px; }
 .recipe-empty { background: var(--ps-surface); border: 1px dashed var(--ps-control-border); border-radius: 1.2rem; }
 .profile-identity { display: flex; align-items: center; gap: 1.1rem; margin: 1.5rem 0; }
-.profile-identity > div { min-width: 0; }
+.profile-identity > div { min-width: 0; overflow-wrap: anywhere; }
 .profile-avatar { width: 78px; height: 78px; display: grid; place-items: center; flex: none; border-radius: 24px; background: var(--ps-avatar); color: var(--ps-green); font-family: Georgia, serif; font-size: 2.1rem; text-decoration: none; border: 3px solid var(--ps-surface); }
 .profile-settings { max-width: 850px; }
 .profile-photo-dropzone { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; padding: 1.5rem; border: 2px dashed var(--ps-control-border); border-radius: 1rem; background: var(--ps-surface); transition: border-color .15s, background-color .15s; }
@@ -107,7 +107,7 @@ a { text-underline-offset: .22em; }
 .recipe-detail-heading { display: flex; justify-content: space-between; align-items: start; gap: 1.5rem; }
 .recipe-detail-heading > div { min-width: 0; }
 .recipe-detail-heading > form { flex-shrink: 0; }
-.recipe-intro { font-size: 1.05rem; color: var(--ps-muted); }
+.recipe-intro { font-size: 1.05rem; color: var(--ps-muted); overflow-wrap: anywhere; }
 .recipe-section-links { display: flex; flex-wrap: wrap; gap: .5rem; background: var(--ps-soft); border-radius: .9rem; padding: .5rem; margin: 1.5rem 0 2rem; }
 .recipe-section-links a { flex: 1; min-width: max-content; text-align: center; color: var(--ps-green); text-decoration: none; font-size: .9375rem; font-weight: 600; padding: .65rem .8rem; border-radius: .6rem; }
 .recipe-section-links a:hover { background: var(--ps-surface); }
@@ -163,7 +163,11 @@ a { text-underline-offset: .22em; }
   .desktop-navigation { display: none; }
   .account-navigation { gap: 1rem; }
   .account-navigation a { padding: .75rem 0; }
-  .signed-in { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+  html:has(.signed-in) {
+    --ps-mobile-nav-clearance: calc(82px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--ps-mobile-nav-clearance);
+  }
+  .signed-in { padding-bottom: var(--ps-mobile-nav-clearance); }
   .mobile-navigation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; z-index: 1030; bottom: 0; left: 0; right: 0; background: var(--ps-surface); border-top: 1px solid var(--ps-line); box-shadow: 0 -3px 18px #173c3107; padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom)); }
   .mobile-navigation a { min-height: 56px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2rem; color: var(--ps-muted); text-decoration: none; font-size: .875rem; }
   .mobile-navigation a[aria-current] { color: var(--ps-green); font-weight: 700; background: var(--ps-soft); border-radius: .8rem; }
@@ -253,7 +257,7 @@ a { text-underline-offset: .22em; }
 .feed-load-error { color: var(--bs-danger-text-emphasis); margin: .75rem 0 0; }
 
 @media (max-width: 767px) {
-  html:has(.feed-page) { scroll-snap-type: y proximity; scroll-padding-bottom: 6rem; }
+  html:has(.feed-page) { scroll-snap-type: y proximity; }
   .feed-page { --feed-gap: 1.15rem; }
   body:has(.feed-page) .site-header, .feed-post, .feed-pagination { scroll-snap-align: start; }
   .feed-photo { aspect-ratio: 1.03; max-height: 57svh; }
