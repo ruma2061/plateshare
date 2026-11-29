@@ -13,7 +13,7 @@
     </div>
   {{/if}}
 
-  <form method="post" action="{{action}}" class="recipe-compose-form" autocomplete="off">
+  <form method="post" action="{{action}}" class="recipe-compose-form" enctype="multipart/form-data" autocomplete="off">
 
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
 
@@ -111,8 +111,24 @@
              name="image_url" type="url" maxlength="2048"
              value="{{form.image_url}}"
              placeholder="https://example.com/recipe.jpg">
-      <p class="form-text">Add your own food photo, or leave this blank and we’ll choose a photo for inspiration.</p>
+      <p class="form-text">Use a link to a photo of the finished dish.</p>
     </div>
+
+    <fieldset class="mb-4">
+      <legend class="h5">Recipe photo (optional)</legend>
+      {{#if currentPhoto}}
+        <img class="recipe-compose-photo mb-3" src="{{currentPhoto}}" alt="Current recipe photo"
+             width="200" height="150" referrerpolicy="no-referrer" loading="lazy">
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="remove-photo" name="remove_photo" value="1" {{#if form.remove_photo}}checked{{/if}}>
+          <label class="form-check-label" for="remove-photo">Remove current photo</label>
+        </div>
+      {{/if}}
+      <label class="form-label" for="new-recipe-photo">Upload a photo</label>
+      <input class="form-control" id="new-recipe-photo" type="file" name="recipe_photo"
+             accept="image/jpeg,image/png,image/webp" aria-describedby="recipe-photo-help">
+      <p class="form-text" id="recipe-photo-help">JPG, PNG, or WebP, up to 5 MB. An upload takes priority over the image URL.</p>
+    </fieldset>
 
     <div class="d-flex flex-wrap gap-2">
       <button class="btn btn-success" type="submit">

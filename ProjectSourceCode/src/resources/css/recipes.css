@@ -145,6 +145,7 @@ a { text-underline-offset: .22em; }
 .recipe-comment-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .recipe-compose { max-width: 850px; }
 .recipe-compose-form { background: var(--ps-surface); border: 1px solid var(--ps-line); padding: clamp(1.25rem, 3vw, 2.5rem); border-radius: 1.2rem; margin-top: 1.75rem; }
+.recipe-compose-photo { display: block; border-radius: .7rem; object-fit: cover; max-width: 100%; }
 .ingredient-input { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; padding: 1rem; }
 .ingredient-name, .ingredient-notes, .ingredient-remove { grid-column: 1 / -1; }
 .ingredient-remove { justify-self: start; }

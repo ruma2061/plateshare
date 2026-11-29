@@ -11,6 +11,7 @@ const { loadComments, registerCommentRoutes } = require('./comments');
 const { registerRecipeComposeRoutes } = require('./compose');
 const { getIngredients } = require('./ingredients');
 const { renderCookMode } = require('./cook');
+const { sendRecipePhoto } = require('./photo');
 
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
@@ -131,6 +132,7 @@ function createRecipeRouter(db) {
   }));
   
   registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute });
+  router.get('/recipes/:recipeId/photo', asyncRoute((req, res) => sendRecipePhoto(db, req, res)));
   router.get('/recipes/:recipeId/cook', loadRecipe, asyncRoute((req, res) => renderCookMode(db, req, res)));
 
   router.get('/recipes/:recipeId', loadRecipe, asyncRoute((req, res) => renderDetail(req, res)));
