@@ -841,7 +841,35 @@ FROM (VALUES
    'https://imagesvc.meredithcorp.io/v3/mm/image?c=sc&h=512&orient=true&poi=auto&q=60&url=https://images.media-allrecipes.com/userphotos/6637088.jpg'),
   (1404, 'food52.com/recipes/39630-beet-herb-salad-in-jello-form',
    'https://food52.com/recipes/39630-beet-herb-salad-in-jello-form',
-   'https://images.food52.com/EbcSoOB2lfaqwVZUvoE4TqY8_FU=/0a2876af-02e8-4664-8a27-fc9376436e2c--2015-1215_beet-herb-jello-salad_mark-weinberg_471.jpg')
+   'https://images.food52.com/EbcSoOB2lfaqwVZUvoE4TqY8_FU=/0a2876af-02e8-4664-8a27-fc9376436e2c--2015-1215_beet-herb-jello-salad_mark-weinberg_471.jpg'),
+  -- Photos from the original Food.com galleries and republished recipes on Serious Eats and Sunset.
+  (10, 'www.yummly.com/recipe/Falafel-Waffles-_-Wafalafels-1287842',
+   'https://www.seriouseats.com/falafel-waffles',
+   'https://www.seriouseats.com/thmb/BhAxgoFrvbrhU_1T5sTSUnNVBg4=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc():focal(499x0:501x2):format(webp)/__opt__aboutcom__coeus__resources__content_migration__serious_eats__seriouseats.com__images__2014__02__20140228-waffle-fries-falafel-04-b169e36316674d98a3d0d022b48bcec8.jpg'),
+  (141, 'www.food.com/recipe/cookies-in-a-cloud-307919',
+   'https://www.food.com/recipe/cookies-in-a-cloud-307919',
+   'https://img.sndimg.com/food/image/upload/f_auto,c_thumb,q_55,w_iw/v1/img/recipes/30/79/19/GUNL9vCtSCSXiMxuHFCj_IMG_9212.jpeg'),
+  (412, 'www.myrecipes.com/recipe/vegetable-ribbon-pasta-shells',
+   'https://sunset.com/recipe/vegetable-ribbon-pasta-shells',
+   'https://img.sunset02.com/sites/default/files/image/2016/09/main/veggie-shells.jpg?w=1285'),
+  (525, 'www.food.com/recipe/sausage-potatoes-and-green-chilis-521820',
+   'https://www.food.com/recipe/sausage-potatoes-and-green-chilis-521820',
+   'https://img.sndimg.com/food/image/upload/f_auto,c_thumb,q_55,w_iw/v1/img/recipes/52/18/20/BRIv3OS7SJ2TKqCFiNmO_2%20s.jpg'),
+  (726, 'www.food.com/recipe/easy-oxtail-soup-74058',
+   'https://www.food.com/recipe/easy-oxtail-soup-74058',
+   'https://img.sndimg.com/food/image/upload/f_auto,c_thumb,q_55,w_iw/v1/img/recipes/74/05/8/bX48gFvcTNC9N1aJEEHj_IMG_2214.jpeg'),
+  (881, 'www.myrecipes.com/recipe/lamb-shanks-parsnips-with-sherry-onion-sauce',
+   'https://sunset.com/recipe/lamb-shanks-parsnips-with-sherry-onion-sauce',
+   'https://img.sunset02.com/sites/default/files/image/2016/07/main/comfort-lamb.jpg?w=1285'),
+  (994, 'www.seriouseats.com/recipes/2015/02/easy-no-knead-olive-rosemary-pistachio-focaccia-kenji-recipe.html',
+   'https://www.seriouseats.com/easy-no-knead-olive-rosemary-pistachio-focaccia-kenji-recipe',
+   'https://www.seriouseats.com/thmb/JV4UOwV1HYorRdy_ClmVhYgVxOQ=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc():focal(749x0:751x2):format(webp)/easy-no-knead-olive-rosemary-pistachio-focaccia-kenji-recipe-hero-01-93a68d62a0684c2994f68ab19bd25b8b.jpg'),
+  (1410, 'www.seriouseats.com/recipes/2015/01/miso-soup-flavored-popcorn.html',
+   'https://www.seriouseats.com/miso-soup-flavored-popcorn',
+   'https://www.seriouseats.com/thmb/HQ-Zk9Ty9MlRRkhxsynhwQo5TCs=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc():format(webp)/__opt__aboutcom__coeus__resources__content_migration__serious_eats__seriouseats.com__recipes__images__2015__01__20150126-popcorn-flavors-2-daniel-gritzer-03-4c73bae3e92a4f37adc236c741fe0f3e.jpg'),
+  (1415, 'www.myrecipes.com/recipe/bell-pepper-jack-o-lanterns-vegetables-dip',
+   'https://sunset.com/recipe/bell-pepper-jack-o-lanterns-vegetables-dip',
+   'https://img.sunset02.com/sites/default/files/bell-pepper-jack-o-lanterns-vegetables-dip-su.jpg?w=1285')
 ) AS photos(recipe_id, seed_source, source_url, image_url)
 WHERE r.recipe_id = photos.recipe_id AND r.recipe_type = 'official' AND r.image_url IS NULL
   AND r.description = 'Source: ' || photos.seed_source;
