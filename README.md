@@ -24,18 +24,37 @@ You need Docker Desktop installed and running.
 Git ignores your local `.env` file. The repository includes the example configuration.
 
 Docker only runs `src/init_data/*.sql` automatically for a **new database**.
-To upgrade an **existing database**, run this from
-`ProjectSourceCode` after starting Docker:
+To upgrade an **existing database**, run this from `ProjectSourceCode` before
+starting the updated web server:
 
 ```sh
-for migration in src/init_data/zz_*.sql; do
-  docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$migration" || break
-done
+docker compose up -d --wait db
+(
+  set -e
+  for migration in src/init_data/zz_*.sql; do
+    docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$migration"
+  done
+)
 ```
 
 The migrations are safe to rerun and preserve accounts, recipes, and ratings.
 Do not reset the Docker volume to apply it. Future schema changes need their own
 migrations; changing `create.sql` alone will not update an existing database.
+
+### Sessions in production
+
+Apply all pending migrations using the upgrade loop above before deploying
+the updated server. Point every web process at the same PostgreSQL database and
+configure the same long, random `SESSION_SECRET` across instances and restarts.
+Logins expire after seven days. The first upgrade from in-memory sessions
+requires users to sign in again.
+
+Run hosted instances with `NODE_ENV=production` and serve the site over HTTPS.
+If a reverse proxy terminates HTTPS, set `SESSION_TRUST_PROXY` to the proxy's
+address or a narrow CIDR, and configure the proxy to overwrite
+`X-Forwarded-Proto`. For a proxy on the same host, use `loopback` when the
+proxy is the only process that should forward traffic. Local Compose serves
+HTTP in development mode.
 
 ## Recipe nutrition, collections and profiles (#5, #11 and #12)
 
@@ -78,6 +97,9 @@ importers should populate these fields with per-serving data when available.
 New ratings use a 0–10 comparison score. Older ratings can still display on
 the original 1–5 scale. A fresh database loads the bundled recipe catalog at
 `/recipes`. Newly posted recipes appear alongside the imported recipes.
+Each rating comparison has its own tab URL and stays available in the same
+login session for an hour. PlateShare keeps the 20 newest comparisons in
+progress per account.
 
 All new routes require login. The POST routes `/recipes/:recipeId/save`,
 `/recipes/:recipeId/unsave` and `/recipes/:recipeId/nutrition` use a session-bound

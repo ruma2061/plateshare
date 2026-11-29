@@ -1,8 +1,10 @@
 const { randomBytes, timingSafeEqual } = require('node:crypto');
 
+const createCsrfToken = () => randomBytes(32).toString('hex');
+
 function prepareCsrf(req, res, next) {
   if (req.session.user) {
-    if (!req.session.recipeCsrfToken) req.session.recipeCsrfToken = randomBytes(32).toString('hex');
+    if (!req.session.recipeCsrfToken) req.session.recipeCsrfToken = createCsrfToken();
     res.locals.csrfToken = req.session.recipeCsrfToken;
   }
   next();
@@ -19,4 +21,4 @@ function verifyCsrf(req, res, next) {
   next();
 }
 
-module.exports = { prepareCsrf, verifyCsrf };
+module.exports = { createCsrfToken, prepareCsrf, verifyCsrf };

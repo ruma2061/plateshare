@@ -7,7 +7,8 @@ const { createOnboardingRouter } = require('./onboarding/router');
 const { loadProfileContent } = require('./profiles/content');
 const { profilePhotoFields } = require('./profiles/photo');
 const { approvePendingFollowers } = require('./profiles/follows');
-const { prepareCsrf, verifyCsrf } = require('./middleware/csrf');
+const { createCsrfToken, prepareCsrf, verifyCsrf } = require('./middleware/csrf');
+const { sessionLifetime } = require('./sessions');
 const auth = require('./middleware/auth');
 const { literalSearchPattern } = require('./search');
 const express = require('express'); // To build an application server or API
@@ -23,8 +24,15 @@ const validateRegistration = require('./validateRegistration');
 // <!-- Section 2 : Create Application -->
 // *****************************************************
 
-function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
+function createApp(db, {
+  sessionSecret = process.env.SESSION_SECRET,
+  sessionStore,
+  secureCookies = false,
+  trustProxy = false,
+} = {}) {
   const app = express();
+  const sessionCookie = { httpOnly: true, sameSite: 'lax', secure: secureCookies };
+  app.set('trust proxy', trustProxy);
   // create `ExpressHandlebars` instance and configure the layouts and partials dir.
   const hbs = handlebars.create({
     extname: 'hbs',
@@ -41,12 +49,16 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
   app.engine('hbs', hbs.engine);
   app.set('view engine', 'hbs');
   app.set('views', path.join(__dirname, 'views'));
+  app.use('/resources', express.static(path.join(__dirname, 'resources')));
+  app.use('/vendor/bootstrap', express.static(path.join(__dirname, '../node_modules/bootstrap/dist')));
   app.use(bodyParser.json()); // specify the usage of JSON for parsing request body.
 
   // initialize session variables
   app.use(
     session({
       secret: sessionSecret,
+      store: sessionStore,
+      cookie: { ...sessionCookie, maxAge: sessionLifetime },
       saveUninitialized: false,
       resave: false,
     })
@@ -111,14 +123,12 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
       if (err) {
         return res.status(500).send('Logout failed');
       }
-      res.clearCookie('connect.sid');
+      res.clearCookie('connect.sid', sessionCookie);
       return res.redirect(303,'/login');
     });
   });
 
 
-  app.use('/resources', express.static(path.join(__dirname, 'resources')));
-  app.use('/vendor/bootstrap', express.static(path.join(__dirname, '../node_modules/bootstrap/dist')));
   app.use(createRecipeRouter(db));
   app.use(createOnboardingRouter(db));
 
@@ -433,6 +443,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
         req.session.user = {
           user_id: user.user_id,
           username: user.username };
+        req.session.recipeCsrfToken = createCsrfToken();
         req.session.save((err) => {
           if (err) {
             return res.status(500).send('Session error');
