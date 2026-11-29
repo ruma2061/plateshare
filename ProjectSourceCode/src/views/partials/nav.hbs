@@ -1,11 +1,11 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
   <nav class="container site-navigation" aria-label="Main navigation">
-    <a class="site-brand" href="{{#if user}}/recipes{{else}}/login{{/if}}"><span class="brand-mark">{{> icon bowl=true}}</span>PlateShare<span class="brand-dot" aria-hidden="true">.</span></a>
+    <a class="site-brand" href="{{#if user}}/discover{{else}}/login{{/if}}">PlateShare</a>
     {{#if user}}
       <div class="desktop-navigation">
-        <a href="/recipes" {{#if recipesActive}}aria-current="page"{{/if}}>Discover</a>
-        <a href="/discover" {{#if discoverActive}}aria-current="page"{{/if}}>Find cooks</a>
+        <a href="/discover" {{#if discoverActive}}aria-current="page"{{/if}}>Discover</a>
+        <a href="/discover/cooks" {{#if cooksActive}}aria-current="page"{{/if}}>Find cooks</a>
         <a href="/my-recipes" {{#if libraryActive}}aria-current="page"{{/if}}>My Recipes</a>
         <a href="/profile" {{#if profileActive}}aria-current="page"{{/if}}>Profile</a>
       </div>
@@ -31,8 +31,8 @@
 </header>
 {{#if user}}
   <nav class="mobile-navigation" aria-label="Mobile navigation">
-    <a href="/recipes" {{#if recipesActive}}aria-current="page"{{/if}}>{{> icon compass=true}}<span>Discover</span></a>
-    <a href="/discover" {{#if discoverActive}}aria-current="page"{{/if}}>{{> icon people=true}}<span>Find cooks</span></a>
+    <a href="/discover" {{#if discoverActive}}aria-current="page"{{/if}}>{{> icon compass=true}}<span>Discover</span></a>
+    <a href="/discover/cooks" {{#if cooksActive}}aria-current="page"{{/if}}>{{> icon people=true}}<span>Find cooks</span></a>
     <a href="/my-recipes" {{#if libraryActive}}aria-current="page"{{/if}}>{{> icon list=true}}<span>My Recipes</span></a>
     <a href="/profile" {{#if profileActive}}aria-current="page"{{/if}}>{{> icon person=true}}<span>Profile</span></a>
   </nav>

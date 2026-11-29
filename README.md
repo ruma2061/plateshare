@@ -7,7 +7,7 @@ PlateShare is a web app for finding, saving, cooking, and sharing recipes with f
 - Create an account, personalize your profile, and follow other cooks.
 - Post recipes with ingredients, directions, and an optional photo URL.
 - Save recipes, comment, and rank dishes you have tried.
-- Search recipe titles, ingredients, and cuisines across Discover, My Recipes, and profiles.
+- Scroll the Discover and Following feeds, or search recipe titles, ingredients, and cuisines in the catalog, My Recipes, and profiles.
 - Choose System, Light, or Dark from the header. System follows your device appearance.
 
 ## Running it locally
@@ -50,7 +50,8 @@ migrations; changing `create.sql` alone will not update an existing database.
   following, posted recipes and rating history, with search and pagination.
   Your own profile links to your private saved collection, settings and follow
   requests. Other profiles retain follow/unfollow/request controls.
-- **Find cooks** (`/discover`): the team's username search for finding profiles.
+- **Discover** (`/discover`): scroll recent recipes and switch to Following for recipes from cooks you follow.
+- **Find cooks** (`/discover/cooks`): search by username. Existing `/discover?q=…` links still lead to the cook directory.
 
 These pages use a forest-green palette, photo-led recipe cards,
 rounded statistics and tabs, with bottom navigation on mobile. List positions
@@ -58,17 +59,14 @@ reflect the selected sort. Rating badges display their scale.
 Bootstrap is served locally from the pinned npm package, so page layouts do not
 depend on a third-party CDN being reachable.
 
-Discover includes recipe search, sorting and quick topic links. Recipe pages put
+The recipe catalog at `/recipes` includes ingredient search, sorting, and quick topic links. Recipe pages put
 ingredients and directions first, with checkboxes for following along while cooking.
 Login, registration, cook search and recipe posting share the same responsive style.
 
 Imported `Source: ...` descriptions and raw recipe URLs are hidden in recipe reading
 copy. The stored descriptions and original attribution in the seed data are preserved.
-Uploaded recipe photos take precedence; recipes without a photo get a bundled,
-title-matched category photograph labeled **Photo inspiration**. Broken external
-photos fall back to that same local image. These illustrative photos are also used
-in collections, profiles and rating comparisons. See
-`ProjectSourceCode/src/resources/images/recipes/SOURCES.md` for photo sources.
+Recipe pages show the photo supplied with that recipe. Recipes with a missing or
+unavailable photo keep their text and actions visible.
 
 `recipes.calories` (kcal), `protein_g`, `carbs_g` and `fat_g` (grams) always refer
 to **one serving**, not the whole recipe. Values are optional, nonnegative and
@@ -113,7 +111,7 @@ database. They cover migrations, validation, account isolation, CSRF, save/remov
 nutrition ownership, rating history, profiles, follow/privacy transitions,
 registration/login, pagination, escaping and error states.
 Docker with PostgreSQL 17 remains the application runtime.
-The complete imported catalog is checked for available photo assets and hidden
+The complete imported catalog is checked for recipe-specific photos and hidden
 source-only descriptions. Test migrations exclude the one-time catalog seed;
 catalog coverage explicitly opts into seeding.
 

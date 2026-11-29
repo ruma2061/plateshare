@@ -57,7 +57,6 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
     res.locals.user = req.session.user;
     res.locals.recipeStyles = true;
     res.locals.profileActive = req.path === '/settings/profile' || req.path.startsWith('/profile') || req.path.startsWith('/follow');
-    res.locals.discoverActive = req.path === '/discover';
     next();
   });
 
@@ -364,7 +363,8 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
     }
   });
 
-  app.get('/discover', auth, async (req, res) => {
+  app.get(['/discover/cooks', '/discover'], auth, async (req, res) => {
+    res.locals.cooksActive = true;
     if (req.query.q !== undefined && typeof req.query.q !== 'string') {
       return res.status(400).send('Enter one search term.');
     }
@@ -381,14 +381,14 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
         [req.session.user.user_id, literalSearchPattern(query)]
       );
 
-      return res.render('pages/discover', {
+      return res.render('pages/find-cooks', {
         profiles,
         query
       });
 
     } catch (error) {
       console.error('Error searching users:', error);
-      return res.status(500).render('pages/discover', {
+      return res.status(500).render('pages/find-cooks', {
         profiles: [],
         query,
         message: 'Unable to search users.',
@@ -512,7 +512,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
           `SELECT user_id, username, is_private
            FROM users
            WHERE user_id = $1
-           FOR UPDATE`,
+           FOR NO KEY UPDATE`,
           [followingId]
         );
 
@@ -616,7 +616,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
         // Coordinate with privacy changes and follow requests
         await t.one(
           `SELECT user_id FROM users
-           WHERE user_id = $1 FOR UPDATE`,
+           WHERE user_id = $1 FOR NO KEY UPDATE`,
           [recipientId]
         );
 

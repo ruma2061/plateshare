@@ -1,6 +1,6 @@
 # Recipe photography
 
-Bundled photographs from Unsplash. The matching categories are illustrative; they are not photographs of individual community recipes. Original recipe photos take precedence. All images are served locally so browsing does not depend on a third-party image host.
+Bundled photographs from Unsplash. These are illustrative assets. Sign-in and registration use local photography. Recipe views only render an image supplied with the recipe.
 
 | File | Source |
 | --- | --- |

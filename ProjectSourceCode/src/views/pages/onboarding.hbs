@@ -61,7 +61,7 @@
       {{#each recipes}}
         <div class="col">
           <article class="border rounded p-3 h-100">
-            {{#if image_url}}<img src="{{image_url}}" alt="" class="w-100 rounded mb-2" style="max-height:140px;object-fit:cover" loading="lazy">{{/if}}
+            {{> recipe-photo recipe=this className="onboarding-photo rounded mb-2"}}
             <h2 class="h6"><a href="/recipes/{{recipe_id}}">{{title}}</a></h2>
             <p class="small text-muted">By {{author}}</p>
             <form action="/recipes/{{recipe_id}}/rate" method="POST">

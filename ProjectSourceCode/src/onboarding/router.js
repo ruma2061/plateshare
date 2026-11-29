@@ -2,6 +2,7 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const { verifyCsrf } = require('../middleware/csrf');
 const { recipeVisibility } = require('../recipes/visibility');
+const { presentRecipe } = require('../recipes/presentation');
 const { parseProfileDetails } = require('./profile');
 const { approvePendingFollowers } = require('../profiles/follows');
 const { receiveProfilePhoto, encodeProfilePhoto, profilePhotoFields } = require('../profiles/photo');
@@ -28,7 +29,11 @@ function createOnboardingRouter(db) {
     );
     return res.render('pages/onboarding', {
       title: 'Set up your profile', isProfile: true,
-      profileUser: { ...profileUser, display_name: profileUser.display_name || profileUser.username },
+      profileUser: {
+        username: profileUser.username, display_name: profileUser.display_name || profileUser.username,
+        bio: profileUser.bio, is_private: profileUser.is_private,
+        avatar_url: profilePhotoFields(profileUser).avatarInputUrl,
+      },
     });
   }));
 
@@ -51,7 +56,9 @@ function createOnboardingRouter(db) {
     }
     const makePrivate = req.body.is_private === 'true';
     const updated = await db.tx(async tx => {
-      const row = await tx.oneOrNone(`UPDATE users SET display_name = $1, bio = $2, avatar_url = $3,
+      const row = await tx.oneOrNone(`UPDATE users SET display_name = $1, bio = $2,
+        avatar_url = CASE WHEN $3::text IS NULL AND avatar_url LIKE 'data:image/jpeg;base64,%'
+          THEN avatar_url ELSE $3 END,
         is_private = $4 WHERE user_id = $5 AND NOT onboarding_completed RETURNING user_id`,
         [profile.displayName, profile.bio, profile.avatarUrl, makePrivate, userId]);
       if (row && !makePrivate) await approvePendingFollowers(tx, userId);
@@ -81,7 +88,7 @@ function createOnboardingRouter(db) {
 
   router.get('/onboarding/taste', asyncRoute(async (req, res) => {
     if (await isComplete(req.session.user.user_id)) return res.redirect('/recipes');
-    const recipes = await db.any(`SELECT r.recipe_id, r.title, r.image_url,
+    const recipes = await db.any(`SELECT r.recipe_id, r.title, r.image_url, r.recipe_type,
       COALESCE(u.display_name, u.username, 'PlateShare') AS author
       FROM recipes r
       LEFT JOIN users u ON u.user_id = r.user_id
@@ -90,14 +97,14 @@ function createOnboardingRouter(db) {
       ORDER BY r.is_featured DESC, r.created_at DESC, r.recipe_id DESC LIMIT 10`,
       [req.session.user.user_id]);
     return res.render('pages/onboarding', {
-      title: 'Build your taste profile', isTaste: true, recipes,
+      title: 'Build your taste profile', isTaste: true, recipes: recipes.map(presentRecipe),
     });
   }));
 
   router.post('/onboarding/complete', verifyCsrf, asyncRoute(async (req, res) => {
     await db.none('UPDATE users SET onboarding_completed = TRUE WHERE user_id = $1',
       [req.session.user.user_id]);
-    return res.redirect(303, '/recipes');
+    return res.redirect(303, '/discover');
   }));
 
   router.post('/profile/details', auth, receiveProfilePhoto, verifyCsrf, asyncRoute(async (req, res) => {

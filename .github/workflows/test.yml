@@ -52,5 +52,4 @@ jobs:
             docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 \
               -U "$POSTGRES_USER" -d "$POSTGRES_DB" < "$migration"
           done
-      - run: npm run test:lab10
-      - run: npm run test:node
+      - run: npm test

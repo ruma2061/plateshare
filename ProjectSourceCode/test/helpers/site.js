@@ -19,9 +19,9 @@ async function createSite(db) {
         const response = await fetch(`${base}/test-login/${userId}`, { method: 'POST' });
         cookie = response.headers.get('set-cookie').split(';')[0];
       }
-      const request = (url, body) => fetch(`${base}${url}`, {
+      const request = (url, body, headers = {}) => fetch(`${base}${url}`, {
         method: body === undefined ? 'GET' : 'POST', redirect: 'manual',
-        headers: { cookie, ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }) },
+        headers: { cookie, ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }), ...headers },
         body: body === undefined || body instanceof FormData ? body : new URLSearchParams(body),
       });
       let token;

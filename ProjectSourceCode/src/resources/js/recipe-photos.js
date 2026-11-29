@@ -1,14 +1,12 @@
-// Recover broken user-provided images with a bundled photo, without inline handlers.
-document.querySelectorAll('[data-recipe-photo]').forEach(image => {
-  function useFallback() {
-    const fallback = image.dataset.fallbackSrc;
-    if (!fallback || image.getAttribute('src') === fallback) return;
-    image.src = fallback;
-    image.alt = image.dataset.fallbackAlt;
-    const caption = image.closest('.recipe-image')?.querySelector('.recipe-image-caption');
-    if (caption) caption.hidden = false;
-  }
-  image.addEventListener('error', useFallback, { once: true });
-  // A cached/bad image may already have failed before this deferred script runs.
-  if (image.complete && image.naturalWidth === 0) useFallback();
+// Remove unavailable photos, including ones added to Discover after the page loads.
+function hideUnavailableRecipePhoto(image) {
+  const frame = image.closest('[data-recipe-photo-link]') || image.closest('.recipe-image');
+  if (frame) frame.hidden = true;
+}
+
+document.addEventListener('error', event => {
+  if (event.target.matches?.('img[data-recipe-photo]')) hideUnavailableRecipePhoto(event.target);
+}, true);
+document.querySelectorAll('img[data-recipe-photo]').forEach(image => {
+  if (image.complete && !image.naturalWidth) hideUnavailableRecipePhoto(image);
 });

@@ -16,5 +16,6 @@
   <link href="/resources/css/style.css" rel="stylesheet">
 {{#if recipeStyles}}<link href="/resources/css/recipes.css" rel="stylesheet">{{/if}}
   <script src="/resources/js/recipe-photos.js" defer></script>
+  {{#if user}}<script src="/resources/js/mobile-navigation.js" defer></script>{{/if}}
 </head>
 <body class="h-100 d-flex flex-column{{#if user}} signed-in{{/if}}">

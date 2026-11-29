@@ -47,21 +47,23 @@ test('catalog and recipe detail render real ingredients, nutrition and zero with
   assert.match(await (await alice.request('/recipes')).text(), /Official rice/);
 });
 
-test('source links stay out of recipe copy and every view has a locally served fallback photo', async () => {
-  const description = 'Source: www.food.com/recipe/garden-soup-123';
-  await db.none('UPDATE recipes SET description = $1 WHERE recipe_id = 1', [description]);
-  await db.none('INSERT INTO saved_recipes (user_id, recipe_id) VALUES (1, 1)');
+test('recipe views show only real photos and preserve source metadata in storage', async () => {
+  const description = 'Source: www.food.com/recipe/official-rice-123';
+  const photo = 'https://example.com/garden-soup.jpg';
+  await db.none('UPDATE recipes SET image_url = $1 WHERE recipe_id = 1', [photo]);
+  await db.none('UPDATE recipes SET description = $1 WHERE recipe_id = 3', [description]);
+  await db.none('INSERT INTO saved_recipes (user_id, recipe_id) VALUES (1, 1), (1, 2)');
   await db.none('INSERT INTO ratings (user_id, recipe_id, rating) VALUES (1, 1, 5)');
   const alice = await site.client(1);
-  for (const url of ['/recipes', '/recipes/1', '/my-recipes', '/my-recipes?view=rated', '/profile/alice']) {
+  for (const url of ['/discover', '/recipes', '/recipes/1', '/my-recipes', '/my-recipes?view=rated', '/profile/alice']) {
     const html = await (await alice.request(url)).text();
-    assert.doesNotMatch(html, /www\.food\.com|Source:/);
-    assert.match(html, /src="\/resources\/images\/recipes\/soup\.jpg"/);
+    assert.doesNotMatch(html, /www\.food\.com|Source:|Photo inspiration|src="\/resources\/images\/recipes\//);
+    assert.match(html, /src="https:\/\/example\.com\/garden-soup\.jpg"/, url);
   }
-  const image = await alice.request('/resources/images/recipes/soup.jpg');
-  assert.equal(image.status, 200);
-  assert.match(image.headers.get('content-type'), /image\/jpeg/);
-  assert.equal((await db.one('SELECT description FROM recipes WHERE recipe_id = 1')).description, description);
+  const noPhoto = await (await alice.request('/recipes/3')).text();
+  assert.doesNotMatch(noPhoto, /www\.food\.com|Source:/);
+  assert.doesNotMatch(noPhoto, /<img[^>]*data-recipe-photo/);
+  assert.equal((await db.one('SELECT description FROM recipes WHERE recipe_id = 3')).description, description);
 });
 
 test('saving is idempotent, persists across sessions and ignores submitted user IDs', async () => {
@@ -274,4 +276,16 @@ test('the library offers cleanup of unavailable bookmarks without exposing their
   ]);
   assert.equal((await db.one('SELECT rating FROM ratings WHERE user_id = 1 AND recipe_id = 2')).rating, 5);
   assert.equal((await alice.request('/my-recipes/clear-unavailable', { _csrf: alice.token })).status, 303);
+});
+
+
+test('author-written directions and descriptions keep their URLs as escaped text', async () => {
+  const directions = 'https://example.com/chef-steps';
+  const description = 'Source: https://example.com/family-recipe';
+  await db.none('UPDATE recipes SET directions = $1, description = $2 WHERE recipe_id = 1', [directions, description]);
+  const alice = await site.client(1);
+  const html = await (await alice.request('/recipes/1')).text();
+  assert.ok(html.includes(directions));
+  assert.ok(html.includes(description));
+  assert.doesNotMatch(html, /Directions have not been added/);
 });
