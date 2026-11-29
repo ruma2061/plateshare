@@ -1,0 +1,56 @@
+name: PlateShare tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: plateshare_test
+          POSTGRES_USER: plateshare
+          POSTGRES_PASSWORD: plateshare-ci-db-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U plateshare -d plateshare_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: ProjectSourceCode
+    env:
+      NODE_ENV: test
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: plateshare_test
+      POSTGRES_USER: plateshare
+      POSTGRES_PASSWORD: plateshare-ci-db-password
+      SESSION_SECRET: plateshare-ci-only-session-secret
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ProjectSourceCode/package-lock.json
+      - run: npm ci
+      - name: Initialize the test database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for migration in src/init_data/*.sql; do
+            docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 \
+              -U "$POSTGRES_USER" -d "$POSTGRES_DB" < "$migration"
+          done
+      - run: npm run test:lab10
+      - run: npm run test:node
