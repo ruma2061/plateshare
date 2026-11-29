@@ -2,6 +2,7 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const { prepareCsrf, verifyCsrf } = require('../middleware/csrf');
 const { parseNutrition } = require('./nutrition');
+const { registerPantryRoute } = require('./pantry');
 const { presentRecipe } = require('./presentation');
 const { recipeSearch } = require('./search');
 const { recipeVisibility } = require('./visibility');
@@ -293,6 +294,7 @@ function createRecipeRouter(db) {
     }
   }));
 
+  registerPantryRoute(router, { db, selectRecipe, asyncRoute });
   router.get('/recipes/:recipeId', loadRecipe, asyncRoute((req, res) => renderDetail(req, res)));
 
   router.post('/recipes/:recipeId/save', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {

@@ -41,6 +41,7 @@ migrations; changing `create.sql` alone will not update an existing database.
 
 - **Recipes** (`/recipes`): browse database recipes by title, ingredient, or cuisine and
   sort by date, name or your rating. Results are paginated, 12 at a time.
+- **Cook with what you have** (`/recipes/pantry`): enter up to eight ingredient names. Complete matches appear first, with missing ingredients listed on other results.
 - **Recipe detail** (`/recipes/:recipeId`): ingredients, directions, your existing
   rating, save/remove buttons and nutrition. Recipe authors can edit nutrition.
 - **My Recipes** (`/my-recipes`): a private Saved tab and Rated tab with separate
