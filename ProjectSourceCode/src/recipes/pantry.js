@@ -10,11 +10,11 @@ const ingredientNameSql = 'LOWER(BTRIM(i.name))';
 
 function missingPantryIngredients(db, recipeId, names) {
   return db.any(`WITH pantry AS (${pantryNamesSql})
-    SELECT DISTINCT ON (${ingredientNameSql}) i.name, ri.quantity, ri.unit, ri.notes
+    SELECT i.name, ri.quantity, ri.unit, ri.notes
     FROM recipe_ingredients ri JOIN ingredients i USING (ingredient_id)
     LEFT JOIN pantry ON ${ingredientNameSql} = pantry.name
     WHERE ri.recipe_id = $1 AND pantry.name IS NULL
-    ORDER BY ${ingredientNameSql}, ri.position NULLS LAST, i.name`, [recipeId, names]);
+    ORDER BY ri.position NULLS LAST, i.name`, [recipeId, names]);
 }
 
 async function parsePantryInput(db, raw) {

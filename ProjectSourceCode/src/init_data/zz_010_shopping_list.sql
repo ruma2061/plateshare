@@ -4,15 +4,15 @@ CREATE TABLE IF NOT EXISTS shopping_list_items (
     item_id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     name VARCHAR(100) NOT NULL,
-    quantity NUMERIC(24,5) CHECK (quantity >= 0 AND quantity <> 'NaN'::numeric),
+    quantity NUMERIC CHECK (quantity >= 0 AND SCALE(quantity) <= 5 AND quantity < 'Infinity'::numeric),
     unit VARCHAR(30),
     unit_key TEXT NOT NULL,
-    notes VARCHAR(500),
-    bought BOOLEAN NOT NULL DEFAULT FALSE
+    notes TEXT,
+    bought BOOLEAN NOT NULL DEFAULT FALSE,
+    version INTEGER NOT NULL DEFAULT 1
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS shopping_list_item_match_idx ON shopping_list_items
-    (user_id, LOWER(name), unit_key, COALESCE(notes, ''), (quantity IS NULL), bought);
+CREATE INDEX IF NOT EXISTS shopping_list_owner_idx ON shopping_list_items (user_id);
 
 CREATE TABLE IF NOT EXISTS shopping_list_submissions (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,

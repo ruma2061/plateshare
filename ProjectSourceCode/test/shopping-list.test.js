@@ -23,8 +23,10 @@ beforeEach(async () => {
 const submit = (client, path, data) => client.request(path, { _csrf: client.token, ...data });
 const fromRecipe = (client, fields) => submit(client, '/recipes/1/shopping-list', { requestId: randomUUID(), ...fields });
 const add = (client, fields) => submit(client, list, { requestId: randomUUID(), ...fields });
-const items = () => db.any(`SELECT item_id, name, TRIM_SCALE(quantity)::text AS quantity, unit, notes, bought
+const items = () => db.any(`SELECT item_id, name, TRIM_SCALE(quantity)::text AS quantity, unit, notes, bought, version
   FROM shopping_list_items ORDER BY item_id`);
+const mutate = (client, item, action, fields = {}) =>
+  submit(client, `${list}/${item.item_id}/${action}`, { version: item.version, ...fields });
 
 test('Pantry adds only missing ingredients and refuses access after a private follow is revoked', async () => {
   const user = await site.client(1);
@@ -63,6 +65,39 @@ test('Cook mode quantities survive sign-in and merge only with equivalent units 
   assert.equal((await fromRecipe(user, { source: 'cook', servings: '-1' })).status, 400);
 });
 
+test('Pantry preserves same-name rows with incompatible units and existing long notes', async () => {
+  const notes = 'A'.repeat(501);
+  await db.none("INSERT INTO ingredients (ingredient_id, name) VALUES (4, 'LEMON')");
+  await db.none(`INSERT INTO recipe_ingredients (recipe_id, ingredient_id, quantity, unit, notes)
+    VALUES (1, 4, 0.5, 'cup', $1)`, [notes]);
+  const owner = await site.client(1);
+  assert.equal((await fromRecipe(owner, { source: 'pantry', have: 'rice' })).status, 303);
+  assert.deepEqual((await items()).filter(item => /^lemon$/i.test(item.name)).map(({ quantity, unit, notes }) => [quantity, unit, notes]),
+    [['0.5', 'cup', notes], ['1.25', 'g', 'zest']]);
+});
+
+test('stale edits preserve amounts added in another tab and checked-state retries are safe', async () => {
+  const owner = await site.client(1);
+  const entry = { name: 'Apples', quantity: '3' };
+  assert.equal((await add(owner, entry)).status, 303);
+  const [open] = await items();
+  assert.equal((await add(owner, entry)).status, 303);
+  assert.equal((await mutate(owner, open, 'edit', { ...entry, quantity: '1' })).status, 409);
+  const [current] = await items();
+  assert.equal(current.quantity, '6');
+  assert.equal(current.item_id, open.item_id);
+  assert.equal((await mutate(owner, current, 'check', { bought: '1' })).status, 303);
+  assert.equal((await mutate(owner, current, 'check', { bought: '1' })).status, 303);
+  assert.equal((await items())[0].item_id, current.item_id);
+});
+
+test('combining large valid quantities keeps exact amounts', async () => {
+  const owner = await site.client(1);
+  assert.equal((await add(owner, { name: 'Rice', quantity: '9999999999999999999.99999' })).status, 303);
+  assert.equal((await add(owner, { name: 'Rice', quantity: '.00001' })).status, 303);
+  assert.equal((await items())[0].quantity, '10000000000000000000');
+});
+
 test('a shopping list is private and owners can edit, mark bought, undo and remove', async () => {
   const guest = await site.client();
   const owner = await site.client(1);
@@ -76,16 +111,17 @@ test('a shopping list is private and owners can edit, mark bought, undo and remo
   for (const action of ['edit', 'check', 'remove']) {
     assert.equal((await submit(outsider, `${list}/${first.item_id}/${action}`, { name: 'Changed', bought: '1' })).status, 404);
   }
-  assert.equal((await submit(owner, `${list}/${first.item_id}/edit`, { name: 'Olives', quantity: '3' })).status, 303);
+  assert.equal((await mutate(owner, first, 'edit', { name: 'Olives', quantity: '3' })).status, 303);
   const [edited] = await items();
   assert.equal(edited.quantity, '3');
-  assert.equal((await submit(owner, `${list}/${edited.item_id}/check`, { bought: '1' })).status, 303);
+  assert.equal(edited.item_id, first.item_id);
+  assert.equal((await mutate(owner, edited, 'check', { bought: '1' })).status, 303);
   assert.equal((await add(owner, { name: 'Olives', quantity: '2' })).status, 303);
   assert.deepEqual((await items()).map(row => [row.quantity, row.bought]), [['3', true], ['2', false]]);
   const [bought] = await items();
-  assert.equal((await submit(owner, `${list}/${bought.item_id}/check`, { bought: '0' })).status, 303);
+  assert.equal((await mutate(owner, bought, 'check', { bought: '0' })).status, 303);
   const [needed] = await items();
   assert.equal(needed.quantity, '5');
-  assert.equal((await submit(owner, `${list}/${needed.item_id}/remove`, {})).status, 303);
+  assert.equal((await mutate(owner, needed, 'remove')).status, 303);
   assert.deepEqual(await items(), []);
 });
