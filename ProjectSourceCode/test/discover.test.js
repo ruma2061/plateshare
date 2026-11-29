@@ -84,3 +84,10 @@ test('saving from the feed supports HTML redirects and authenticated inline save
   assert.deepEqual(await unsaved.json(), { isSaved: false });
   assert.deepEqual(await db.any('SELECT * FROM saved_recipes'), []);
 });
+
+test('the Discover header has a text-only PlateShare wordmark', async () => {
+  const viewer = await site.client(1);
+  const html = await (await viewer.request('/discover')).text();
+  assert.match(html, /class="site-brand" href="\/discover">PlateShare<\/a>/);
+  assert.doesNotMatch(html, /brand-mark|brand-dot/);
+});

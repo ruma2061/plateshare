@@ -65,11 +65,8 @@ Login, registration, cook search and recipe posting share the same responsive st
 
 Imported `Source: ...` descriptions and raw recipe URLs are hidden in recipe reading
 copy. The stored descriptions and original attribution in the seed data are preserved.
-Uploaded recipe photos take precedence; recipes without a photo get a bundled,
-title-matched category photograph labeled **Photo inspiration**. Broken external
-photos fall back to that same local image. These illustrative photos are also used
-in collections, profiles and rating comparisons. See
-`ProjectSourceCode/src/resources/images/recipes/SOURCES.md` for photo sources.
+Recipe pages show the photo supplied with that recipe. Recipes with a missing or
+unavailable photo keep their text and actions visible.
 
 `recipes.calories` (kcal), `protein_g`, `carbs_g` and `fat_g` (grams) always refer
 to **one serving**, not the whole recipe. Values are optional, nonnegative and
@@ -114,7 +111,7 @@ database. They cover migrations, validation, account isolation, CSRF, save/remov
 nutrition ownership, rating history, profiles, follow/privacy transitions,
 registration/login, pagination, escaping and error states.
 Docker with PostgreSQL 17 remains the application runtime.
-The complete imported catalog is checked for available photo assets and hidden
+The complete imported catalog is checked for recipe-specific photos and hidden
 source-only descriptions. Test migrations exclude the one-time catalog seed;
 catalog coverage explicitly opts into seeding.
 

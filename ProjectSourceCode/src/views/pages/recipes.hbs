@@ -7,16 +7,10 @@
       </a>
     </div>
   {{else}}
-    <section class="discovery-hero" aria-labelledby="discover-title">
-      <div class="discovery-hero-copy">
-        <h1 id="discover-title">Find your next<br>favorite plate.</h1>
-        <p>Browse recipes from home cooks and save the ones you want to make.</p>
-        <a class="btn btn-light" href="/recipes/new">{{> icon plus=true}} Share a recipe</a>
-      </div>
-      <div class="discovery-hero-photo">
-        <img src="/resources/images/recipes/pasta.jpg" alt="A fresh bowl of pasta with green pesto" width="1000" height="700" fetchpriority="high">
-      </div>
-    </section>
+    <div class="page-heading mb-4">
+      <h1 class="mb-0">Search recipes</h1>
+      <a class="btn btn-success" href="/recipes/new">{{> icon plus=true}} Post recipe</a>
+    </div>
   {{/if}}
 
   {{#if isLibrary}}

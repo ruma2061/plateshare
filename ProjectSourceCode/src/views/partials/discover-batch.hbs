@@ -2,14 +2,20 @@
   {{#each recipes}}
     <article id="feed-recipe-{{recipe_id}}" class="feed-post" data-feed-id="{{recipe_id}}" tabindex="-1"
              data-feed-return="{{@root.returnPage}}#feed-recipe-{{recipe_id}}" aria-labelledby="feed-title-{{recipe_id}}">
-      <a class="feed-photo-link" href="/recipes/{{recipe_id}}" tabindex="-1" aria-hidden="true" data-feed-recipe-link>
-        {{> recipe-photo recipe=this className="feed-photo" eager=@first}}
-      </a>
+      {{#if image_url}}
+        <a class="feed-photo-link" href="/recipes/{{recipe_id}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link data-feed-recipe-link>
+          {{> recipe-photo recipe=this className="feed-photo" eager=@first}}
+        </a>
+      {{/if}}
       <div class="feed-post-content">
-        <p class="feed-byline">
-          {{#if authorUrl}}<a href="{{authorUrl}}" class="recipe-author" data-feed-recipe-link>{{author}}</a>{{else}}{{author}}{{/if}}
-          {{#if cuisine}}<span>{{cuisine}}</span>{{/if}}
-        </p>
+        {{#if authorUrl}}
+          <p class="feed-byline">
+            <a href="{{authorUrl}}" class="recipe-author" data-feed-recipe-link>{{#if cook_name}}{{cook_name}}{{else}}{{author}}{{/if}}</a>
+            {{#if cuisine}}<span>{{cuisine}}</span>{{/if}}
+          </p>
+        {{else if cuisine}}
+          <p class="feed-byline">{{cuisine}}</p>
+        {{/if}}
         <h2 id="feed-title-{{recipe_id}}">
           <a class="recipe-title-link" href="/recipes/{{recipe_id}}" data-feed-recipe-link>{{title}}</a>
         </h2>

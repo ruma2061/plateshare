@@ -16,8 +16,6 @@
   --ps-focus-shadow: #94571935;
   --ps-tag: #fffffff5;
   --ps-avatar: #e3ecd9;
-  --ps-hero: #174b3d;
-  --ps-hero-end: #245a43;
   --ps-shadow: 0 10px 28px #173c3112;
   --bs-body-bg: var(--ps-paper);
   --bs-body-color: var(--ps-ink);
@@ -50,8 +48,6 @@
   --ps-focus-shadow: #f2c38245;
   --ps-tag: #17251bee;
   --ps-avatar: #31483a;
-  --ps-hero: #1b3027;
-  --ps-hero-end: #2f503e;
   --ps-shadow: 0 12px 30px #060b084d;
   --bs-link-color-rgb: 167, 222, 182;
   --bs-link-hover-color-rgb: 208, 240, 216;

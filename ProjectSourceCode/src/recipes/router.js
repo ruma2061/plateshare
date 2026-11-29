@@ -12,7 +12,7 @@ const { loadComments, registerCommentRoutes } = require('./comments');
 
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
-const selectRecipe = `SELECT r.*, u.username AS author,
+const selectRecipe = `SELECT r.*, u.username AS author, u.display_name AS cook_name,
   my_rating.rating AS user_rating, my_rating.score AS user_score, my_rating.sentiment AS user_sentiment,
   (saved.recipe_id IS NOT NULL) AS is_saved
   FROM recipes r

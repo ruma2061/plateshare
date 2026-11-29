@@ -1,8 +1,10 @@
 <article class="recipe-row">
   <span class="recipe-position" aria-label="List position {{recipe.position}}">{{recipe.position}}</span>
-  <a class="recipe-row-photo" href="/recipes/{{recipe.recipe_id}}" tabindex="-1" aria-hidden="true">
-    {{> recipe-photo recipe=recipe}}
-  </a>
+  {{#if recipe.image_url}}
+    <a class="recipe-row-photo" href="/recipes/{{recipe.recipe_id}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link>
+      {{> recipe-photo recipe=recipe}}
+    </a>
+  {{/if}}
   <div class="recipe-row-content">
     <h2 class="h5 mb-1"><a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}">{{recipe.title}}</a></h2>
     <p class="small text-secondary mb-1">{{#if recipe.cuisine}}{{recipe.cuisine}} · {{/if}}By {{recipe.author}}</p>

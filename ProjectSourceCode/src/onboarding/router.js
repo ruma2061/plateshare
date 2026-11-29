@@ -2,6 +2,7 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const { verifyCsrf } = require('../middleware/csrf');
 const { recipeVisibility } = require('../recipes/visibility');
+const { presentRecipe } = require('../recipes/presentation');
 const { parseProfileDetails } = require('./profile');
 const { approvePendingFollowers } = require('../profiles/follows');
 const { receiveProfilePhoto, encodeProfilePhoto, profilePhotoFields } = require('../profiles/photo');
@@ -90,7 +91,7 @@ function createOnboardingRouter(db) {
       ORDER BY r.is_featured DESC, r.created_at DESC, r.recipe_id DESC LIMIT 10`,
       [req.session.user.user_id]);
     return res.render('pages/onboarding', {
-      title: 'Build your taste profile', isTaste: true, recipes,
+      title: 'Build your taste profile', isTaste: true, recipes: recipes.map(presentRecipe),
     });
   }));
 
