@@ -1,7 +1,8 @@
 const error = document.querySelector('[data-error-form]');
 if (error) {
   const form = document.getElementById(error.dataset.errorForm);
-  const fields = form ? Array.from(form.elements).filter(field => field.name === error.dataset.errorField) : [];
+  const fieldName = error.dataset.errorField;
+  const fields = form && fieldName ? Array.from(form.elements).filter(field => field.name === fieldName) : [];
   const field = fields[Number(error.dataset.errorIndex || 0)];
   if (field) {
     const details = field.closest('details');
