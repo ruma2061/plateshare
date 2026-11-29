@@ -2,13 +2,13 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const { prepareCsrf, verifyCsrf } = require('../middleware/csrf');
 const { parseNutrition } = require('./nutrition');
+const { registerPantryRoute } = require('./pantry');
 const { presentRecipe } = require('./presentation');
 const { recipeSearch } = require('./search');
 const { recipeVisibility } = require('./visibility');
 const { registerRatingRoutes } = require('./ratingRoutes');
 const { ratingForDisplay } = require('./rating');
 const { loadComments, registerCommentRoutes } = require('./comments');
-const { registerPantryRoute } = require('./pantry');
 
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
