@@ -13,7 +13,7 @@ services:
       - plateshare-db:/var/lib/postgresql/data
       - ./src/init_data:/docker-entrypoint-initdb.d
   web:
-    image: node:lts
+    image: node:24-bookworm-slim
     user: 'node' #you can remove this if you are facing access issues when installing node packages
     working_dir: /home/node/app
     env_file: .env
