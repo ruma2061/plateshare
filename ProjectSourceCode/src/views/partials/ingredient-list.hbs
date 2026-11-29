@@ -1,0 +1,11 @@
+<ul class="ingredient-list">
+  {{#each ingredients}}
+    <li>
+      <label for="ingredient-{{ingredient_id}}">
+        <input type="checkbox" id="ingredient-{{ingredient_id}}"
+          {{#if ../checklistForm}}form="{{../checklistForm}}" name="checked" value="{{ingredient_id}}"{{/if}}{{#if checked}} checked{{/if}}>
+        <span>{{#if quantity includeZero=true}}{{quantity}} {{/if}}{{#if unit}}{{unit}} {{/if}}{{name}}{{#if notes}} — {{notes}}{{/if}}</span>
+      </label>
+    </li>
+  {{/each}}
+</ul>

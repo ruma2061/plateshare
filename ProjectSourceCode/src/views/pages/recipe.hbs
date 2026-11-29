@@ -9,7 +9,11 @@
         <p class="text-secondary">By {{#if recipe.authorUrl}}<a class="recipe-author" href="{{recipe.authorUrl}}">{{recipe.author}}</a>{{else}}{{recipe.author}}{{/if}}{{#if recipe.hasTotalTime}} · {{recipe.totalMinutes}} min{{/if}}{{#if recipe.servings}} · Serves {{recipe.servings}}{{/if}}</p>
         {{#if recipe.description}}<p class="recipe-intro mb-0">{{recipe.description}}</p>{{/if}}
       </div>
-      {{> recipe-save recipe=recipe csrfToken=csrfToken returnTo=returnTo}}
+      <div class="recipe-detail-actions d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-success" href="/recipes/{{recipe.recipe_id}}/cook">Cook mode</a>
+        {{> recipe-save recipe=recipe csrfToken=csrfToken returnTo=returnTo}}
+        {{#if isOwner}}<a class="btn btn-sm btn-outline-secondary" href="/recipes/{{recipe.recipe_id}}/edit">Edit recipe</a>{{/if}}
+      </div>
     </div>
 
     <nav class="recipe-section-links" aria-label="Recipe sections">
@@ -21,9 +25,7 @@
         <h2 id="ingredients-title" class="h4">Ingredients</h2>
         {{#if ingredients.length}}
           <p class="small text-secondary">Check things off as you cook.</p>
-          <ul class="ingredient-list">
-            {{#each ingredients}}<li><label for="ingredient-{{@index}}"><input type="checkbox" id="ingredient-{{@index}}"><span>{{quantity}} {{unit}} {{name}}{{#if notes}} — {{notes}}{{/if}}</span></label></li>{{/each}}
-          </ul>
+          {{> ingredient-list ingredients=ingredients}}
         {{else}}<p class="text-secondary">Ingredients have not been listed yet.</p>{{/if}}
       </section>
       <section class="direction-panel" aria-labelledby="directions-title">

@@ -8,6 +8,9 @@ const { recipeVisibility } = require('./visibility');
 const { registerRatingRoutes } = require('./ratingRoutes');
 const { ratingForDisplay } = require('./rating');
 const { loadComments, registerCommentRoutes } = require('./comments');
+const { registerRecipeComposeRoutes } = require('./compose');
+const { getIngredients } = require('./ingredients');
+const { renderCookMode } = require('./cook');
 
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
@@ -53,14 +56,13 @@ function createRecipeRouter(db) {
   const loadRecipe = asyncRoute(async (req, res, next) => {
     const row = await db.oneOrNone(`${selectRecipe} WHERE r.recipe_id = $2 AND ${recipeVisibility}`, [req.session.user.user_id, req.recipeId]);
     if (!row) return res.status(404).render('pages/recipe-error', { message: 'Recipe not found.' });
+    req.recipeRecord = row;
     req.recipe = presentRecipe(row);
     next();
   });
 
   async function renderDetail(req, res, extra = {}) {
-    const ingredients = await db.any(`SELECT i.name, ri.quantity, ri.unit, ri.notes
-      FROM recipe_ingredients ri JOIN ingredients i USING (ingredient_id)
-      WHERE ri.recipe_id = $1 ORDER BY i.name`, [req.recipeId]);
+    const ingredients = await getIngredients(db, req.recipeId);
     return res.render('pages/recipe', {
       recipe: req.recipe, ingredients,
       ...await loadComments(db, req.recipeId, req.query),
@@ -128,158 +130,8 @@ function createRecipeRouter(db) {
     res.redirect(303, '/my-recipes');
   }));
   
-  // Display the recipe creation form
-  router.get('/recipes/new', (req, res) => {
-    res.render('pages/new-recipe', {
-      title: 'Post a Recipe'
-    });
-  });
-
-  // Create a recipe
-  router.post('/recipes/new', verifyCsrf, asyncRoute(async (req, res) => {
-    const read = value =>
-      typeof value === 'string' ? value.trim() : '';
-
-    const body = req.body || {};
-
-    const form = {
-      title: read(body.title),
-      description: read(body.description),
-      cuisine: read(body.cuisine),
-      ingredients: read(body.ingredients),
-      directions: read(body.directions),
-      prep_time: read(body.prep_time),
-      cook_time: read(body.cook_time),
-      servings: read(body.servings),
-      image_url: read(body.image_url)
-    };
-
-    const names = [...new Set(
-      form.ingredients
-        .split(/\r?\n/)
-        .map(name => name.trim())
-        .filter(Boolean)
-    )];
-
-    const validOptionalInt = (raw, min, max) =>
-      raw === '' ||
-      (/^\d+$/.test(raw) &&
-       Number(raw) >= min &&
-       Number(raw) <= max);
-
-    let validImage = true;
-
-    if (form.image_url) {
-      try {
-        const url = new URL(form.image_url);
-        validImage =
-          ['http:', 'https:'].includes(url.protocol) &&
-          !url.username &&
-          !url.password;
-      } catch {
-        validImage = false;
-      }
-    }
-
-    let error;
-
-    if (!form.title || !form.directions || !names.length) {
-      error = 'Enter a recipe title, at least one ingredient, and directions.';
-    } else if (
-      form.title.length > 150 ||
-      form.cuisine.length > 100 ||
-      form.description.length > 2000 ||
-      form.directions.length > 10000 ||
-      form.ingredients.length > 5000 ||
-      names.length > 40 ||
-      names.some(name => name.length > 100) ||
-      form.image_url.length > 2048
-    ) {
-      error = 'One or more fields exceed the allowed length.';
-    } else if (Object.values(form).some(value => value.includes('\0'))) {
-      error = 'Fields cannot contain null characters.';
-    } else if (
-      !validOptionalInt(form.prep_time, 0, 10080) ||
-      !validOptionalInt(form.cook_time, 0, 10080) ||
-      !validOptionalInt(form.servings, 1, 1000)
-    ) {
-      error = 'Enter valid preparation time, cooking time, and serving counts.';
-    } else if (!validImage) {
-      error = 'Image URL must be a valid http or https URL.';
-    }
-
-    if (error) {
-      return res.status(400).render('pages/new-recipe', {
-        title: 'Post a Recipe',
-        form,
-        error
-      });
-    }
-
-    try {
-      const recipe = await db.tx(async t => {
-        const created = await t.one(
-          `INSERT INTO recipes
-            (user_id, title, description, directions,
-             cuisine, prep_time, cook_time, servings,
-             image_url, recipe_type)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'user')
-           RETURNING recipe_id`,
-          [
-            req.session.user.user_id,
-            form.title,
-            form.description || null,
-            form.directions,
-            form.cuisine || null,
-            form.prep_time === '' ? null : Number(form.prep_time),
-            form.cook_time === '' ? null : Number(form.cook_time),
-            form.servings === '' ? null : Number(form.servings),
-            form.image_url || null
-          ]
-        );
-
-        for (const name of names) {
-          await t.none(
-            `INSERT INTO ingredients (name)
-             VALUES ($1)
-             ON CONFLICT (name) DO NOTHING`,
-            [name]
-          );
-
-          const ingredient = await t.one(
-            `SELECT ingredient_id
-             FROM ingredients
-             WHERE name = $1`,
-            [name]
-          );
-
-          await t.none(
-            `INSERT INTO recipe_ingredients
-               (recipe_id, ingredient_id)
-             VALUES ($1, $2)`,
-            [created.recipe_id, ingredient.ingredient_id]
-          );
-        }
-
-        return created;
-      });
-
-      // Open the new recipe at its rating section
-      return res.redirect(
-        303,
-        `/recipes/${recipe.recipe_id}#rating`
-      );
-
-    } catch (dbError) {
-      console.error('Unable to create recipe:', dbError);
-
-      return res.status(500).render('pages/new-recipe', {
-        title: 'Post a Recipe',
-        form,
-        error: 'Unable to post your recipe. Please try again.'
-      });
-    }
-  }));
+  registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute });
+  router.get('/recipes/:recipeId/cook', loadRecipe, asyncRoute((req, res) => renderCookMode(db, req, res)));
 
   router.get('/recipes/:recipeId', loadRecipe, asyncRoute((req, res) => renderDetail(req, res)));
 
