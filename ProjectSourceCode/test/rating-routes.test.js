@@ -259,3 +259,30 @@ test('a failed rating save leaves the comparison available to retry', async () =
   assert.equal((await answer()).headers.get('location'), '/recipes/5#rating');
   assert.deepEqual((await myRatings()).map(row => row.recipe_id), [5, 4]);
 });
+
+test('a comparison refreshes when another tab reorders its existing recipes', async () => {
+  await db.none(`INSERT INTO ratings (recipe_id, user_id, rating, sentiment, rank_position, score)
+    VALUES (2, 1, 5, 'like', 1, 9.5), (3, 1, 4, 'like', 2, 8.5), (4, 1, 4, 'like', 3, 7.5)`);
+  const alice = await site.client(1);
+  const start = id => alice.request(`/recipes/${id}/rate`, { _csrf: alice.token, sentiment: 'like' });
+  const originalUrl = (await start(5)).headers.get('location');
+  const firstQuestion = await readQuestion(await alice.request(originalUrl));
+  assert.match(firstQuestion.html, /Rated before[\s\S]*Official rice/);
+  await submitAnswer(alice, firstQuestion, 'better');
+  const stale = await readQuestion(await alice.request(originalUrl));
+  assert.match(stale.html, /Rated before[\s\S]*Lemon pasta/);
+
+  const rerateUrl = (await start(3)).headers.get('location');
+  assert.equal((await answerComparison(alice, rerateUrl, 'better')).headers.get('location'), rerateUrl);
+  assert.equal((await answerComparison(alice, rerateUrl, 'better')).headers.get('location'), '/recipes/3#rating');
+  assert.deepEqual((await myRatings()).map(row => row.recipe_id), [3, 2, 4]);
+
+  assert.equal((await submitAnswer(alice, stale, 'worse')).headers.get('location'), originalUrl);
+  assert.deepEqual((await myRatings()).map(row => row.recipe_id), [3, 2, 4]);
+  const refreshed = await readQuestion(await alice.request(originalUrl));
+  assert.notEqual(refreshed.step, stale.step);
+  assert.match(refreshed.html, /Your comparison list changed/);
+  assert.equal((await submitAnswer(alice, refreshed, 'worse')).headers.get('location'), originalUrl);
+  assert.equal((await answerComparison(alice, originalUrl, 'better')).headers.get('location'), '/recipes/5#rating');
+  assert.deepEqual((await myRatings()).map(row => row.recipe_id), [3, 2, 5, 4]);
+});

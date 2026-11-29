@@ -29,9 +29,12 @@ starting the updated web server:
 
 ```sh
 docker compose up -d --wait db
-for migration in src/init_data/zz_*.sql; do
-  docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$migration" || break
-done
+(
+  set -e
+  for migration in src/init_data/zz_*.sql; do
+    docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$migration"
+  done
+)
 ```
 
 The migrations are safe to rerun and preserve accounts, recipes, and ratings.
@@ -40,7 +43,7 @@ migrations; changing `create.sql` alone will not update an existing database.
 
 ### Sessions in production
 
-Apply `zz_006_persistent_sessions_and_rating_comparisons.sql` before deploying
+Apply all pending migrations using the upgrade loop above before deploying
 the updated server. Point every web process at the same PostgreSQL database and
 configure the same long, random `SESSION_SECRET` across instances and restarts.
 Logins expire after seven days. The first upgrade from in-memory sessions

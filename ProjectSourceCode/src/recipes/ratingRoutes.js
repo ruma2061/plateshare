@@ -75,6 +75,15 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
     [id, req.session.user.user_id, req.recipeId, req.sessionID]);
   }
 
+  async function listRankedRecipes(t, userId, recipeId, sentiment) {
+    const rows = await t.any(`SELECT ra.recipe_id FROM ratings ra
+      JOIN recipes r ON r.recipe_id = ra.recipe_id
+      LEFT JOIN users u ON u.user_id = r.user_id
+      WHERE ra.user_id = $1 AND ra.sentiment = $2 AND ra.recipe_id <> $3 AND ${recipeVisibility}
+      ORDER BY ra.rank_position, ra.rating_id`, [userId, sentiment, recipeId]);
+    return rows.map(row => row.recipe_id);
+  }
+
   function advanceComparison(req, step, updateSearch) {
     const userId = req.session.user.user_id;
     return withRatingLock(userId, async t => {
@@ -82,7 +91,15 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
       if (!comparison) return recipeUrl(req);
       const id = comparison.comparison_id;
       if (comparison.step !== step) return questionUrl(req, id);
-      const search = updateSearch(comparison.state);
+      const current = comparison.state;
+      const list = await listRankedRecipes(t, userId, req.recipeId, current.sentiment);
+      const knownIds = new Set(current.list);
+      const retained = list.filter(id => knownIds.has(id));
+      // Additions leave earlier answers valid. A reordered or missing recipe invalidates their bounds.
+      const changed = retained.length !== current.list.length || retained.some((id, index) => id !== current.list[index]);
+      const search = changed
+        ? { ...current, list, ...startSearch(list.length), rankingsChanged: true }
+        : updateSearch({ ...current, rankingsChanged: false });
       if (nextComparison(search) !== null) {
         await t.none('UPDATE rating_comparisons SET state = $1:json, step = step + 1 WHERE comparison_id = $2',
           [search, id]);
@@ -106,11 +123,7 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
     }
     const destination = await withRatingLock(userId, async t => {
       // Only compare against recipes the user can still see, best to worst.
-      const list = (await t.any(`SELECT ra.recipe_id FROM ratings ra
-        JOIN recipes r ON r.recipe_id = ra.recipe_id
-        LEFT JOIN users u ON u.user_id = r.user_id
-        WHERE ra.user_id = $1 AND ra.sentiment = $2 AND ra.recipe_id <> $3 AND ${recipeVisibility}
-        ORDER BY ra.rank_position`, [userId, sentiment, req.recipeId])).map(row => row.recipe_id);
+      const list = await listRankedRecipes(t, userId, req.recipeId, sentiment);
       const search = { sentiment, list, ...startSearch(list.length), returnToOnboarding: req.body.returnTo === '/onboarding/taste' };
       if (list.length === 0) {
         await saveRating(t, userId, req.recipeId, search);
@@ -150,6 +163,7 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
       recipe: req.recipe,
       comparisonId: comparison.comparison_id,
       comparisonStep: comparison.step,
+      rankingsChanged: search.rankingsChanged,
       choices: [
         { answer: 'better', tag: 'Just tried', item: req.recipe },
         { answer: 'worse', tag: 'Rated before', item: presentRecipe(otherRow) },

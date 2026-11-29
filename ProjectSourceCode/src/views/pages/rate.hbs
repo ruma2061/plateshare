@@ -2,6 +2,7 @@
   <a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}">{{> icon arrow=true}} Back to {{recipe.title}}</a>
   <p class="recipe-eyebrow mt-4 mb-2">{{sentimentEmoji}} {{sentimentLabel}}</p>
   <h1 class="h3 fw-bold">Which was better?</h1>
+  {{#if rankingsChanged}}<p class="alert alert-info" role="status">Your comparison list changed. Answer this updated question.</p>{{/if}}
   <p class="text-secondary">About {{questionsLeft}} more question{{#unless oneLeft}}s{{/unless}}.</p>
 
   <div class="row g-3 mt-1">
