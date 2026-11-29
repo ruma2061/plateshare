@@ -8,7 +8,8 @@
   <h1 class="fw-bold mt-4">{{title}}</h1>
 
   {{#if error}}
-    <div class="alert alert-danger" role="alert" tabindex="-1" data-recipe-form-error>
+    <div class="alert alert-danger" role="alert" tabindex="-1" id="recipe-form-error"
+         data-error-field="{{field}}" data-error-index="{{index}}">
       {{error}}
     </div>
   {{/if}}
@@ -126,8 +127,9 @@
       {{/if}}
       <label class="form-label" for="new-recipe-photo">Upload a photo</label>
       <input class="form-control" id="new-recipe-photo" type="file" name="recipe_photo"
-             accept="image/jpeg,image/png,image/webp" aria-describedby="recipe-photo-help">
+             accept="image/jpeg,image/png,image/webp" aria-describedby="recipe-photo-help{{#if selectPhotoAgain}} recipe-photo-retry{{/if}}">
       <p class="form-text" id="recipe-photo-help">JPG, PNG, or WebP, up to 5 MB. An upload takes priority over the image URL.</p>
+      {{#if selectPhotoAgain}}<p id="recipe-photo-retry" class="fw-semibold">Select your photo again before submitting.</p>{{/if}}
     </fieldset>
 
     <div class="d-flex flex-wrap gap-2">

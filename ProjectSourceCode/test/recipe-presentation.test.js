@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { presentRecipe, recipeCopyForDisplay } = require('../src/recipes/presentation');
-const { createDatabase } = require('./helpers/database');
+const { applySchema, createDatabase } = require('./helpers/database');
 
 test('recipe reading copy hides source metadata and raw URLs without altering useful text', () => {
   for (const source of ['Source: food52.com/recipes/123', 'Source: https://www.food.com/recipe/123', 'Source: www.food.com/recipe/123']) {
@@ -22,15 +22,23 @@ test('recipe photos come from the stored recipe image and missing or unsafe imag
   }
 });
 
-test('the complete imported catalog never invents photos or exposes source URLs', async () => {
+test('curated catalog photos have a matching source and the remaining catalog renders without photos', async () => {
   const db = await createDatabase({ seed: true });
   try {
     const recipes = await db.any('SELECT * FROM recipes');
     assert.ok(recipes.length > 1000, 'Verify the complete imported catalog');
+    const pictured = recipes.filter(row => row.image_url);
+    assert.ok(pictured.some(row => row.title === 'Five-Alarm Lentil Soup'));
+    assert.equal(new Set(pictured.map(row => row.image_url)).size, pictured.length);
     for (const row of recipes) {
       const recipe = presentRecipe(row);
-      if (!row.image_url) assert.equal(recipe.image_url, null, row.title);
+      if (row.image_url) assert.match(recipe.photoSource, /^https:\/\//);
+      else assert.equal(recipe.image_url, null, row.title);
       assert.equal(recipe.description, null, row.title);
     }
+    await db.none("UPDATE recipes SET image_url = 'https://example.com/replacement.jpg' WHERE recipe_id = 2");
+    await applySchema(db.engine);
+    assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 2')).image_url,
+      'https://example.com/replacement.jpg');
   } finally { await db.engine.close(); }
 });

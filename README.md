@@ -5,7 +5,7 @@ PlateShare is a web app for finding, saving, cooking, and sharing recipes with f
 ## What you can do
 
 - Create an account, personalize your profile, and follow other cooks.
-- Post recipes with ingredients, directions, and an optional photo URL.
+- Post recipes with ingredients, directions, and an optional photo upload or URL.
 - Save recipes, comment, and rank dishes you have tried.
 - Scroll the Discover and Following feeds, or search recipe titles, ingredients, and cuisines in the catalog, My Recipes, and profiles.
 - Choose System, Light, or Dark from the header. System follows your device appearance.
@@ -73,7 +73,7 @@ HTTP in development mode.
 - **Discover** (`/discover`): scroll recent recipes and switch to Following for recipes from cooks you follow.
 - **Find cooks** (`/discover/cooks`): search by username. Existing `/discover?q=…` links still lead to the cook directory.
 
-These pages use a forest-green palette, photo-led recipe cards,
+These pages use forest green in light mode and a black-and-white dark mode, photo-led recipe cards,
 rounded statistics and tabs, with bottom navigation on mobile. List positions
 reflect the selected sort. Rating badges display their scale.
 Bootstrap is served locally from the pinned npm package, so page layouts do not
@@ -85,8 +85,10 @@ Login, registration, cook search and recipe posting share the same responsive st
 
 Imported `Source: ...` descriptions and raw recipe URLs are hidden in recipe reading
 copy. The stored descriptions and original attribution in the seed data are preserved.
-Recipe pages show the photo supplied with that recipe. Recipes with a missing or
-unavailable photo keep their text and actions visible.
+Recipe pages show the photo supplied with that recipe. Curated catalog photos link
+to the source that published the matching dish. Recipes with a missing or unavailable
+photo keep their text and actions visible. Use `zz_009_catalog_photos.sql` as the model
+for further verified catalog matches, keeping any image already assigned to a recipe.
 
 `recipes.calories` (kcal), `protein_g`, `carbs_g` and `fat_g` (grams) always refer
 to **one serving**, not the whole recipe. Values are optional, nonnegative and

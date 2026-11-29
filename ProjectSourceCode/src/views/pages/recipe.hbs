@@ -1,7 +1,12 @@
 <main class="container recipe-page recipe-detail py-4 py-md-5">
   <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
   <article class="mt-4">
-    {{> recipe-photo recipe=recipe className="recipe-hero mb-4" eager=true}}
+    {{#if recipe.photoSource}}
+      {{> recipe-photo recipe=recipe className="recipe-hero mb-2" eager=true}}
+      <p class="small mb-4"><a href="{{recipe.photoSource}}" rel="noreferrer">Recipe photo source</a></p>
+    {{else}}
+      {{> recipe-photo recipe=recipe className="recipe-hero mb-4" eager=true}}
+    {{/if}}
     <div class="recipe-detail-heading mb-4">
       <div>
         <p class="recipe-eyebrow mb-2">{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}</p>

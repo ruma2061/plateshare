@@ -1,5 +1,5 @@
 const { nutritionForDisplay } = require('./nutrition');
-const { localRecipeImageUrl } = require('./photo');
+const { externalRecipeImageUrl, recipeImageUrl } = require('./photo');
 
 const recipeCategories = [
   ['Seafood', /\b(crab|salmon|fish|tuna|shrimp|seafood) cakes?\b/i],
@@ -32,11 +32,7 @@ function recipeCopyForDisplay(value) {
 }
 
 function presentRecipe(recipe) {
-  let imageUrl = localRecipeImageUrl(recipe);
-  try {
-    const url = imageUrl ? null : new URL(recipe.image_url);
-    if (url && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) imageUrl = url.href;
-  } catch { /* Recipes may have no photo. */ }
+  const imageUrl = recipeImageUrl(recipe);
   const [categoryName] = recipeCategories.find(([, pattern]) => pattern.test(recipe.title || ''))
     || ['From the community'];
   const hasTotalTime = recipe.prep_time != null || recipe.cook_time != null;
@@ -48,6 +44,7 @@ function presentRecipe(recipe) {
     description: recipeText(recipe.description),
     directions: recipeText(recipe.directions),
     image_url: imageUrl, categoryName,
+    photoSource: imageUrl && recipe.recipe_type === 'official' ? externalRecipeImageUrl(recipe.image_source_url) : null,
     author: recipe.author || 'PlateShare',
     authorUrl: recipe.author ? `/profile/${encodeURIComponent(recipe.author)}` : null,
     hasTotalTime, totalMinutes: hasTotalTime ? Number(recipe.prep_time || 0) + Number(recipe.cook_time || 0) : null,

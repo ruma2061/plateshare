@@ -19,7 +19,7 @@ async function start() {
     trustProxy: process.env.SESSION_TRUST_PROXY || false,
   });
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, () => console.log(`Server is listening on port ${port}`));
+  const server = app.listen(port, () => console.log(`Server is listening on port ${server.address().port}`));
   setInterval(() => {
     pruneExpiredSessionData(db).catch(error => console.error('Session cleanup failed:', error.message));
   }, 60 * 60 * 1000).unref();

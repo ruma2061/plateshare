@@ -27,13 +27,16 @@ function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
     const rows = await db.any(`
       WITH visible AS (${selectRecipe} WHERE ${recipeVisibility}),
       pantry AS (SELECT DISTINCT LOWER(name) AS name FROM UNNEST($2::text[]) AS ingredients(name)),
+      recipe_names AS (
+        SELECT DISTINCT ON (ri.recipe_id, LOWER(BTRIM(i.name))) ri.recipe_id, i.name, LOWER(BTRIM(i.name)) AS normalized
+        FROM visible JOIN recipe_ingredients ri USING (recipe_id) JOIN ingredients i USING (ingredient_id)
+        ORDER BY ri.recipe_id, LOWER(BTRIM(i.name)), ri.position NULLS LAST, i.name
+      ),
       matches AS (
-        SELECT ri.recipe_id, COUNT(pantry.name)::int AS matched,
-          COALESCE(ARRAY_AGG(i.name ORDER BY i.name) FILTER (WHERE pantry.name IS NULL), '{}') AS missing
-        FROM visible JOIN recipe_ingredients ri USING (recipe_id)
-        JOIN ingredients i USING (ingredient_id)
-        LEFT JOIN pantry ON LOWER(i.name) = pantry.name
-        GROUP BY ri.recipe_id
+        SELECT recipe_names.recipe_id, COUNT(pantry.name)::int AS matched,
+          COALESCE(ARRAY_AGG(recipe_names.name ORDER BY recipe_names.name) FILTER (WHERE pantry.name IS NULL), '{}') AS missing
+        FROM recipe_names LEFT JOIN pantry ON recipe_names.normalized = pantry.name
+        GROUP BY recipe_names.recipe_id
         HAVING COUNT(pantry.name) > 0
       )
       SELECT visible.*, matches.matched, matches.missing

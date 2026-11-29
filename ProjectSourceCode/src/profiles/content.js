@@ -1,6 +1,7 @@
 const { presentRecipe } = require('../recipes/presentation');
 const { recipeVisibility } = require('../recipes/visibility');
 const { recipeSearch } = require('../recipes/search');
+const { ratingOrder } = require('../recipes/rating');
 
 const PAGE_SIZE = 12;
 
@@ -33,7 +34,7 @@ async function loadProfileContent(db, { profileUser, viewerId, query }) {
   const pageCount = Math.max(1, Math.ceil(count.total / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
   const ordering = sort === 'title' ? 'LOWER(r.title), r.recipe_id'
-    : sort === 'rating' ? 'COALESCE(profile_rating.score, profile_rating.rating * 2) DESC NULLS LAST, r.recipe_id DESC'
+    : sort === 'rating' ? ratingOrder('profile_rating')
       : `${view === 'rated' ? 'profile_rating.created_at' : 'r.created_at'} DESC, r.recipe_id DESC`;
   const rows = await db.any(`${select} ${filter} ORDER BY ${ordering} LIMIT $4 OFFSET $5`,
     [viewerId, profileUser.user_id, search.pattern, PAGE_SIZE, (page - 1) * PAGE_SIZE]);

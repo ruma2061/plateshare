@@ -6,6 +6,7 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 180, parts: 182, fieldSize: 45000 },
   fileFilter(req, file, callback) {
+    req.recipePhotoAttempted = true;
     const supported = PHOTO_TYPES.has(file.mimetype);
     if (!supported) req.recipePhotoUploadError = PHOTO_ERROR;
     callback(null, supported);
