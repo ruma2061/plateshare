@@ -4,6 +4,8 @@ const { receiveRecipePhoto, encodeRecipePhoto, externalRecipeImageUrl, recipeIma
 const INGREDIENT_LIMIT = 40;
 const recipeFields = ['title', 'description', 'cuisine', 'directions', 'prep_time', 'cook_time', 'servings', 'image_url'];
 const ingredientFields = ['name', 'quantity', 'unit', 'notes'];
+const recipeLengths = { title: 150, description: 2000, cuisine: 100, directions: 10000, ingredients: 5000, image_url: 2048 };
+const ingredientLengths = { name: 100, unit: 30, notes: 500 };
 const read = value => typeof value === 'string' ? value.trim() : '';
 const validOptionalInt = (raw, min, max) => raw === '' || (/^\d+$/.test(raw) && Number(raw) >= min && Number(raw) <= max);
 
@@ -43,6 +45,12 @@ function parseRecipeForm(body) {
   const missingName = rows.findIndex(row => !row.name && Object.values(row).some(Boolean));
   const invalidQuantity = rows.findIndex(({ quantity }) => quantity &&
     (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(quantity) || Number(quantity) > 99999999.99));
+  const fields = [...recipeFields, 'ingredients'].map(field => ({ field, value: form[field], limit: recipeLengths[field] }));
+  const ingredientInputs = rows.flatMap((row, index) => ingredientFields.map(field => ({
+    field: `ingredient_${field}[]`, index, value: row[field], limit: ingredientLengths[field],
+  })));
+  const invalidText = [...fields, ...ingredientInputs].find(input =>
+    input.value.includes('\0') || (input.limit !== undefined && input.value.length > input.limit));
   let index;
   if (invalid) {
     error = 'Enter a name, quantity, unit, or note in the corresponding ingredient field.';
@@ -58,16 +66,14 @@ function parseRecipeForm(body) {
     error = 'Combine rows with the same ingredient name.';
     field = ingredient;
     index = rows.findIndex((row, i) => row.name && rows.findIndex(item => item.name === row.name) < i);
-  } else if (form.title.length > 150 || form.cuisine.length > 100 || form.description.length > 2000 ||
-    form.directions.length > 10000 || form.ingredients.length > 5000 || form.image_url.length > 2048 ||
-    ingredients.some(row => row.name.length > 100 || row.unit?.length > 30 || row.notes?.length > 500)) {
-    error = 'One or more fields exceed the allowed length.';
+  } else if (invalidText || names.some(name => name.length > 100)) {
+    error = invalidText?.value.includes('\0') ? 'Fields cannot contain null characters.'
+      : 'One or more fields exceed the allowed length.';
+    field = invalidText?.field || 'ingredients';
+    index = invalidText?.index;
   } else if (rows.length > INGREDIENT_LIMIT || ingredients.length > INGREDIENT_LIMIT) {
     error = `Enter up to ${INGREDIENT_LIMIT} ingredients.`;
     field = names.length > 0 ? 'ingredients' : ingredient;
-  } else if ([...recipeFields.map(field => form[field]), form.ingredients,
-    ...rows.flatMap(row => Object.values(row))].some(value => value.includes('\0'))) {
-    error = 'Fields cannot contain null characters.';
   } else if (invalidQuantity !== -1) {
     error = 'Enter ingredient quantities as numbers from 0 to 99999999.99 with up to two decimal places.';
     field = 'ingredient_quantity[]';
@@ -134,7 +140,7 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
     }
 
     const userId = req.session.user.user_id;
-    const imageUrl = photo || form.remove_photo ? null : (form.image_url || null);
+    const imageUrl = photo ? null : (form.image_url || null);
     const changePhoto = Boolean(photo || form.remove_photo || imageUrl);
     const values = recipeValues(form, imageUrl);
     let recipe;

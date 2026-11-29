@@ -53,6 +53,14 @@ test('case variants count once whether on hand or missing', async () => {
   assert.doesNotMatch(html, /<li>LEMON<\/li>\s*<li>Lemon<\/li>/);
 });
 
+test('normalization keeps distinct ingredient names when PostgreSQL distinguishes them', async () => {
+  await db.engine.exec(`INSERT INTO ingredients (name) VALUES ('ΣΟΣ');
+    INSERT INTO recipe_ingredients (recipe_id, ingredient_id) SELECT 3, ingredient_id FROM ingredients WHERE name = 'ΣΟΣ'`);
+  const viewer = await site.client(1);
+  const query = new URLSearchParams({ have: 'ΣΟΣ, σος' });
+  assert.match(await (await viewer.request(`/recipes/pantry?${query}`)).text(), /Carrot soup/);
+});
+
 test('pantry rejects malformed ingredient lists and renders an empty result for unmatched names', async () => {
   const viewer = await site.client(1);
   for (const query of ['have=rice&have=lemon', 'have=a,b,c,d,e,f,g,h,i', 'have=%00']) {

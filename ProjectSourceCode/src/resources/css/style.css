@@ -109,6 +109,21 @@
 }
 [data-bs-theme="dark"] .text-success { color: var(--ps-accent) !important; }
 [data-bs-theme="dark"] .text-danger { color: var(--ps-ink) !important; }
+[data-bs-theme="dark"] .btn { --bs-btn-focus-shadow-rgb: 255, 255, 255; }
+[data-bs-theme="dark"] .btn-secondary {
+  --bs-btn-color: var(--ps-ink);
+  --bs-btn-bg: var(--ps-soft);
+  --bs-btn-border-color: var(--ps-control-border);
+  --bs-btn-hover-color: var(--ps-on-action);
+  --bs-btn-hover-bg: var(--ps-action);
+  --bs-btn-hover-border-color: var(--ps-action);
+  --bs-btn-active-color: var(--ps-on-action);
+  --bs-btn-active-bg: var(--ps-action-hover);
+  --bs-btn-active-border-color: var(--ps-action-hover);
+  --bs-btn-disabled-color: var(--ps-muted);
+  --bs-btn-disabled-bg: var(--ps-soft);
+  --bs-btn-disabled-border-color: var(--ps-control-border);
+}
 [data-bs-theme="dark"] .btn-outline-danger {
   --bs-btn-color: var(--ps-ink);
   --bs-btn-border-color: var(--ps-control-border);

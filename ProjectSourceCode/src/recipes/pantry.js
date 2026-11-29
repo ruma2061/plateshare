@@ -5,21 +5,30 @@ const PAGE_SIZE = 12;
 const MAX_INGREDIENTS = 8;
 const MAX_SEARCH_LENGTH = 300;
 
+async function parsePantryInput(db, raw) {
+  const have = typeof raw === 'string' ? raw.trim() : '';
+  const names = have.split(',').map(name => name.trim()).filter(Boolean);
+  if ((raw !== undefined && typeof raw !== 'string') || have.length > MAX_SEARCH_LENGTH
+      || have.includes('\0') || names.some(name => name.length > 100)) {
+    return { have: have.slice(0, MAX_SEARCH_LENGTH), invalid: true };
+  }
+  // Use PostgreSQL casing both here and when matching recipe ingredients.
+  const normalized = names.length ? await db.any(`SELECT DISTINCT LOWER(name) AS name
+    FROM UNNEST($1::text[]) AS ingredients(name)`, [names]) : [];
+  return { have, names: normalized.map(row => row.name), invalid: normalized.length > MAX_INGREDIENTS };
+}
+
 function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
   router.get('/recipes/pantry', asyncRoute(async (req, res) => {
     const title = 'Cook with what you have';
-    const raw = req.query.have;
-    const have = typeof raw === 'string' ? raw.trim() : '';
-    const names = have.split(',').map(name => name.trim()).filter(Boolean);
-    const uniqueNames = [...new Map(names.map(name => [name.toLowerCase(), name])).values()];
-    if ((raw !== undefined && typeof raw !== 'string') || have.length > MAX_SEARCH_LENGTH
-        || have.includes('\0') || names.some(name => name.length > 100) || uniqueNames.length > MAX_INGREDIENTS) {
+    const { have, names, invalid } = await parsePantryInput(db, req.query.have);
+    if (invalid) {
       return res.status(400).render('pages/pantry', {
-        title, have: have.slice(0, MAX_SEARCH_LENGTH),
+        title, have,
         error: `Enter up to ${MAX_INGREDIENTS} ingredient names separated by commas.`,
       });
     }
-    if (!uniqueNames.length) return res.render('pages/pantry', { title, have });
+    if (!names.length) return res.render('pages/pantry', { title, have });
 
     const userId = req.session.user.user_id;
     const rawPage = req.query.page;
@@ -43,7 +52,7 @@ function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
       FROM visible JOIN matches USING (recipe_id)
       ORDER BY CARDINALITY(matches.missing), matches.matched DESC, visible.recipe_id DESC
       LIMIT $3 OFFSET $4`,
-    [userId, uniqueNames, PAGE_SIZE + 1, (requestedPage - 1) * PAGE_SIZE]);
+    [userId, names, PAGE_SIZE + 1, (requestedPage - 1) * PAGE_SIZE]);
     const link = page => '/recipes/pantry?' + new URLSearchParams({ have, page });
     return res.render('pages/pantry', {
       title, have, searched: true,
@@ -54,4 +63,4 @@ function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
   }));
 }
 
-module.exports = { registerPantryRoute };
+module.exports = { registerPantryRoute, parsePantryInput };

@@ -45,8 +45,13 @@ if (recipeError) {
     const details = field.closest('details');
     if (details) details.open = true;
     field.setAttribute('aria-invalid', 'true');
+    const message = document.createElement('span');
+    message.id = 'recipe-field-error';
+    message.className = 'form-text text-danger fw-semibold d-block';
+    message.textContent = recipeError.textContent.trim();
+    field.insertAdjacentElement('afterend', message);
     const help = field.getAttribute('aria-describedby');
-    field.setAttribute('aria-describedby', [help, recipeError.id].filter(Boolean).join(' '));
+    field.setAttribute('aria-describedby', [help, message.id].filter(Boolean).join(' '));
   }
   const target = field || recipeError;
   target.focus({ preventScroll: true });

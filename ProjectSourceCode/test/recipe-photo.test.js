@@ -92,7 +92,8 @@ test('editing preserves the current photo, supports replacement, and removes sta
   const replacement = await sharp({ create: { width: 500, height: 500, channels: 3, background: '#ffdb00' } }).webp().toBuffer();
   assert.equal((await edit({ buffer: replacement, type: 'image/webp' })).status, 303);
   assert.notDeepEqual(Buffer.from(await (await alice.request('/recipes/1/photo')).arrayBuffer()), uploaded);
-  assert.equal((await edit({ buffer: null, image_url: 'https://example.com/green-soup.jpg' })).status, 303);
+  assert.equal((await edit({ buffer: null, remove_photo: '1', image_url: 'https://example.com/green-soup.jpg' })).status, 303);
+  assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 1')).image_url, 'https://example.com/green-soup.jpg');
   assert.equal((await alice.request('/recipes/1/photo')).status, 404);
   assert.equal(await db.oneOrNone('SELECT recipe_id FROM recipe_photos WHERE recipe_id = 1'), null);
   assert.equal((await edit({ buffer: null, remove_photo: '1' })).status, 303);
@@ -115,6 +116,7 @@ test('invalid uploads retain entered text without changing the recipe', async ()
     const html = await response.text();
     assert.match(html, /Choose a valid JPG, PNG, or WebP photo up to 5 MB/);
     assert.match(html, /value="Retained title"/);
+    assert.match(html, /Select your photo again/);
     assert.match(html, /https:\/\/example.com\/soup.jpg/);
     assert.equal((await db.one('SELECT title FROM recipes WHERE recipe_id = 1')).title, 'Original Soup');
   }
