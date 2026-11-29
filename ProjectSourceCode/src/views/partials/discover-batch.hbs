@@ -1,0 +1,41 @@
+<div class="feed-batch" data-feed-batch>
+  {{#each recipes}}
+    <article id="feed-recipe-{{recipe_id}}" class="feed-post" data-feed-id="{{recipe_id}}" tabindex="-1"
+             data-feed-return="{{@root.returnPage}}#feed-recipe-{{recipe_id}}" aria-labelledby="feed-title-{{recipe_id}}">
+      <a class="feed-photo-link" href="/recipes/{{recipe_id}}" tabindex="-1" aria-hidden="true" data-feed-recipe-link>
+        {{> recipe-photo recipe=this className="feed-photo" eager=@first}}
+      </a>
+      <div class="feed-post-content">
+        <p class="feed-byline">
+          {{#if authorUrl}}<a href="{{authorUrl}}" class="recipe-author" data-feed-recipe-link>{{author}}</a>{{else}}{{author}}{{/if}}
+          {{#if cuisine}}<span>{{cuisine}}</span>{{/if}}
+        </p>
+        <h2 id="feed-title-{{recipe_id}}">
+          <a class="recipe-title-link" href="/recipes/{{recipe_id}}" data-feed-recipe-link>{{title}}</a>
+        </h2>
+        <ul class="feed-facts list-unstyled">
+          {{#if hasTotalTime}}<li>{{> icon clock=true}} {{totalMinutes}} min</li>{{/if}}
+          {{#if servings}}<li>Serves {{servings}}</li>{{/if}}
+        </ul>
+        <div class="feed-actions">
+          <a class="btn btn-outline-success btn-sm" href="/recipes/{{recipe_id}}" data-feed-recipe-link>View recipe</a>
+          {{> recipe-save recipe=this csrfToken=@root.csrfToken returnTo=returnTo inline=true}}
+        </div>
+        {{#if description}}<p class="feed-description">{{description}}</p>{{/if}}
+        <nav class="feed-detail-links" aria-label="{{title}} activity">
+          <a href="/recipes/{{recipe_id}}#comments" data-feed-recipe-link>Comments</a>
+          <a href="/recipes/{{recipe_id}}#rating" data-feed-recipe-link>{{#if user_score}}Your score {{user_score}} / 10{{else if user_rating}}Your rating {{user_rating}} / 5{{else}}Rate recipe{{/if}}</a>
+        </nav>
+        <p class="feed-save-status" data-feed-save-status role="status"></p>
+      </div>
+    </article>
+  {{/each}}
+  <div class="feed-pagination" data-feed-pagination>
+    {{#if nextUrl}}
+      <a class="btn btn-outline-success" href="{{nextUrl}}" data-feed-next>Load more recipes</a>
+      <p class="feed-load-error" data-feed-error role="status" hidden></p>
+    {{else if recipes.length}}
+      <p class="text-secondary mb-0">You’re up to date.</p>
+    {{/if}}
+  </div>
+</div>

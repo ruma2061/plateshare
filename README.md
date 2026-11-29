@@ -7,7 +7,7 @@ PlateShare is a web app for finding, saving, cooking, and sharing recipes with f
 - Create an account, personalize your profile, and follow other cooks.
 - Post recipes with ingredients, directions, and an optional photo URL.
 - Save recipes, comment, and rank dishes you have tried.
-- Search recipe titles, ingredients, and cuisines across Discover, My Recipes, and profiles.
+- Scroll the Discover and Following feeds, or search recipe titles, ingredients, and cuisines in the catalog, My Recipes, and profiles.
 - Choose System, Light, or Dark from the header. System follows your device appearance.
 
 ## Running it locally
@@ -50,7 +50,8 @@ migrations; changing `create.sql` alone will not update an existing database.
   following, posted recipes and rating history, with search and pagination.
   Your own profile links to your private saved collection, settings and follow
   requests. Other profiles retain follow/unfollow/request controls.
-- **Find cooks** (`/discover`): the team's username search for finding profiles.
+- **Discover** (`/discover`): scroll recent recipes and switch to Following for recipes from cooks you follow.
+- **Find cooks** (`/discover/cooks`): search by username. Existing `/discover?q=…` links still lead to the cook directory.
 
 These pages use a forest-green palette, photo-led recipe cards,
 rounded statistics and tabs, with bottom navigation on mobile. List positions
@@ -58,7 +59,7 @@ reflect the selected sort. Rating badges display their scale.
 Bootstrap is served locally from the pinned npm package, so page layouts do not
 depend on a third-party CDN being reachable.
 
-Discover includes recipe search, sorting and quick topic links. Recipe pages put
+The recipe catalog at `/recipes` includes ingredient search, sorting, and quick topic links. Recipe pages put
 ingredients and directions first, with checkboxes for following along while cooking.
 Login, registration, cook search and recipe posting share the same responsive style.
 

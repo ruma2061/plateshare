@@ -233,3 +233,53 @@ a { text-underline-offset: .22em; }
   .recipe-card-actions { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+.feed-page {
+  max-width: 700px;
+  --feed-gap: 1.75rem;
+}
+.feed-header, .feed-tools, .feed-byline, .feed-facts, .feed-actions, .feed-detail-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+.feed-header { justify-content: space-between; margin-bottom: 1rem; }
+.feed-header h1 { margin: 0; }
+.feed-header .ps-icon, .feed-facts .ps-icon { width: 18px; height: 18px; }
+.feed-tabs { margin-bottom: var(--feed-gap); }
+.feed-post {
+  margin-bottom: var(--feed-gap);
+  border: 1px solid var(--ps-line);
+  border-radius: 1.25rem;
+  background: var(--ps-surface);
+  scroll-margin-top: .75rem;
+}
+.feed-photo-link { display: block; }
+.feed-photo { aspect-ratio: 1.5; max-height: 48svh; border-radius: 1.2rem 1.2rem 0 0; }
+.feed-post-content { padding: clamp(1.1rem, 4vw, 1.75rem); overflow-wrap: anywhere; }
+.feed-post h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.65rem, 4vw, 2.5rem); line-height: 1.12; margin: .35rem 0 .75rem; }
+.feed-byline, .feed-facts, .feed-description { color: var(--ps-muted); }
+.feed-byline { font-size: .875rem; font-weight: 600; margin: 0; }
+.feed-byline span { border-inline-start: 1px solid var(--ps-control-border); padding-inline-start: .65rem; }
+.feed-facts { gap: .75rem 1rem; margin: 0 0 1rem; font-size: .875rem; }
+.feed-facts:not(:has(li)) { display: none; }
+.feed-actions { margin-top: .85rem; }
+.feed-description { margin: .9rem 0 0; }
+.feed-tools .btn, .feed-actions .btn { min-height: 44px; }
+.feed-detail-links { margin-top: .75rem; font-size: .875rem; gap: .35rem 1.25rem; }
+.feed-detail-links a { display: inline-flex; min-height: 44px; align-items: center; }
+.feed-save-status { margin: 0; color: var(--ps-muted); font-size: .875rem; }
+.feed-pagination { text-align: center; }
+.feed-pagination:empty { display: none; }
+.feed-load-error { color: var(--bs-danger-text-emphasis); margin: .75rem 0 0; }
+
+@media (max-width: 767px) {
+  html:has(.feed-page) { scroll-snap-type: y proximity; scroll-padding-bottom: 6rem; }
+  .feed-page { --feed-gap: 1.15rem; }
+  body:has(.feed-page) .site-header, .feed-post, .feed-pagination { scroll-snap-align: start; }
+  .feed-photo { aspect-ratio: 1.03; max-height: 57svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.feed-page) { scroll-snap-type: none; }
+}

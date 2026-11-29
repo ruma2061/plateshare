@@ -1,24 +1,39 @@
-<main class="container recipe-page py-4 py-md-5">
-  <p class="recipe-eyebrow">The people behind the plates</p>
-  <h1>Good taste brings us together.</h1>
-  <p class="text-secondary">Find friends, discover new cooks, and see what they’re making.</p>
-  <form action="/discover" method="GET" class="cook-search" role="search" aria-label="Find cooks">
-    <label for="cook-search" class="form-label">Search by username</label>
-    <div class="input-group">
-      <input type="search" name="q" id="cook-search" class="form-control" placeholder="Find a cook…" value="{{query}}">
-      <button type="submit" class="btn btn-success">Search</button>
+<main class="container recipe-page feed-page py-4 py-md-5">
+  <header class="feed-header">
+    <h1>Discover</h1>
+    <div class="feed-tools">
+      <a class="btn btn-outline-success btn-sm" href="/recipes">{{> icon search=true}} Search recipes</a>
+      <a class="btn btn-success btn-sm" href="/recipes/new">{{> icon plus=true}} Post recipe</a>
     </div>
-  </form>
-  {{#if error}}<div class="alert alert-danger" role="alert">{{message}}</div>{{/if}}
-  <div class="cook-list">
-    {{#each profiles}}
-      <a href="/profile/{{this.username}}" class="cook-card">
-        <span class="profile-avatar" aria-hidden="true">{{> icon person=true}}</span>
-        <div class="cook-card-name"><strong>{{this.username}}</strong>{{#if this.is_private}}<span class="profile-status ms-2">Private</span>{{/if}}</div>
-        <span class="cook-card-action">View profile</span>
-      </a>
-    {{else}}
-      <section class="recipe-empty p-4"><h2 class="h5">No users found.</h2><p class="text-secondary mb-0">Try another username to find someone’s kitchen.</p></section>
-    {{/each}}
+  </header>
+  <nav class="feed-tabs recipe-tabs" aria-label="Recipe feeds">
+    <a href="/discover" {{#unless following}}class="active" aria-current="page"{{/unless}}>Discover</a>
+    <a href="/discover?view=following" {{#if following}}class="active" aria-current="page"{{/if}}>Following</a>
+  </nav>
+  {{#if continued}}
+    {{#if recipes.length}}
+    <p><a class="recipe-title-link" href="/discover{{#if following}}?view=following{{/if}}">{{> icon arrow=true}} Back to newest recipes</a></p>
+    {{/if}}
+  {{/if}}
+
+  <p class="visually-hidden" role="status" data-feed-status></p>
+  <div data-feed-list>
+    {{> discover-batch}}
   </div>
+  {{#unless recipes.length}}
+    <section class="recipe-empty p-4">
+      {{#if continued}}
+        <h2 class="h5">No more recipes</h2>
+        <a href="/discover{{#if following}}?view=following{{/if}}">Back to newest recipes</a>
+      {{else if following}}
+        <h2 class="h5">No recipes from cooks you follow yet</h2>
+        <a class="btn btn-success btn-sm" href="/discover/cooks">Find cooks</a>
+        <a class="btn btn-outline-success btn-sm" href="/discover">Browse Discover</a>
+      {{else}}
+        <h2 class="h5">No recipes have been shared yet</h2>
+        <a class="btn btn-success btn-sm" href="/recipes/new">Share a recipe</a>
+      {{/if}}
+    </section>
+  {{/unless}}
 </main>
+<script src="/resources/js/discover.js" defer></script>

@@ -6,6 +6,7 @@ const { presentRecipe } = require('./presentation');
 const { recipeSearch } = require('./search');
 const { recipeVisibility } = require('./visibility');
 const { registerRatingRoutes } = require('./ratingRoutes');
+const { registerDiscoverRoutes } = require('./discover');
 const { ratingForDisplay } = require('./rating');
 const { loadComments, registerCommentRoutes } = require('./comments');
 
@@ -23,7 +24,11 @@ function localReturnTo(value, fallback) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return fallback;
   try {
     const url = new URL(value, ORIGIN);
-    if (url.origin === ORIGIN && /^\/(my-recipes|recipes(?:\/[1-9]\d*)?|profile\/[A-Za-z0-9_]{3,20})$/.test(url.pathname)) {
+    if (url.origin !== ORIGIN) return fallback;
+    if (url.pathname === '/discover') {
+      return url.pathname + url.search + (/^#feed-recipe-[1-9]\d*$/.test(url.hash) ? url.hash : '');
+    }
+    if (/^\/(my-recipes|recipes(?:\/[1-9]\d*)?|profile\/[A-Za-z0-9_]{3,20})$/.test(url.pathname)) {
       return url.pathname + url.search;
     }
   } catch { /* Use the recipe detail page for invalid return targets. */ }
@@ -33,10 +38,16 @@ function localReturnTo(value, fallback) {
 function createRecipeRouter(db) {
   const router = express.Router();
   // Scope authentication/CSRF setup to these features; login routes remain public.
-  router.use(['/recipes', '/my-recipes'], auth, prepareCsrf, (req, res, next) => {
+  router.use(['/recipes', '/my-recipes'], (req, res, next) => {
+    if (!req.session.user && req.method === 'POST' && /^\/\d+\/(?:un)?save\/?$/i.test(req.path)
+        && req.accepts(['html', 'json']) === 'json') {
+      return res.status(401).json({ error: 'Sign in to save recipes.' });
+    }
+    return auth(req, res, next);
+  }, prepareCsrf, (req, res, next) => {
     res.locals.recipeStyles = true;
     res.locals.libraryActive = req.originalUrl.split('?')[0].startsWith('/my-recipes');
-    res.locals.recipesActive = !res.locals.libraryActive;
+    res.locals.discoverActive = !res.locals.libraryActive;
     next();
   });
 
@@ -119,6 +130,7 @@ function createRecipeRouter(db) {
     });
   });
 
+  registerDiscoverRoutes(router, { db, selectRecipe, asyncRoute });
   router.get('/recipes', listRecipes(false));
   router.get('/my-recipes', listRecipes(true));
   router.post('/my-recipes/clear-unavailable', verifyCsrf, asyncRoute(async (req, res) => {
@@ -286,6 +298,7 @@ function createRecipeRouter(db) {
   router.post('/recipes/:recipeId/save', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {
     await db.none(`INSERT INTO saved_recipes (user_id, recipe_id) VALUES ($1, $2)
       ON CONFLICT (user_id, recipe_id) DO NOTHING`, [req.session.user.user_id, req.recipeId]);
+    if (req.accepts(['html', 'json']) === 'json') return res.json({ isSaved: true });
     res.redirect(303, localReturnTo(req.body.returnTo, `/recipes/${req.recipeId}`));
   }));
 
@@ -295,6 +308,7 @@ function createRecipeRouter(db) {
     const exists = await db.oneOrNone('SELECT recipe_id FROM recipes WHERE recipe_id = $1', [req.recipeId]);
     if (!exists) return res.status(404).render('pages/recipe-error', { message: 'Recipe not found.' });
     await db.none('DELETE FROM saved_recipes WHERE user_id = $1 AND recipe_id = $2', [req.session.user.user_id, req.recipeId]);
+    if (req.accepts(['html', 'json']) === 'json') return res.json({ isSaved: false });
     res.redirect(303, localReturnTo(req.body.returnTo, `/recipes/${req.recipeId}`));
   }));
 
