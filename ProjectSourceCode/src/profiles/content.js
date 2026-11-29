@@ -1,12 +1,14 @@
 const { presentRecipe } = require('../recipes/presentation');
 const { recipeVisibility } = require('../recipes/visibility');
+const { recipeSearch } = require('../recipes/search');
 
 const PAGE_SIZE = 12;
 
 // Called only after the profile route has authorized the viewer.
 async function loadProfileContent(db, { profileUser, viewerId, query }) {
   const view = query.view === 'rated' ? 'rated' : 'recipes';
-  const q = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : '';
+  const search = recipeSearch(query.q, '$3');
+  const { q } = search;
   const sort = ['recent', 'title', 'rating'].includes(query.sort) ? query.sort : 'recent';
   const requestedPage = typeof query.page === 'string' && /^\d{1,7}$/.test(query.page)
     ? Math.max(1, Number(query.page)) : 1;
@@ -25,18 +27,16 @@ async function loadProfileContent(db, { profileUser, viewerId, query }) {
     COUNT(DISTINCT NULLIF(BTRIM(cuisine), '')) FILTER (WHERE profile_rating IS NOT NULL)::int AS cuisines
     FROM (${select} WHERE ${recipeVisibility}) visible`, [viewerId, profileUser.user_id]);
   const collection = view === 'rated' ? 'profile_rating.rating_id IS NOT NULL' : 'r.user_id = $2';
-  const search = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-  const filter = `WHERE ${recipeVisibility} AND ${collection}
-    AND (r.title ILIKE $3 OR COALESCE(r.cuisine, '') ILIKE $3)`;
+  const filter = `WHERE ${recipeVisibility} AND ${collection} AND ${search.condition}`;
   const count = await db.one(`SELECT COUNT(*)::int AS total FROM (${select} ${filter}) matching`,
-    [viewerId, profileUser.user_id, search]);
+    [viewerId, profileUser.user_id, search.pattern]);
   const pageCount = Math.max(1, Math.ceil(count.total / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
   const ordering = sort === 'title' ? 'LOWER(r.title), r.recipe_id'
     : sort === 'rating' ? 'COALESCE(profile_rating.score, profile_rating.rating * 2) DESC NULLS LAST, r.recipe_id DESC'
       : `${view === 'rated' ? 'profile_rating.created_at' : 'r.created_at'} DESC, r.recipe_id DESC`;
   const rows = await db.any(`${select} ${filter} ORDER BY ${ordering} LIMIT $4 OFFSET $5`,
-    [viewerId, profileUser.user_id, search, PAGE_SIZE, (page - 1) * PAGE_SIZE]);
+    [viewerId, profileUser.user_id, search.pattern, PAGE_SIZE, (page - 1) * PAGE_SIZE]);
   const base = `/profile/${encodeURIComponent(profileUser.username)}`;
   const link = (newPage, newView = view) => `${base}?${new URLSearchParams({ view: newView, q, sort, page: String(newPage) })}`;
   return {

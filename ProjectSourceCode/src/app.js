@@ -26,6 +26,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
   // create `ExpressHandlebars` instance and configure the layouts and partials dir.
   const hbs = handlebars.create({
     extname: 'hbs',
+    helpers: { recipeCount: count => `${count} ${count === 1 ? 'recipe' : 'recipes'}` },
     layoutsDir: __dirname + '/views/layouts',
     partialsDir: __dirname + '/views/partials',
   });

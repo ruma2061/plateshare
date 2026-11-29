@@ -137,6 +137,31 @@ test('saved and rated tabs use only this user’s records and support literal se
   }
 });
 
+test('ingredient matches appear once and respect recipe visibility across all recipe searches', async () => {
+  await db.engine.exec(`
+    INSERT INTO ingredients (name) VALUES ('Baby carrots');
+    INSERT INTO recipe_ingredients (recipe_id, ingredient_id) VALUES (1, 2), (2, 1);
+    INSERT INTO saved_recipes (user_id, recipe_id) VALUES (1, 1), (1, 2);
+    INSERT INTO ratings (user_id, recipe_id, rating) VALUES (1, 1, 5), (1, 2, 4);
+    UPDATE users SET is_private = TRUE WHERE user_id = 2;
+    INSERT INTO follow_requests (requester_id, recipient_id) VALUES (1, 2);
+  `);
+  const alice = await site.client(1);
+  for (const url of ['/recipes?', '/my-recipes?view=saved&', '/my-recipes?view=rated&',
+    '/profile/alice?view=recipes&', '/profile/alice?view=rated&']) {
+    const response = await alice.request(url + 'q=CaRRot');
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes('Garden soup'), url);
+    assert.match(html, /1 recipe matching/);
+    assert.doesNotMatch(html, /Lemon pasta|Official rice/);
+  }
+  await db.none('INSERT INTO follows (follower_id, following_id) VALUES (1, 2)');
+  const visible = await (await alice.request('/recipes?q=carrot')).text();
+  assert.match(visible, /2 recipes matching/);
+  assert.match(visible, /Lemon pasta/);
+});
+
 test('pagination is bounded, stable and retains search and sorting', async () => {
   await db.none(`INSERT INTO recipes (title, directions, recipe_type)
     SELECT 'Extra ' || lpad(n::text, 2, '0'), 'Cook', 'official' FROM generate_series(1, 13) n`);
