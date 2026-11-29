@@ -13,6 +13,7 @@ const { loadComments, registerCommentRoutes } = require('./comments');
 const { registerRecipeComposeRoutes } = require('./compose');
 const { getIngredients } = require('./ingredients');
 const { renderCookMode } = require('./cook');
+const { registerShoppingListRoutes } = require('./shoppingList');
 const { sendRecipePhoto } = require('./photo');
 
 const PAGE_SIZE = 12;
@@ -149,6 +150,7 @@ function createRecipeRouter(db) {
   router.get('/recipes/:recipeId/cook', loadRecipe, asyncRoute((req, res) => renderCookMode(db, req, res)));
 
   registerPantryRoute(router, { db, selectRecipe, asyncRoute });
+  registerShoppingListRoutes(router, { db, verifyCsrf, asyncRoute });
   router.get('/recipes/:recipeId', loadRecipe, asyncRoute((req, res) => renderDetail(req, res)));
 
   router.post('/recipes/:recipeId/save', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {

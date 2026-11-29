@@ -142,6 +142,10 @@ a { text-underline-offset: .22em; }
 .ingredient-remove { justify-self: start; }
 .ingredient-input .btn { min-height: 44px; }
 .recipe-compose [hidden] { display: none; }
+.shopping-item { overflow-wrap: anywhere; }
+.shopping-item summary, .shopping-item .btn { min-height: 44px; }
+.shopping-item summary { line-height: 44px; }
+.shopping-item .btn { display: inline-grid; place-items: center; }
 @media (min-width: 768px) {
   .ingredient-input { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, .85fr)) minmax(0, 1.5fr); }
   .ingredient-name, .ingredient-notes { grid-column: auto; }

@@ -120,6 +120,11 @@ the viewer's own bookmark even while its recipe is hidden.
 The Saved tab also offers **Manage unavailable bookmarks**, which removes only
 the current user's inaccessible bookmarks without exposing hidden recipe data.
 
+The private **Shopping list** in My Recipes accepts missing ingredients from Pantry
+and scaled amounts from Cook mode. Items with a matching name, unit and note combine.
+Measured and unmeasured entries stay separate, and adding an item again after marking
+it bought creates a new needed item. Open an item to edit or remove it.
+
 ### Testing
 
 With Node.js 24, install dependencies and run the Node test suite.

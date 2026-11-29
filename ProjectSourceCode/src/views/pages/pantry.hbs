@@ -1,6 +1,9 @@
 <main class="container recipe-page recipe-detail py-4 py-md-5">
   <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
-  <h1 class="my-3">Cook with what you have</h1>
+  <div class="page-heading my-3">
+    <h1 class="mb-0">Cook with what you have</h1>
+    <a class="btn btn-outline-success" href="/my-recipes/shopping-list">Shopping list</a>
+  </div>
   <form action="/recipes/pantry" class="recipe-editor mb-4" role="search" aria-label="Find recipes by pantry ingredients">
     {{#if error}}<p class="text-danger" role="alert" id="pantry-error">{{error}}</p>{{/if}}
     <label class="form-label" for="pantry-ingredients">Ingredients you have</label>
@@ -24,6 +27,13 @@
                 <p class="text-secondary mb-1">{{matched}} on hand · {{missing.length}} missing</p>
                 <p class="small fw-semibold mb-1">Missing</p>
                 <ul class="small mb-0 ps-3">{{#each missing}}<li>{{this}}</li>{{/each}}</ul>
+                <form method="post" action="/recipes/{{recipe_id}}/shopping-list" class="mt-3">
+                  <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+                  <input type="hidden" name="requestId" value="{{shoppingRequestId}}">
+                  <input type="hidden" name="source" value="pantry">
+                  <input type="hidden" name="have" value="{{@root.have}}">
+                  <button class="btn btn-outline-success btn-sm" type="submit" aria-label="Add missing ingredients for {{title}} to shopping list">Add missing ingredients</button>
+                </form>
               {{else}}
                 <p class="mb-0 text-success fw-semibold">You have all the ingredients</p>
               {{/if}}
