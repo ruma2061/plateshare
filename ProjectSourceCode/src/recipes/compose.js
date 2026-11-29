@@ -1,4 +1,5 @@
 const { getIngredients, addIngredients } = require('./ingredients');
+const { receiveRecipePhoto, encodeRecipePhoto, externalRecipeImageUrl, recipeImageUrl, storeRecipePhoto } = require('./photo');
 
 const INGREDIENT_LIMIT = 40;
 const recipeFields = ['title', 'description', 'cuisine', 'directions', 'prep_time', 'cook_time', 'servings', 'image_url'];
@@ -18,22 +19,13 @@ function readIngredients(body) {
   return { rows, invalid };
 }
 
-function validImageUrl(value) {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
 function parseRecipeForm(body) {
   const { rows, invalid } = readIngredients(body);
   const form = {
     ...Object.fromEntries(recipeFields.map(field => [field, read(body[field])])),
     ingredients: read(body.ingredients),
     ingredientRows: rows,
+    remove_photo: body.remove_photo === '1',
   };
   const filledRows = rows.filter(row => Object.values(row).some(Boolean));
   const structured = new Map(filledRows.map(row => [row.name, row]));
@@ -69,20 +61,20 @@ function parseRecipeForm(body) {
   } else if (!validOptionalInt(form.prep_time, 0, 10080) ||
     !validOptionalInt(form.cook_time, 0, 10080) || !validOptionalInt(form.servings, 1, 1000)) {
     error = 'Enter valid preparation time, cooking time, and serving counts.';
-  } else if (!validImageUrl(form.image_url)) {
+  } else if (form.image_url && !externalRecipeImageUrl(form.image_url)) {
     error = 'Image URL must be a valid http or https URL.';
   }
 
   return { form, ingredients, error };
 }
 
-function recipeValues(form) {
+function recipeValues(form, imageUrl) {
   return [
     form.title, form.description || null, form.directions, form.cuisine || null,
     form.prep_time === '' ? null : Number(form.prep_time),
     form.cook_time === '' ? null : Number(form.cook_time),
     form.servings === '' ? null : Number(form.servings),
-    form.image_url || null,
+    imageUrl,
   ];
 }
 
@@ -101,6 +93,7 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
       title: isEdit ? 'Edit recipe' : 'Post a Recipe',
       isEdit, recipePath, error,
       action: isEdit ? `${recipePath}/edit` : '/recipes/new',
+      currentPhoto: recipeImageUrl(req.recipeRecord),
       ingredientLimit: INGREDIENT_LIMIT,
       form: { ...form, ingredientRows: form.ingredientRows?.length ? form.ingredientRows : [{}] },
     });
@@ -108,21 +101,36 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
 
   const saveRecipe = isEdit => asyncRoute(async (req, res) => {
     const { form, ingredients, error } = parseRecipeForm(req.body || {});
-    if (error) return renderForm(req, res.status(400), { form, error });
+    const formError = req.recipePhotoUploadError || error;
+    if (formError) return renderForm(req, res.status(400), { form, error: formError });
+
+    let photo;
+    if (req.file) {
+      try {
+        photo = await encodeRecipePhoto(req.file);
+      } catch (photoError) {
+        return renderForm(req, res.status(400), { form, error: photoError.message });
+      }
+    }
 
     const userId = req.session.user.user_id;
-    const values = recipeValues(form);
+    const imageUrl = photo || form.remove_photo ? null : (form.image_url || null);
+    const changePhoto = Boolean(photo || form.remove_photo || imageUrl);
+    const values = recipeValues(form, imageUrl);
     let recipe;
     try {
       recipe = await db.tx(async t => {
         if (isEdit) {
           // Taking the owner-guarded row lock first serializes edits of the same recipe.
           const updated = await t.oneOrNone(`UPDATE recipes SET title = $1, description = $2, directions = $3,
-            cuisine = $4, prep_time = $5, cook_time = $6, servings = $7, image_url = $8
-            WHERE recipe_id = $9 AND user_id = $10 RETURNING recipe_id`, [...values, req.recipeId, userId]);
+            cuisine = $4, prep_time = $5, cook_time = $6, servings = $7,
+            image_url = CASE WHEN $11 THEN $8 ELSE image_url END
+            WHERE recipe_id = $9 AND user_id = $10 RETURNING recipe_id`, [...values, req.recipeId, userId, changePhoto]);
           if (!updated) return null;
           await t.none('DELETE FROM recipe_ingredients WHERE recipe_id = $1', [updated.recipe_id]);
           await addIngredients(t, updated.recipe_id, ingredients);
+          if (photo) await storeRecipePhoto(t, updated.recipe_id, photo);
+          else if (changePhoto) await t.none('DELETE FROM recipe_photos WHERE recipe_id = $1', [updated.recipe_id]);
           return updated;
         }
 
@@ -130,6 +138,7 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
           (title, description, directions, cuisine, prep_time, cook_time, servings, image_url, user_id, recipe_type)
           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'user') RETURNING recipe_id`, [...values, userId]);
         await addIngredients(t, created.recipe_id, ingredients);
+        if (photo) await storeRecipePhoto(t, created.recipe_id, photo);
         return created;
       });
     } catch (dbError) {
@@ -142,13 +151,14 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
   });
 
   router.get('/recipes/new', (req, res) => renderForm(req, res));
-  router.post('/recipes/new', verifyCsrf, saveRecipe(false));
+  router.post('/recipes/new', receiveRecipePhoto, verifyCsrf, saveRecipe(false));
   router.get('/recipes/:recipeId/edit', loadRecipe, requireAuthor, asyncRoute(async (req, res) => {
-    const form = Object.fromEntries(recipeFields.map(field => [field, req.recipeRecord[field]]));
+    const form = Object.fromEntries(recipeFields.filter(field => field !== 'image_url')
+      .map(field => [field, req.recipeRecord[field]]));
     const ingredientRows = await getIngredients(db, req.recipeId);
     return renderForm(req, res, { form: { ...form, ingredientRows } });
   }));
-  router.post('/recipes/:recipeId/edit', verifyCsrf, loadRecipe, requireAuthor, saveRecipe(true));
+  router.post('/recipes/:recipeId/edit', loadRecipe, requireAuthor, receiveRecipePhoto, verifyCsrf, saveRecipe(true));
 }
 
 module.exports = { registerRecipeComposeRoutes };

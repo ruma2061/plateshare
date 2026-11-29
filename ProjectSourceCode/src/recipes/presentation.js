@@ -1,4 +1,5 @@
 const { nutritionForDisplay } = require('./nutrition');
+const { localRecipeImageUrl } = require('./photo');
 
 // Photos are bundled with the app; missing uploads never leave an empty card.
 // These are category photographs, not photos of a particular user's dish.
@@ -33,10 +34,10 @@ function recipeCopyForDisplay(value) {
 }
 
 function presentRecipe(recipe) {
-  let imageUrl = null;
+  let imageUrl = localRecipeImageUrl(recipe);
   try {
-    const url = new URL(recipe.image_url);
-    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) imageUrl = url.href;
+    const url = imageUrl ? null : new URL(recipe.image_url);
+    if (url && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) imageUrl = url.href;
   } catch { /* Recipes may have no photo. */ }
   const [photo, categoryName] = photoCategories.find(([, , pattern]) => pattern.test(recipe.title || ''))
     || ['kitchen', 'From the community'];
