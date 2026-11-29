@@ -1,0 +1,71 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { createDatabase } = require('./helpers/database');
+const { createSite } = require('./helpers/site');
+
+let db, site;
+before(async () => {
+  db = await createDatabase();
+  await db.engine.exec(`
+    INSERT INTO users (username, password_hash, is_private) VALUES ('viewer', 'hash', false), ('privatecook', 'hash', true);
+    INSERT INTO recipes (user_id, title, directions) VALUES
+      (1, 'One-pot rice', 'Cook'), (1, 'Lemon rice', 'Cook'),
+      (1, 'Carrot soup', 'Cook'), (2, 'Private paella', 'Cook');
+    INSERT INTO ingredients (name) VALUES ('Rice'), ('Lemon'), ('Carrot');
+    INSERT INTO recipe_ingredients (recipe_id, ingredient_id) VALUES (1, 1), (2, 1), (2, 2), (3, 3), (4, 1);
+    INSERT INTO follow_requests (requester_id, recipient_id) VALUES (1, 2);
+  `);
+  site = await createSite(db);
+});
+after(async () => { await site?.close(); await db?.engine.close(); });
+
+test('pantry matches ingredient names and lists missing items, with complete matches first', async () => {
+  const guest = await site.client();
+  assert.equal((await guest.request('/recipes/pantry')).headers.get('location'), '/login');
+  const viewer = await site.client(1);
+  const result = await viewer.request('/recipes/pantry?have=RICE,%20rice');
+  assert.equal(result.status, 200);
+  const html = await result.text();
+  assert.ok(html.includes('One-pot rice'));
+  assert.ok(html.indexOf('One-pot rice') < html.indexOf('Lemon rice'));
+  assert.match(html, /Lemon rice[\s\S]*Missing[\s\S]*<li>Lemon<\/li>/);
+  assert.doesNotMatch(html, /Carrot soup|Private paella/);
+});
+
+test('pending followers gain pantry results only after approval', async () => {
+  const viewer = await site.client(1);
+  assert.doesNotMatch(await (await viewer.request('/recipes/pantry?have=rice')).text(), /Private paella/);
+  await db.none('INSERT INTO follows (follower_id, following_id) VALUES (1, 2)');
+  try {
+    assert.match(await (await viewer.request('/recipes/pantry?have=rice')).text(), /Private paella/);
+  } finally {
+    await db.none('DELETE FROM follows WHERE follower_id = 1 AND following_id = 2');
+  }
+});
+
+test('pantry rejects malformed ingredient lists and renders an empty result for unmatched names', async () => {
+  const viewer = await site.client(1);
+  for (const query of ['have=rice&have=lemon', 'have=a,b,c,d,e,f,g,h,i', 'have=%00']) {
+    assert.equal((await viewer.request('/recipes/pantry?' + query)).status, 400);
+  }
+  const response = await viewer.request('/recipes/pantry?have=flour');
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /No recipes match these ingredients/);
+});
+
+test('pagination keeps the ingredient search and does not repeat recipes', async () => {
+  await db.none(`WITH new_recipes AS (
+      INSERT INTO recipes (user_id, title, directions)
+      SELECT 1, 'Weeknight rice ' || n, 'Cook' FROM generate_series(1, 14) n
+      RETURNING recipe_id
+    )
+    INSERT INTO recipe_ingredients (recipe_id, ingredient_id)
+    SELECT recipe_id, 1 FROM new_recipes`);
+  const viewer = await site.client(1);
+  const first = await (await viewer.request('/recipes/pantry?have=rice')).text();
+  const second = await (await viewer.request('/recipes/pantry?have=rice&page=2')).text();
+  assert.match(first, /href="\/recipes\/pantry\?have(?:=|&#x3D;)rice&amp;page(?:=|&#x3D;)2" rel="next"/);
+  assert.match(first, /Weeknight rice 14/);
+  assert.doesNotMatch(second, /Weeknight rice 14/);
+  assert.match(second, /One-pot rice/);
+});

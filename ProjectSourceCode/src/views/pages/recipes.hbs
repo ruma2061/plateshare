@@ -36,6 +36,9 @@
   {{/if}}
 
   {{> recipe-filters}}
+  {{#unless isLibrary}}
+    <p><a class="recipe-author" href="/recipes/pantry">Cook with what you have</a></p>
+  {{/unless}}
 
   {{#unless isLibrary}}
     <nav class="recipe-topics" aria-label="Recipe inspiration">

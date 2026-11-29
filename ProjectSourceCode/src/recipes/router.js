@@ -8,6 +8,7 @@ const { recipeVisibility } = require('./visibility');
 const { registerRatingRoutes } = require('./ratingRoutes');
 const { ratingForDisplay } = require('./rating');
 const { loadComments, registerCommentRoutes } = require('./comments');
+const { registerPantryRoute } = require('./pantry');
 
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
@@ -281,6 +282,7 @@ function createRecipeRouter(db) {
     }
   }));
 
+  registerPantryRoute(router, { db, selectRecipe, asyncRoute });
   router.get('/recipes/:recipeId', loadRecipe, asyncRoute((req, res) => renderDetail(req, res)));
 
   router.post('/recipes/:recipeId/save', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {

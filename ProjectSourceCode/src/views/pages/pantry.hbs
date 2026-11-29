@@ -1,0 +1,40 @@
+<main class="container recipe-page recipe-detail py-4 py-md-5">
+  <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
+  <h1 class="my-3">Cook with what you have</h1>
+  <form action="/recipes/pantry" class="recipe-editor mb-4" role="search" aria-label="Find recipes by pantry ingredients">
+    {{#if error}}<p class="text-danger" role="alert" id="pantry-error">{{error}}</p>{{/if}}
+    <label class="form-label" for="pantry-ingredients">Ingredients you have</label>
+    <p class="small text-secondary mb-2" id="pantry-help">Enter up to 8 ingredient names, separated by commas. Names match exactly, regardless of case.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <input class="form-control flex-grow-1 w-auto" id="pantry-ingredients" type="search" name="have" value="{{have}}"
+             placeholder="Rice, lemon, olive oil" maxlength="300"
+             aria-describedby="pantry-help{{#if error}} pantry-error{{/if}}" {{#if error}}aria-invalid="true"{{/if}}>
+      <button class="btn btn-success" type="submit">Find recipes</button>
+    </div>
+  </form>
+  {{#if searched}}
+    <h2 class="h4">Matching recipes</h2>
+    {{#if recipes.length}}
+      <div class="row row-cols-1 row-cols-sm-2 g-3 mt-1">
+        {{#each recipes}}
+          <div class="col">
+            <article class="recipe-editor h-100">
+              <h3 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe_id}}">{{title}}</a></h3>
+              {{#if missing.length}}
+                <p class="text-secondary mb-1">{{matched}} on hand · {{missing.length}} missing</p>
+                <p class="small fw-semibold mb-1">Missing</p>
+                <ul class="small mb-0 ps-3">{{#each missing}}<li>{{this}}</li>{{/each}}</ul>
+              {{else}}
+                <p class="mb-0 text-success fw-semibold">You have all the ingredients</p>
+              {{/if}}
+            </article>
+          </div>
+        {{/each}}
+      </div>
+    {{else}}
+      <p class="recipe-empty p-4">No recipes match these ingredients.</p>
+    {{/if}}
+    {{#if previousUrl}}<a class="btn btn-outline-success mt-4" href="{{previousUrl}}" rel="prev">Previous results</a>{{/if}}
+    {{#if nextUrl}}<a class="btn btn-outline-success mt-4" href="{{nextUrl}}" rel="next">More results</a>{{/if}}
+  {{/if}}
+</main>
