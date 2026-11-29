@@ -16,6 +16,7 @@ services:
       - ./src/init_data/zz_003_rating_comparisons.sql:/docker-entrypoint-initdb.d/03-ratings.sql:ro
       - ./src/init_data/zz_004_recipe_comments.sql:/docker-entrypoint-initdb.d/04-comments.sql:ro
       - ./src/init_data/zz_005_onboarding.sql:/docker-entrypoint-initdb.d/05-onboarding.sql:ro
+      - ./src/init_data/zz_006_persistent_sessions_and_rating_comparisons.sql:/docker-entrypoint-initdb.d/06-sessions.sql:ro
 
   tests:
     image: node:22.19.0-bookworm

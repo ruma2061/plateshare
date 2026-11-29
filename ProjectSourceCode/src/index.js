@@ -1,5 +1,6 @@
 const pgp = require('pg-promise')();
 const { createApp } = require('./app');
+const { PostgresSessionStore, pruneExpiredSessionData } = require('./sessions');
 
 const db = pgp({
   host: process.env.POSTGRES_HOST || 'db',
@@ -10,10 +11,18 @@ const db = pgp({
 });
 
 async function start() {
-  const connection = await db.connect();
-  connection.done();
+  if (!process.env.SESSION_SECRET) throw new Error('Set SESSION_SECRET before starting PlateShare.');
+  await pruneExpiredSessionData(db);
+  const app = createApp(db, {
+    sessionStore: new PostgresSessionStore(db),
+    secureCookies: process.env.NODE_ENV === 'production',
+    trustProxy: process.env.SESSION_TRUST_PROXY || false,
+  });
   const port = Number(process.env.PORT || 3000);
-  createApp(db).listen(port, () => console.log(`Server is listening on port ${port}`));
+  app.listen(port, () => console.log(`Server is listening on port ${port}`));
+  setInterval(() => {
+    pruneExpiredSessionData(db).catch(error => console.error('Session cleanup failed:', error.message));
+  }, 60 * 60 * 1000).unref();
 }
 
 start().catch(error => {

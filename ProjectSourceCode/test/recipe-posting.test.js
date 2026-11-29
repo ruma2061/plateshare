@@ -246,19 +246,22 @@ test('rating uses existing comparison questions', async () => {
   });
 
   assert.equal(start.status, 303);
-  assert.equal(start.headers.get('location'), `/recipes/${id}/rate`);
+  const location = start.headers.get('location');
+  assert.match(location, new RegExp(`^/recipes/${id}/rate\\?comparison=`));
 
   const page = await (
-    await alice.request(`/recipes/${id}/rate`)
+    await alice.request(location)
   ).text();
 
   assert.match(page, /Which was better/);
   assert.match(page, /Official rice/);
   assert.match(page, /Basil Pasta/);
 
-  const done = await alice.request(`/recipes/${id}/rate/answer`, {
+  const action = page.match(/action="([^"]+\/rate\/answer[^"]*)"/)[1];
+  const done = await alice.request(action, {
     _csrf: alice.token,
-    answer: 'better'
+    answer: 'better',
+    step: page.match(/name="step" value="([^"]+)"/)[1],
   });
 
   assert.equal(done.status, 303);
