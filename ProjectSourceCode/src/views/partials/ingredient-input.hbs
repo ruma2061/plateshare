@@ -1,0 +1,20 @@
+<fieldset class="ingredient-input recipe-editor" data-ingredient-row>
+  <legend class="visually-hidden" data-ingredient-legend>Ingredient</legend>
+  <label class="ingredient-name">
+    <span class="form-label d-block">Name</span>
+    <input class="form-control" type="text" name="ingredient_name[]" maxlength="100" value="{{row.name}}">
+  </label>
+  <label>
+    <span class="form-label d-block">Quantity</span>
+    <input class="form-control" type="text" inputmode="decimal" name="ingredient_quantity[]" value="{{row.quantity}}" placeholder="0.5">
+  </label>
+  <label>
+    <span class="form-label d-block">Unit</span>
+    <input class="form-control" type="text" name="ingredient_unit[]" maxlength="30" value="{{row.unit}}" placeholder="cup">
+  </label>
+  <label class="ingredient-notes">
+    <span class="form-label d-block">Notes</span>
+    <textarea class="form-control" name="ingredient_notes[]" maxlength="500" rows="1" placeholder="Finely chopped">{{row.notes}}</textarea>
+  </label>
+  <button class="btn btn-sm btn-outline-secondary ingredient-remove" type="button" data-remove-ingredient hidden>Remove ingredient</button>
+</fieldset>

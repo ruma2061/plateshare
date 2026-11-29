@@ -1,0 +1,154 @@
+const { getIngredients, addIngredients } = require('./ingredients');
+
+const INGREDIENT_LIMIT = 40;
+const recipeFields = ['title', 'description', 'cuisine', 'directions', 'prep_time', 'cook_time', 'servings', 'image_url'];
+const ingredientFields = ['name', 'quantity', 'unit', 'notes'];
+const read = value => typeof value === 'string' ? value.trim() : '';
+const validOptionalInt = (raw, min, max) => raw === '' || (/^\d+$/.test(raw) && Number(raw) >= min && Number(raw) <= max);
+
+function readIngredients(body) {
+  // Repeated form keys support all 40 rows without indexed body-parser limits.
+  const columns = ingredientFields.map(field => body[`ingredient_${field}`] ?? []);
+  const lists = columns.map(column => Array.isArray(column) ? column : [column]);
+  const rowCount = Math.max(...lists.map(list => list.length));
+  const invalid = lists.some(list => (list.length && list.length !== rowCount) ||
+    list.some(value => typeof value !== 'string'));
+  const rows = Array.from({ length: rowCount }, (_, index) => Object.fromEntries(
+    ingredientFields.map((field, column) => [field, read(lists[column][index])])));
+  return { rows, invalid };
+}
+
+function validImageUrl(value) {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function parseRecipeForm(body) {
+  const { rows, invalid } = readIngredients(body);
+  const form = {
+    ...Object.fromEntries(recipeFields.map(field => [field, read(body[field])])),
+    ingredients: read(body.ingredients),
+    ingredientRows: rows,
+  };
+  const filledRows = rows.filter(row => Object.values(row).some(Boolean));
+  const structured = new Map(filledRows.map(row => [row.name, row]));
+  const names = form.ingredients.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+  const ingredients = [...new Set([...structured.keys(), ...names])].map(name => ({
+    name,
+    quantity: structured.get(name)?.quantity || null,
+    unit: structured.get(name)?.unit || null,
+    notes: structured.get(name)?.notes || null,
+  }));
+
+  let error;
+  if (invalid) {
+    error = 'Enter a name, quantity, unit, or note in the corresponding ingredient field.';
+  } else if (!form.title || !form.directions || !ingredients.length) {
+    error = 'Enter a recipe title, at least one ingredient, and directions.';
+  } else if (filledRows.some(row => !row.name)) {
+    error = 'Enter a name for each ingredient that has a quantity, unit, or note.';
+  } else if (structured.size !== filledRows.length) {
+    error = 'Combine rows with the same ingredient name.';
+  } else if (form.title.length > 150 || form.cuisine.length > 100 || form.description.length > 2000 ||
+    form.directions.length > 10000 || form.ingredients.length > 5000 || form.image_url.length > 2048 ||
+    ingredients.some(row => row.name.length > 100 || row.unit?.length > 30 || row.notes?.length > 500)) {
+    error = 'One or more fields exceed the allowed length.';
+  } else if (rows.length > INGREDIENT_LIMIT || ingredients.length > INGREDIENT_LIMIT) {
+    error = `Enter up to ${INGREDIENT_LIMIT} ingredients.`;
+  } else if ([...recipeFields.map(field => form[field]), form.ingredients,
+    ...rows.flatMap(row => Object.values(row))].some(value => value.includes('\0'))) {
+    error = 'Fields cannot contain null characters.';
+  } else if (filledRows.some(({ quantity }) => quantity &&
+    (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(quantity) || Number(quantity) > 99999999.99))) {
+    error = 'Enter ingredient quantities as numbers from 0 to 99999999.99 with up to two decimal places.';
+  } else if (!validOptionalInt(form.prep_time, 0, 10080) ||
+    !validOptionalInt(form.cook_time, 0, 10080) || !validOptionalInt(form.servings, 1, 1000)) {
+    error = 'Enter valid preparation time, cooking time, and serving counts.';
+  } else if (!validImageUrl(form.image_url)) {
+    error = 'Image URL must be a valid http or https URL.';
+  }
+
+  return { form, ingredients, error };
+}
+
+function recipeValues(form) {
+  return [
+    form.title, form.description || null, form.directions, form.cuisine || null,
+    form.prep_time === '' ? null : Number(form.prep_time),
+    form.cook_time === '' ? null : Number(form.cook_time),
+    form.servings === '' ? null : Number(form.servings),
+    form.image_url || null,
+  ];
+}
+
+function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute }) {
+  const requireAuthor = (req, res, next) => {
+    if (req.recipe.user_id !== req.session.user.user_id) {
+      return res.status(403).render('pages/recipe-error', { message: 'Only the recipe author can edit this recipe.' });
+    }
+    next();
+  };
+
+  function renderForm(req, res, { form = {}, error } = {}) {
+    const isEdit = Boolean(req.recipeId);
+    const recipePath = isEdit ? `/recipes/${req.recipeId}` : null;
+    return res.render('pages/new-recipe', {
+      title: isEdit ? 'Edit recipe' : 'Post a Recipe',
+      isEdit, recipePath, error,
+      action: isEdit ? `${recipePath}/edit` : '/recipes/new',
+      ingredientLimit: INGREDIENT_LIMIT,
+      form: { ...form, ingredientRows: form.ingredientRows?.length ? form.ingredientRows : [{}] },
+    });
+  }
+
+  const saveRecipe = isEdit => asyncRoute(async (req, res) => {
+    const { form, ingredients, error } = parseRecipeForm(req.body || {});
+    if (error) return renderForm(req, res.status(400), { form, error });
+
+    const userId = req.session.user.user_id;
+    const values = recipeValues(form);
+    let recipe;
+    try {
+      recipe = await db.tx(async t => {
+        if (isEdit) {
+          // Taking the owner-guarded row lock first serializes edits of the same recipe.
+          const updated = await t.oneOrNone(`UPDATE recipes SET title = $1, description = $2, directions = $3,
+            cuisine = $4, prep_time = $5, cook_time = $6, servings = $7, image_url = $8
+            WHERE recipe_id = $9 AND user_id = $10 RETURNING recipe_id`, [...values, req.recipeId, userId]);
+          if (!updated) return null;
+          await t.none('DELETE FROM recipe_ingredients WHERE recipe_id = $1', [updated.recipe_id]);
+          await addIngredients(t, updated.recipe_id, ingredients);
+          return updated;
+        }
+
+        const created = await t.one(`INSERT INTO recipes
+          (title, description, directions, cuisine, prep_time, cook_time, servings, image_url, user_id, recipe_type)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'user') RETURNING recipe_id`, [...values, userId]);
+        await addIngredients(t, created.recipe_id, ingredients);
+        return created;
+      });
+    } catch (dbError) {
+      console.error('Unable to save recipe:', dbError.code || dbError.message);
+      return renderForm(req, res.status(500), { form, error: 'Unable to save your recipe. Please try again.' });
+    }
+
+    if (!recipe) return res.status(404).render('pages/recipe-error', { message: 'Recipe not found.' });
+    return res.redirect(303, `/recipes/${recipe.recipe_id}${isEdit ? '' : '#rating'}`);
+  });
+
+  router.get('/recipes/new', (req, res) => renderForm(req, res));
+  router.post('/recipes/new', verifyCsrf, saveRecipe(false));
+  router.get('/recipes/:recipeId/edit', loadRecipe, requireAuthor, asyncRoute(async (req, res) => {
+    const form = Object.fromEntries(recipeFields.map(field => [field, req.recipeRecord[field]]));
+    const ingredientRows = await getIngredients(db, req.recipeId);
+    return renderForm(req, res, { form: { ...form, ingredientRows } });
+  }));
+  router.post('/recipes/:recipeId/edit', verifyCsrf, loadRecipe, requireAuthor, saveRecipe(true));
+}
+
+module.exports = { registerRecipeComposeRoutes };

@@ -41,11 +41,14 @@ const recipe = {
 };
 
 const post = (client, changes = {}) =>
-  client.request('/recipes/new', {
+  client.request('/recipes/new', recipeBody({
     _csrf: client.token,
     ...recipe,
     ...changes
-  });
+  }));
+
+const recipeBody = fields => new URLSearchParams(Object.entries(fields).flatMap(([name, value]) =>
+  [].concat(value).map(item => [name, item])));
 
 const getNewId = response => {
   assert.equal(response.status, 303);
@@ -272,4 +275,164 @@ test('rating uses existing comparison questions', async () => {
   `, [id]);
 
   assert.equal(saved.score, 9.3);
+});
+
+test('posting accepts structured ingredients alongside the original text format', async () => {
+  const alice = await site.client(1);
+  const id = getNewId(await post(alice, {
+    ingredients: '1 pinch pepper\n1 pinch pepper',
+    'ingredient_name[]': ['Pasta', 'Basil', ''],
+    'ingredient_quantity[]': ['125.5', '', ''],
+    'ingredient_unit[]': ['g', '', ''],
+    'ingredient_notes[]': ['dry', 'torn', ''],
+  }));
+
+  const rows = await db.any(`SELECT name, quantity::float, unit, notes
+    FROM recipe_ingredients JOIN ingredients USING (ingredient_id)
+    WHERE recipe_id = $1 ORDER BY name`, [id]);
+  assert.deepEqual(rows, [
+    { name: '1 pinch pepper', quantity: null, unit: null, notes: null },
+    { name: 'Basil', quantity: null, unit: null, notes: 'torn' },
+    { name: 'Pasta', quantity: 125.5, unit: 'g', notes: 'dry' },
+  ]);
+});
+
+test('authors can edit the stored recipe in place', async () => {
+  const alice = await site.client(1);
+  const id = getNewId(await post(alice, {
+    ingredients: '1 pinch pepper\nBasil',
+    description: 'The original from https://example.com/pasta',
+  }));
+  await db.none('UPDATE recipes SET calories = 250 WHERE recipe_id = $1', [id]);
+  await db.none('INSERT INTO ratings (user_id, recipe_id, rating) VALUES (2, $1, 5)', [id]);
+  await db.none('INSERT INTO saved_recipes (user_id, recipe_id) VALUES (2, $1)', [id]);
+  await db.none("INSERT INTO recipe_comments (user_id, recipe_id, body) VALUES (2, $1, 'Delicious')", [id]);
+
+  const detail = await (await alice.request(`/recipes/${id}`)).text();
+  assert.match(detail, new RegExp(`href="/recipes/${id}/edit"`));
+  const edit = await alice.request(`/recipes/${id}/edit`);
+  assert.equal(edit.status, 200);
+  const form = await edit.text();
+  assert.match(form, /value="1 pinch pepper"/);
+  assert.match(form, /The original from https:\/\/example\.com\/pasta/);
+  assert.match(form, /name="image_url"[^>]*value=""/);
+
+  const response = await alice.request(`/recipes/${id}/edit`, recipeBody({
+    _csrf: alice.token,
+    ...recipe,
+    title: 'Pesto Pasta',
+    ingredients: '1 pinch pepper',
+    'ingredient_name[]': ['Pasta'],
+    'ingredient_quantity[]': ['300'],
+    'ingredient_unit[]': ['g'],
+    'ingredient_notes[]': ['fresh'],
+    user_id: '2',
+  }));
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), `/recipes/${id}`);
+  assert.deepEqual(await db.one(`SELECT user_id, title, recipe_type, calories::float, image_url,
+      (SELECT count(*)::int FROM ratings WHERE recipe_id = $1) AS ratings,
+      (SELECT count(*)::int FROM saved_recipes WHERE recipe_id = $1) AS saves,
+      (SELECT count(*)::int FROM recipe_comments WHERE recipe_id = $1) AS comments
+    FROM recipes WHERE recipe_id = $1`, [id]), {
+    user_id: 1, title: 'Pesto Pasta', recipe_type: 'user', calories: 250, image_url: null,
+    ratings: 1, saves: 1, comments: 1,
+  });
+  assert.deepEqual(await db.any(`SELECT name, quantity::float, unit, notes
+    FROM recipe_ingredients JOIN ingredients USING (ingredient_id)
+    WHERE recipe_id = $1 ORDER BY name`, [id]), [
+    { name: '1 pinch pepper', quantity: null, unit: null, notes: null },
+    { name: 'Pasta', quantity: 300, unit: 'g', notes: 'fresh' },
+  ]);
+});
+
+test('invalid edits retain submitted ingredient rows and leave the recipe intact', async () => {
+  const alice = await site.client(1);
+  const id = getNewId(await post(alice));
+  const response = await alice.request(`/recipes/${id}/edit`, recipeBody({
+    _csrf: alice.token,
+    ...recipe,
+    title: 'Changed title',
+    'ingredient_name[]': ['Pasta', '', 'Basil'],
+    'ingredient_quantity[]': ['1.234', '', ''],
+    'ingredient_unit[]': ['kg', '', ''],
+    'ingredient_notes[]': ['dry', '', 'finely chopped'],
+  }));
+  assert.equal(response.status, 400);
+  const html = await response.text();
+  assert.match(html, /value="Changed title"/);
+  assert.match(html, /value="1.234"/);
+  assert.match(html, />finely chopped<\/textarea>/);
+  assert.deepEqual(await db.one(`SELECT title,
+    (SELECT count(*)::int FROM recipe_ingredients WHERE recipe_id = $1) AS ingredients
+    FROM recipes WHERE recipe_id = $1`, [id]), { title: recipe.title, ingredients: 3 });
+});
+
+test('only the author can open or submit the recipe edit form', async () => {
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  const guest = await site.client();
+  const id = getNewId(await post(alice));
+  const path = `/recipes/${id}/edit`;
+  assert.equal((await guest.request(path)).headers.get('location'), '/login');
+  assert.equal((await bob.request('/recipes/1/edit')).status, 403);
+  assert.equal((await bob.request(path)).status, 403);
+  assert.doesNotMatch(await (await bob.request(`/recipes/${id}`)).text(), new RegExp(`href="${path}"`));
+  assert.equal((await bob.request(path, { ...recipe, _csrf: bob.token })).status, 403);
+  assert.equal((await alice.request(path, { ...recipe, _csrf: bob.token })).status, 403);
+  await db.none('UPDATE users SET is_private = TRUE WHERE user_id = 1');
+  assert.equal((await bob.request(path)).status, 404);
+  assert.equal((await bob.request(path, { ...recipe, _csrf: bob.token })).status, 404);
+});
+
+test('Cook mode scales quantities, preserves notes and plain text, and keeps checked items', async () => {
+  const alice = await site.client(1);
+  const id = getNewId(await post(alice, {
+    ingredients: '1 pinch pepper',
+    'ingredient_name[]': ['Pasta', 'Basil'],
+    'ingredient_quantity[]': ['125.5', ''],
+    'ingredient_unit[]': ['g', ''],
+    'ingredient_notes[]': ['dry', 'torn'],
+  }));
+  const detail = await (await alice.request(`/recipes/${id}`)).text();
+  assert.match(detail, new RegExp(`href="/recipes/${id}/cook"`));
+  const original = await (await alice.request(`/recipes/${id}/cook`)).text();
+  assert.match(original, /125\.5 g Pasta/);
+  const [pepper, basil, pasta] = await db.any(`SELECT ingredient_id FROM recipe_ingredients
+    JOIN ingredients USING (ingredient_id) WHERE recipe_id = $1 ORDER BY name`, [id]);
+  const scaled = await alice.request(`/recipes/${id}/cook?servings=5&checked=${pepper.ingredient_id}&checked=${pasta.ingredient_id}`);
+  assert.equal(scaled.status, 200);
+  const html = await scaled.text();
+  assert.match(html, /313\.75 g Pasta\s*— dry/);
+  assert.match(html, /Basil\s*— torn/);
+  assert.match(html, /1 pinch pepper/);
+  assert.match(html, new RegExp(`value="${pepper.ingredient_id}" checked`));
+  assert.doesNotMatch(html, new RegExp(`value="${basil.ingredient_id}" checked`));
+  assert.match(html, new RegExp(`value="${pasta.ingredient_id}" checked`));
+  assert.match(html, /href="#cook-ingredients"/);
+  assert.match(html, /href="#cook-directions"/);
+  assert.match(html, /Boil pasta\. Add basil and olive oil\./);
+
+  const invalid = await alice.request(`/recipes/${id}/cook?servings=0`);
+  assert.equal(invalid.status, 400);
+  assert.match(await invalid.text(), /125\.5 g Pasta/);
+});
+
+test('Cook mode enforces recipe visibility and tolerates an unknown original serving count', async () => {
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  const guest = await site.client();
+  const id = getNewId(await post(alice, { servings: '' }));
+  const path = `/recipes/${id}/cook?servings=5`;
+  assert.equal((await guest.request(path)).headers.get('location'), '/login');
+
+  await db.none('UPDATE users SET is_private = TRUE WHERE user_id = 1');
+  await db.none('INSERT INTO follow_requests (requester_id, recipient_id) VALUES (2, 1)');
+  assert.equal((await bob.request(path)).status, 404);
+  await db.none('INSERT INTO follows (follower_id, following_id) VALUES (2, 1)');
+  const response = await bob.request(path);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.doesNotMatch(html, /name="servings"/);
+  assert.match(html, /type="checkbox"/);
 });

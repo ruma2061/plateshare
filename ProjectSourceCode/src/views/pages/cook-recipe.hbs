@@ -1,0 +1,47 @@
+<main class="container recipe-page recipe-detail recipe-cook py-4 py-md-5">
+  <a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}">{{> icon arrow=true}} Back to recipe</a>
+  <header class="mt-4">
+    <p class="recipe-eyebrow mb-2">Cook mode</p>
+    <h1>{{recipe.title}}</h1>
+  </header>
+
+  <nav class="recipe-section-links" aria-label="Cook mode sections">
+    <a href="#cook-ingredients">Ingredients</a>
+    <a href="#cook-directions">Directions</a>
+  </nav>
+
+  <div class="recipe-cooking-layout">
+    <section id="cook-ingredients" class="ingredient-panel" aria-labelledby="cook-ingredients-title" tabindex="-1">
+      <h2 id="cook-ingredients-title" class="h4">Ingredients</h2>
+      {{#if ingredients.length}}
+        {{#if baseServings}}
+          <form method="get" action="/recipes/{{recipe.recipe_id}}/cook#cook-ingredients" id="cook-servings" class="mb-3" autocomplete="off">
+            {{#if servingError}}<div class="alert alert-danger" role="alert">{{servingError}}</div>{{/if}}
+            <label class="form-label" for="cook-serving-count">Servings</label>
+            <div class="recipe-servings-controls d-flex align-items-center flex-wrap gap-2">
+              <input class="form-control" id="cook-serving-count" name="servings" type="number" inputmode="numeric"
+                min="1" max="{{maxServings}}" step="1" required value="{{servings}}" aria-describedby="cook-serving-help">
+              <button class="btn btn-success" type="submit">Apply</button>
+            </div>
+            <p class="form-text" id="cook-serving-help">Original recipe serves {{baseServings}}.</p>
+          </form>
+          {{> ingredient-list ingredients=ingredients checklistForm="cook-servings"}}
+        {{else}}
+          <p class="small text-secondary">Scaling requires the original serving count.</p>
+          {{> ingredient-list ingredients=ingredients}}
+        {{/if}}
+      {{else}}
+        <p class="text-secondary mb-0">Ingredients have not been listed yet.</p>
+      {{/if}}
+    </section>
+
+    <section id="cook-directions" class="direction-panel" aria-labelledby="cook-directions-title" tabindex="-1">
+      <h2 id="cook-directions-title" class="h4">Directions</h2>
+      {{#if recipe.directions}}
+        <p class="recipe-directions">{{recipe.directions}}</p>
+      {{else}}
+        <p class="text-secondary">Directions have not been added yet.</p>
+      {{/if}}
+    </section>
+  </div>
+</main>
