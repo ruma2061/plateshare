@@ -1,4 +1,5 @@
 const { nutritionForDisplay } = require('./nutrition');
+const { localRecipeImageUrl } = require('./photo');
 
 const recipeCategories = [
   ['Seafood', /\b(crab|salmon|fish|tuna|shrimp|seafood) cakes?\b/i],
@@ -31,10 +32,10 @@ function recipeCopyForDisplay(value) {
 }
 
 function presentRecipe(recipe) {
-  let imageUrl = null;
+  let imageUrl = localRecipeImageUrl(recipe);
   try {
-    const url = new URL(recipe.image_url);
-    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) imageUrl = url.href;
+    const url = imageUrl ? null : new URL(recipe.image_url);
+    if (url && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) imageUrl = url.href;
   } catch { /* Recipes may have no photo. */ }
   const [categoryName] = recipeCategories.find(([, pattern]) => pattern.test(recipe.title || ''))
     || ['From the community'];
