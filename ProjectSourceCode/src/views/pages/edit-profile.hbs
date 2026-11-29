@@ -1,9 +1,9 @@
 
-<div class="container recipe-page profile-settings py-4 py-md-5">
-  <h2>Edit Profile</h2>
+<main class="container recipe-page profile-settings py-4 py-md-5">
+  <h1 class="h3">Edit Profile</h1>
   {{#if updated}}<div class="alert alert-success" role="status">Your profile has been saved.</div>{{/if}}
   {{#if profileError}}<div class="alert alert-danger" role="alert">{{profileError}}</div>{{/if}}
-  <h5 class="mt-4">About You</h5>
+  <h2 class="h5 mt-4">About You</h2>
   <form action="/profile/details" method="POST" enctype="multipart/form-data" class="mb-4" data-profile-form>
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
     <div class="mb-3">
@@ -40,14 +40,14 @@
     <div class="mb-3">
       <label for="avatar_url" class="form-label">Or use a photo URL (optional)</label>
       <input id="avatar_url" name="avatar_url" class="form-control"
-        type="url" maxlength="2000" value="{{avatarInputUrl}}" data-photo-url>
+        type="url" maxlength="2000" value="{{avatarInputUrl}}">
       <small class="text-muted">Use an HTTPS image URL. A selected file takes priority.</small>
     </div>
     <button type="submit" class="btn btn-primary">Save profile</button>
   </form>
 
 
-  <h5 class="mt-4">Account Privacy</h5>
+  <h2 class="h5 mt-4">Account Privacy</h2>
 
   <form action="/profile/privacy" method="POST">
         <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
@@ -104,5 +104,5 @@
     </a>
 
   </form>
-</div>
+</main>
 <script src="/resources/js/profile-photo.js" defer></script>

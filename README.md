@@ -1,31 +1,27 @@
 # PlateShare
 
-PlateShare is a web app where users log the meals they cook or eat out, save and share recipes, and follow friends to see what they're making in a social feed.
+PlateShare is a web app for finding, saving, cooking, and sharing recipes with friends.
 
 ## What you can do
-- make an account and log in
-- post a dish with a photo, ingredients, steps, and a rating
-- like, comment on, and save other people's posts
-- follow friends and see their posts in your feed
-- search recipes by ingredient, cuisine, or dietary tag
 
-(still a work in progress: login/register, recipe browsing, saved collections,
-rating history, per-serving nutrition, profiles, following and account privacy
-are available; recipe posting, rating entry and the social feed remain separate
-features in progress)
+- Create an account, personalize your profile, and follow other cooks.
+- Post recipes with ingredients, directions, and an optional photo URL.
+- Save recipes, comment, and rank dishes you have tried.
+- Search recipe titles, ingredients, and cuisines across Discover, My Recipes, and profiles.
+- Choose System, Light, or Dark from the header. System follows your device appearance.
 
 ## Running it locally
 
 You need Docker Desktop installed and running.
 
-1. cd into `ProjectSourceCode`
+1. Change to the `ProjectSourceCode` directory.
 2. Copy `.env.example` to `.env`, then choose a database password and a long,
    random `SESSION_SECRET` (for example, generate it with
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
-3. run `docker compose up`
-4. open http://localhost:3000
+3. Run `docker compose up`.
+4. Open http://localhost:3000.
 
-The .env is gitignored so don't try to commit it.
+Git ignores your local `.env` file. The repository includes the example configuration.
 
 Docker only runs `src/init_data/*.sql` automatically for a **new database**.
 To upgrade an **existing database**, run this from
@@ -37,14 +33,13 @@ for migration in src/init_data/zz_*.sql; do
 done
 ```
 
-Both migrations are safe to rerun and preserve accounts, recipes and ratings.
-The second adds account privacy and follow tables to older installations.
+The migrations are safe to rerun and preserve accounts, recipes, and ratings.
 Do not reset the Docker volume to apply it. Future schema changes need their own
 migrations; changing `create.sql` alone will not update an existing database.
 
 ## Recipe nutrition, collections and profiles (#5, #11 and #12)
 
-- **Recipes** (`/recipes`): browse database recipes; search by title or cuisine;
+- **Recipes** (`/recipes`): browse database recipes by title, ingredient, or cuisine and
   sort by date, name or your rating. Results are paginated, 12 at a time.
 - **Recipe detail** (`/recipes/:recipeId`): ingredients, directions, your existing
   rating, save/remove buttons and nutrition. Recipe authors can edit nutrition.
@@ -59,7 +54,7 @@ migrations; changing `create.sql` alone will not update an existing database.
 
 These pages use a forest-green palette, photo-led recipe cards,
 rounded statistics and tabs, with bottom navigation on mobile. List positions
-reflect the selected sort. Rating badges explicitly use the existing 1–5 scale.
+reflect the selected sort. Rating badges display their scale.
 Bootstrap is served locally from the pinned npm package, so page layouts do not
 depend on a third-party CDN being reachable.
 
@@ -81,13 +76,9 @@ have at most two decimal places. `NULL` means unknown; zero is displayed as zero
 The app does not estimate nutrition or call a third-party nutrition API. Recipe
 importers should populate these fields with per-serving data when available.
 
-Existing ratings use the database's 1–5 scale. Rating creation/comparison (#10),
-recipe posting (#6), food API integration (#9), and Discover/feed work (#15/#16)
-remain independent features. The collection and profile immediately reflect
-rows they add to the existing `recipes` and `ratings` tables. The recipe catalog
-is `/recipes`; the existing `/discover` route remains the team's user search.
-A fresh database loads the bundled recipe catalog. Newly posted recipes appear
-alongside the imported recipes.
+New ratings use a 0–10 comparison score. Older ratings can still display on
+the original 1–5 scale. A fresh database loads the bundled recipe catalog at
+`/recipes`. Newly posted recipes appear alongside the imported recipes.
 
 All new routes require login. The POST routes `/recipes/:recipeId/save`,
 `/recipes/:recipeId/unsave` and `/recipes/:recipeId/nutrition` use a session-bound
@@ -108,7 +99,7 @@ the current user's inaccessible bookmarks without exposing hidden recipe data.
 
 ### Testing
 
-With Node 20 or newer:
+With Node.js 24, install dependencies and run the Node test suite.
 
 ```sh
 cd ProjectSourceCode
@@ -126,8 +117,8 @@ The complete imported catalog is checked for available photo assets and hidden
 source-only descriptions. Test migrations exclude the one-time catalog seed;
 catalog coverage explicitly opts into seeding.
 
-`npm test` also runs the Lab 10 Mocha suite, which requires an isolated PostgreSQL
-database and test environment variables. See `ProjectSourceCode/test/README.md`
+GitHub Actions runs both the Node suite and the Lab 10 Mocha suite. The Mocha
+suite uses an isolated PostgreSQL database and test environment variables. See `ProjectSourceCode/test/README.md`
 for its setup.
 
 To check the pages manually, log in, open an existing recipe, save it, and verify
@@ -136,8 +127,9 @@ For a recipe you own, edit nutrition, reload, and check the per-serving values.
 Use a second account to confirm that saved collections are private and nutrition
 editing is restricted to the author.
 
-See [the implementation map](docs/assigned-features.md) for feature boundaries,
-the wireframe mapping and manual checks.
+See the implementation map for feature boundaries, wireframes, and manual checks. [Implementation map](docs/assigned-features.md)
+
+The code review and next-iteration prompt capture the remaining product and engineering work. [Code review and follow-up prompt](docs/next-iteration.md)
 
 ## Where stuff is
 - `ProjectSourceCode/src/index.js` - PostgreSQL connection and server startup

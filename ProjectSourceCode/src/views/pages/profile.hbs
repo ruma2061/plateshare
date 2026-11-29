@@ -137,7 +137,7 @@
       <a href="{{ratedUrl}}" {{#if isRated}}class="active" aria-current="page"{{/if}}>Ratings · {{stats.rated}}</a>
     </nav>
     {{> recipe-filters}}
-    <p class="small text-secondary">{{total}} recipes{{#if hasSearch}} matching “{{q}}”{{/if}}{{#if isRated}} · {{profileUser.username}}’s scores out of 10{{/if}}</p>
+    <p class="small text-secondary">{{recipeCount total}}{{#if hasSearch}} matching “{{q}}”{{/if}}{{#if isRated}} · {{profileUser.username}}’s scores out of 10{{/if}}</p>
     {{#if recipes.length}}
       {{#if isRated}}
         <div class="recipe-ranking">
@@ -152,7 +152,7 @@
     {{else}}
       <section class="recipe-empty text-center p-4 p-md-5">
         <h2 class="h4">{{#if hasSearch}}No matching recipes{{else if isRated}}No ratings yet{{else}}No recipes shared yet{{/if}}</h2>
-        <p class="text-secondary">{{#if hasSearch}}Try another recipe name or cuisine.{{else if isRated}}Recipes this cook rates will appear here.{{else}}This cook’s recipes will appear here once they share them.{{/if}}</p>
+        <p class="text-secondary">{{#if hasSearch}}Try another recipe name, ingredient, or cuisine.{{else if isRated}}Recipes this cook rates will appear here.{{else}}This cook’s recipes will appear here once they share them.{{/if}}</p>
         {{#if hasSearch}}<a class="btn btn-outline-success" href="{{base}}?view={{view}}">Clear search</a>{{else}}<a class="btn btn-success" href="/recipes">Explore recipes</a>{{/if}}
       </section>
     {{/if}}

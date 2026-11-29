@@ -9,14 +9,12 @@
   {{else}}
     <section class="discovery-hero" aria-labelledby="discover-title">
       <div class="discovery-hero-copy">
-        <p class="recipe-eyebrow">From our kitchens to yours</p>
         <h1 id="discover-title">Find your next<br>favorite plate.</h1>
-        <p>A little inspiration. A new favorite.<br>Good food is even better shared.</p>
+        <p>Browse recipes from home cooks and save the ones you want to make.</p>
         <a class="btn btn-light" href="/recipes/new">{{> icon plus=true}} Share a recipe</a>
       </div>
       <div class="discovery-hero-photo">
         <img src="/resources/images/recipes/pasta.jpg" alt="A fresh bowl of pasta with green pesto" width="1000" height="700" fetchpriority="high">
-        <span class="hero-photo-note">Something delicious starts here.</span>
       </div>
     </section>
   {{/if}}
@@ -47,7 +45,7 @@
 
   <div class="recipe-results-heading">
     <h2 class="h4 mb-0">{{#if hasSearch}}Search results{{else if isRated}}Your rated recipes{{else if isSaved}}Saved for later{{else}}Recipes to try{{/if}}</h2>
-    <p class="text-secondary mb-0" role="status">{{total}} recipes{{#if hasSearch}} matching “{{q}}”{{/if}}{{#if isRated}} · Your scores out of 10{{/if}}</p>
+    <p class="text-secondary mb-0" role="status">{{recipeCount total}}{{#if hasSearch}} matching “{{q}}”{{/if}}{{#if isRated}} · Your scores out of 10{{/if}}</p>
   </div>
   {{#if recipes.length}}
     {{#if isRated}}
@@ -62,7 +60,7 @@
     <section class="recipe-empty text-center p-4 p-md-5">
       {{#if hasSearch}}
         <h2 class="h4">No matching recipes</h2>
-        <p class="text-secondary">Try another recipe name or cuisine.</p>
+        <p class="text-secondary">Try another recipe name, ingredient, or cuisine.</p>
         <a class="btn btn-outline-success" href="{{base}}{{#if isLibrary}}?view={{view}}{{/if}}">Clear search</a>
       {{else if isLibrary}}
         <h2 class="h4">{{#if isRated}}No rated recipes yet{{else}}No saved recipes yet{{/if}}</h2>

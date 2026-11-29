@@ -29,6 +29,8 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
   // Insert the rating directly above `beforeRecipeId` in its group, or at the bottom if null.
   async function saveRating(userId, recipeId, sentiment, beforeRecipeId) {
     await db.tx(async t => {
+      // Each save recomputes this cook's ranks. Serialize saves from different sessions.
+      await t.one('SELECT user_id FROM users WHERE user_id = $1 FOR NO KEY UPDATE', [userId]);
       // Re-rating replaces the old rating (and fixes the group it left).
       const old = await t.oneOrNone('SELECT sentiment FROM ratings WHERE user_id = $1 AND recipe_id = $2', [userId, recipeId]);
       await t.none('DELETE FROM ratings WHERE user_id = $1 AND recipe_id = $2', [userId, recipeId]);
@@ -53,14 +55,16 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
   }
 
   // Either save (no questions left) or send the user to the next question.
-  async function continueSearch(req, res) {
-    const search = req.session.ratingSearch;
-    if (nextComparison(search) !== null) return res.redirect(303, `/recipes/${search.recipeId}/rate`);
-    delete req.session.ratingSearch;
+  async function continueSearch(req, res, search) {
+    if (nextComparison(search) !== null) {
+      req.session.ratingSearch = search;
+      return res.redirect(303, `/recipes/${search.recipeId}/rate`);
+    }
     await saveRating(req.session.user.user_id, search.recipeId, search.sentiment, search.list[search.low] ?? null);
     const destination = req.session.ratingReturnTo === '/onboarding/taste'
       ? '/onboarding/taste'
       : `/recipes/${search.recipeId}#rating`;
+    delete req.session.ratingSearch;
     delete req.session.ratingReturnTo;
     return res.redirect(303, destination);
   }
@@ -86,8 +90,7 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
       WHERE ra.user_id = $1 AND ra.sentiment = $2 AND ra.recipe_id <> $3 AND ${recipeVisibility}
       ORDER BY ra.rank_position`, [userId, sentiment, req.recipeId])).map(row => row.recipe_id);
     req.session.ratingReturnTo = req.body.returnTo === '/onboarding/taste' ? '/onboarding/taste' : null;
-    req.session.ratingSearch = { recipeId: req.recipeId, sentiment, list, ...startSearch(list.length) };
-    return continueSearch(req, res);
+    return continueSearch(req, res, { recipeId: req.recipeId, sentiment, list, ...startSearch(list.length) });
   }));
 
   router.get('/recipes/:recipeId/rate', loadRecipe, asyncRoute(async (req, res) => {
@@ -98,9 +101,9 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
       WHERE r.recipe_id = $2 AND ${recipeVisibility}`, [req.session.user.user_id, search.list[nextComparison(search)]]);
     if (!otherRow) {
       // That recipe was deleted or hidden mid-search: drop it and start over.
-      search.list = search.list.filter(id => id !== search.list[nextComparison(search)]);
-      Object.assign(search, startSearch(search.list.length));
-      return continueSearch(req, res);
+      const missingId = search.list[nextComparison(search)];
+      const list = search.list.filter(id => id !== missingId);
+      return continueSearch(req, res, { ...search, list, ...startSearch(list.length) });
     }
     const questionsLeft = Math.ceil(Math.log2(search.high - search.low + 1));
     res.render('pages/rate', {
@@ -119,11 +122,10 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
     const search = activeSearch(req);
     if (!search) return res.redirect(303, `/recipes/${req.recipeId}`);
     const { answer } = req.body;
-    if (answer === 'better') Object.assign(search, applyAnswer(search, true));
-    else if (answer === 'worse') Object.assign(search, applyAnswer(search, false));
-    else if (answer === 'skip') Object.assign(search, skipSearch(search));
-    else return fail(res, 400, 'Pick which recipe was better, or skip.');
-    return continueSearch(req, res);
+    if (answer === 'skip') return continueSearch(req, res, { ...search, ...skipSearch(search) });
+    if (answer !== 'better' && answer !== 'worse') return fail(res, 400, 'Pick which recipe was better, or skip.');
+    const bounds = applyAnswer(search, answer === 'better');
+    return continueSearch(req, res, { ...search, ...bounds });
   }));
 }
 

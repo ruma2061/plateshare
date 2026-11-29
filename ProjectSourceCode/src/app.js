@@ -6,8 +6,10 @@ const { createRecipeRouter } = require('./recipes/router');
 const { createOnboardingRouter } = require('./onboarding/router');
 const { loadProfileContent } = require('./profiles/content');
 const { profilePhotoFields } = require('./profiles/photo');
+const { approvePendingFollowers } = require('./profiles/follows');
 const { prepareCsrf, verifyCsrf } = require('./middleware/csrf');
 const auth = require('./middleware/auth');
+const { literalSearchPattern } = require('./search');
 const express = require('express'); // To build an application server or API
 
 const handlebars = require('express-handlebars'); //to enable express to work with handlebars
@@ -26,6 +28,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
   // create `ExpressHandlebars` instance and configure the layouts and partials dir.
   const hbs = handlebars.create({
     extname: 'hbs',
+    helpers: { recipeCount: count => `${count} ${count === 1 ? 'recipe' : 'recipes'}` },
     layoutsDir: __dirname + '/views/layouts',
     partialsDir: __dirname + '/views/partials',
   });
@@ -375,7 +378,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
            AND username ILIKE $2
          ORDER BY username
          LIMIT 20`,
-        [req.session.user.user_id, `%${query}%`]
+        [req.session.user.user_id, literalSearchPattern(query)]
       );
 
       return res.render('pages/discover', {
@@ -789,12 +792,6 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
 
     try {
       await db.tx(async (t) => {
-        // Lock the user's row while changing privacy
-        await t.one(
-          'SELECT user_id FROM users WHERE user_id = $1 FOR UPDATE',
-          [userId]
-        );
-
         await t.none(
           `UPDATE users
            SET is_private = $1
@@ -802,23 +799,7 @@ function createApp(db, { sessionSecret = process.env.SESSION_SECRET } = {}) {
           [makePrivate, userId]
         );
 
-        // When switching to public, approve pending requests
-        if (!makePrivate) {
-          await t.none(
-            `INSERT INTO follows (follower_id, following_id)
-             SELECT requester_id, recipient_id
-             FROM follow_requests
-             WHERE recipient_id = $1
-             ON CONFLICT DO NOTHING`,
-            [userId]
-          );
-
-          await t.none(
-            `DELETE FROM follow_requests
-             WHERE recipient_id = $1`,
-            [userId]
-          );
-        }
+        if (!makePrivate) await approvePendingFollowers(t, userId);
       });
 
       return res.redirect(303, '/profile');

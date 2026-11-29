@@ -3,6 +3,7 @@ const auth = require('../middleware/auth');
 const { prepareCsrf, verifyCsrf } = require('../middleware/csrf');
 const { parseNutrition } = require('./nutrition');
 const { presentRecipe } = require('./presentation');
+const { recipeSearch } = require('./search');
 const { recipeVisibility } = require('./visibility');
 const { registerRatingRoutes } = require('./ratingRoutes');
 const { ratingForDisplay } = require('./rating');
@@ -73,17 +74,15 @@ function createRecipeRouter(db) {
   const listRecipes = isLibrary => asyncRoute(async (req, res) => {
     const userId = req.session.user.user_id;
     const view = req.query.view === 'rated' ? 'rated' : 'saved';
-    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+    const search = recipeSearch(req.query.q, '$2');
+    const { q } = search;
     const sort = ['recent', 'title', 'rating'].includes(req.query.sort) ? req.query.sort : 'recent';
     const requestedPage = typeof req.query.page === 'string' && /^\d{1,7}$/.test(req.query.page)
       ? Math.max(1, Number(req.query.page)) : 1;
-    // Escape LIKE wildcards so a search for '%' or '_' means that literal text.
-    const search = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     const collection = isLibrary ? (view === 'rated' ? 'AND my_rating.rating_id IS NOT NULL' : 'AND saved.recipe_id IS NOT NULL') : '';
-    const visibleRecipes = recipeVisibility;
 
-    const filter = `WHERE ${visibleRecipes} AND (r.title ILIKE $2 OR COALESCE(r.cuisine, '') ILIKE $2) ${collection}`;
-    const count = await db.one(`SELECT COUNT(*)::int AS total FROM (${selectRecipe} ${filter}) matching`, [userId, search]);
+    const filter = `WHERE ${recipeVisibility} AND ${search.condition} ${collection}`;
+    const count = await db.one(`SELECT COUNT(*)::int AS total FROM (${selectRecipe} ${filter}) matching`, [userId, search.pattern]);
     const pageCount = Math.max(1, Math.ceil(count.total / PAGE_SIZE));
     const page = Math.min(requestedPage, pageCount);
     const recentColumn = isLibrary ? (view === 'rated' ? 'my_rating.created_at' : 'saved.saved_at') : 'r.created_at';
@@ -92,7 +91,7 @@ function createRecipeRouter(db) {
         : `${recentColumn} DESC, r.recipe_id DESC`;
     // Ordering fragments are allowlisted above; user text is always parameterized.
     const rows = await db.any(`${selectRecipe} ${filter} ORDER BY ${ordering} LIMIT $3 OFFSET $4`,
-      [userId, search, PAGE_SIZE, (page - 1) * PAGE_SIZE]);
+      [userId, search.pattern, PAGE_SIZE, (page - 1) * PAGE_SIZE]);
     const stats = isLibrary ? await db.one(`SELECT
       COUNT(*) FILTER (WHERE is_saved)::int AS saved,
       COUNT(user_rating)::int AS rated,

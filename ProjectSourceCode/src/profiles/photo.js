@@ -35,7 +35,7 @@ async function encodeProfilePhoto(file) {
 }
 
 function profilePhotoFields(profileUser) {
-  return { avatarInputUrl: profileUser.avatar_url?.startsWith('https:') ? profileUser.avatar_url : '' };
+  return { avatarInputUrl: /^https:/i.test(profileUser.avatar_url ?? '') ? profileUser.avatar_url : '' };
 }
 
 module.exports = { receiveProfilePhoto, encodeProfilePhoto, profilePhotoFields };

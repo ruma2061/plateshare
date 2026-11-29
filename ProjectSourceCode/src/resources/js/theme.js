@@ -1,39 +1,41 @@
 (() => {
   const key = 'plateshare-theme';
-  const root = document.documentElement;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
-  const validTheme = value => value === 'light' || value === 'dark';
-  let preference = null;
+  const preferenceFor = value => value === 'light' || value === 'dark' ? value : 'system';
+  let preference = 'system';
+  let select;
+
   try {
-    const saved = window.localStorage.getItem(key);
-    if (validTheme(saved)) preference = saved;
-  } catch { /* Theme switching still works when storage is unavailable. */ }
+    preference = preferenceFor(window.localStorage.getItem(key));
+  } catch { /* The current page can still switch appearance. */ }
 
   function applyTheme() {
-    const theme = preference || (system.matches ? 'dark' : 'light');
-    root.setAttribute('data-bs-theme', theme);
-    document.querySelectorAll('[data-theme-toggle]').forEach(button => {
-      const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-      button.setAttribute('aria-label', label);
-      button.setAttribute('title', label);
-      button.querySelector('[data-theme-label]').textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
-      button.hidden = false;
-    });
+    const deviceTheme = system.matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-bs-theme', preference === 'system' ? deviceTheme : preference);
+    if (select) select.value = preference;
   }
 
-  // Run in the head before styles load, so a saved dark theme never flashes light.
+  // The script runs before the stylesheets to apply existing preferences on first paint.
   applyTheme();
-  document.addEventListener('DOMContentLoaded', applyTheme);
-  document.addEventListener('click', event => {
-    if (!event.target.closest('[data-theme-toggle]')) return;
-    preference = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
-    try { window.localStorage.setItem(key, preference); } catch { /* Keep the choice for this page. */ }
-    applyTheme();
+  document.addEventListener('DOMContentLoaded', () => {
+    select = document.getElementById('theme-preference');
+    if (!select) return;
+    select.value = preference;
+    select.parentElement.hidden = false;
+    select.addEventListener('change', () => {
+      preference = preferenceFor(select.value);
+      applyTheme();
+      try {
+        if (preference === 'system') window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, preference);
+      } catch { /* Keep this choice until the page closes. */ }
+    });
   });
-  system.addEventListener('change', () => { if (!preference) applyTheme(); });
+
+  system.addEventListener('change', () => { if (preference === 'system') applyTheme(); });
   window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
-    preference = validTheme(event.newValue) ? event.newValue : null;
+    preference = preferenceFor(event.newValue);
     applyTheme();
   });
 })();
