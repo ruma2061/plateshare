@@ -76,6 +76,24 @@ test('thumb rating during onboarding uses current scoring and returns to taste p
   assert.equal((await db.one(`SELECT score::float AS score FROM ratings WHERE user_id = 1 AND recipe_id = 1`)).score, 8.5);
 });
 
+test('back from a rating comparison returns to the page that started it', async () => {
+  await db.none("INSERT INTO recipes (title, directions, recipe_type) VALUES ('Apple pie', 'Bake it.', 'official')");
+  await db.none(`INSERT INTO ratings (user_id, recipe_id, rating, sentiment, rank_position, score)
+    VALUES (1, 1, 4, 'like', 1, 8.5)`);
+  const newcomer = await site.client(1);
+  for (const [returnTo, backLink] of [
+    ['/onboarding/taste', 'href="/onboarding/taste"'], ['', 'href="/recipes/3"'],
+  ]) {
+    const started = await newcomer.request('/recipes/3/rate', {
+      _csrf: newcomer.token, sentiment: 'like', returnTo,
+    });
+    assert.equal(started.status, 303);
+    const comparison = await newcomer.request(started.headers.get('location'));
+    assert.equal(comparison.status, 200);
+    assert.ok((await comparison.text()).includes(`class="recipe-title-link" ${backLink}`));
+  }
+});
+
 test('registration marks new accounts unfinished without changing existing accounts', async () => {
   const guest = await site.client();
   const response = await guest.request('/register', {

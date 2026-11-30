@@ -7,7 +7,7 @@
         "body-parser": "^1.20.4",
         "bootstrap": "5.3.3",
         "express": "^4.6.1",
-        "express-handlebars": "^7.1.2",
+        "express-handlebars": "^9.0.6",
         "express-session": "^1.19.0",
         "multer": "^2.5.0",
         "nodemon": "^3.1.14",
@@ -32,5 +32,13 @@
         "chai": "4.5.0",
         "chai-http": "4.4.0",
         "mocha": "10.8.2"
+    },
+    "overrides": {
+        "mocha": {
+            "serialize-javascript": "^7.1.4"
+        },
+        "nodemon": {
+            "minimatch": "^11.0.5"
+        }
     }
 }

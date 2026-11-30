@@ -1,6 +1,6 @@
 {{#if recipe.image_url}}
   <span class="recipe-image {{className}}">
-    <img src="{{recipe.image_url}}" alt="{{recipe.title}}" width="1000" height="700"
+    <img src="{{recipe.image_url}}" alt="{{#if recipe.illustrativePhoto}}Illustrative food photo{{else}}{{recipe.title}}{{/if}}" width="1000" height="700"
          {{#unless eager}}loading="lazy"{{/unless}} decoding="async" referrerpolicy="no-referrer"
          data-recipe-photo>
   </span>

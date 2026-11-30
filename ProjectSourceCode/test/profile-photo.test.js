@@ -67,6 +67,25 @@ test('editing details preserves uploaded photos, and removal and URL replacement
   assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, 'https://example.com/new.jpg');
 });
 
+test('a failed edit keeps the pending photo removal selected', async () => {
+  const alice = await site.client(1);
+  const response = await alice.request('/profile/details', profileForm(alice, {
+    buffer: null, display_name: ' ', remove_photo: '1',
+  }));
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /<input\b[^>]*name="remove_photo"[^>]*\bchecked\b/);
+  assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, 'https://example.com/alice.jpg');
+});
+
+test('profile text with a null character is rejected without changing the saved details', async () => {
+  const alice = await site.client(1);
+  const response = await alice.request('/profile/details', {
+    _csrf: alice.token, display_name: 'Alice Cook', bio: 'Love\0 cooking',
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await db.one('SELECT display_name FROM users WHERE user_id = 1')).display_name, 'Alice');
+});
+
 test('uploads require authentication and the current session CSRF token', async () => {
   const alice = await site.client(1);
   const bob = await site.client(2);

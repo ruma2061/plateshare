@@ -74,12 +74,14 @@
     }
     choosePhoto(input.files);
   });
-  remove.addEventListener('change', () => {
+  function updateRemoval() {
     if (remove.checked) input.value = '';
     resetPreview();
     status.classList.remove('text-danger');
     status.textContent = remove.checked ? 'Your photo will be removed when you save.' : 'Your current photo is unchanged.';
-  });
+  }
+  remove.addEventListener('change', updateRemoval);
+  if (remove.checked) updateRemoval();
   preview.addEventListener('error', () => {
     preview.hidden = true;
     placeholder.hidden = false;

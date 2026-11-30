@@ -1,5 +1,5 @@
 <main class="container recipe-page py-4 py-md-5">
-  <a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}">{{> icon arrow=true}} Back to {{recipe.title}}</a>
+  <a class="recipe-title-link" href="{{backUrl}}">{{> icon arrow=true}} Back to {{backLabel}}</a>
   <h1 class="h3 mt-4">Which was better?</h1>
   <p class="rate-sentiment mb-1">You said: {{sentimentEmoji}} {{sentimentLabel}}</p>
   {{#if rankingsChanged}}<p class="alert alert-info" role="status">Your comparison list changed. Answer this updated question.</p>{{/if}}

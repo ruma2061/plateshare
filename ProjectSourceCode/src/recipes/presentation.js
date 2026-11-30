@@ -21,6 +21,24 @@ const recipeCategories = [
   ['Vegetables & sides', /\b(vegetable|vegetables|potato|potatoes|carrot|carrots|broccoli|cauliflower|spinach|greens|cabbage|squash|zucchini|pepper|peppers|beans|lentil|lentils|tofu)\b/i],
 ];
 
+const categoryPhotos = {
+  Seafood: 'seafood',
+  'From the kitchen': 'chicken',
+  'Hearty favorites': 'beef',
+  'Cookies & treats': 'cookies',
+  'Something sweet': 'cake',
+  Pizza: 'pizza',
+  'Pasta & noodles': 'pasta',
+  'Soups & stews': 'soup',
+  Breakfast: 'breakfast',
+  'Fresh salads': 'salad',
+  'Breads & baking': 'bread',
+  'Drinks & smoothies': 'drinks',
+  'Rice & grains': 'rice',
+  'Vegetables & sides': 'vegetables',
+  'From the community': 'kitchen',
+};
+
 function recipeCopyForDisplay(value) {
   if (typeof value !== 'string') return null;
   // Imported source metadata stays in the database, out of the reading experience.
@@ -32,9 +50,11 @@ function recipeCopyForDisplay(value) {
 }
 
 function presentRecipe(recipe) {
-  const imageUrl = recipeImageUrl(recipe);
+  const ownImageUrl = recipeImageUrl(recipe);
   const [categoryName] = recipeCategories.find(([, pattern]) => pattern.test(recipe.title || ''))
     || ['From the community'];
+  const illustrativePhoto = !ownImageUrl;
+  const imageUrl = ownImageUrl || `/resources/images/recipes/${categoryPhotos[categoryName]}.jpg`;
   const hasTotalTime = recipe.prep_time != null || recipe.cook_time != null;
   const recipeText = recipe.recipe_type === 'official'
     ? recipeCopyForDisplay
@@ -43,8 +63,8 @@ function presentRecipe(recipe) {
     ...recipe,
     description: recipeText(recipe.description),
     directions: recipeText(recipe.directions),
-    image_url: imageUrl, categoryName,
-    photoSource: imageUrl && recipe.recipe_type === 'official' ? externalRecipeImageUrl(recipe.image_source_url) : null,
+    image_url: imageUrl, categoryName, illustrativePhoto,
+    photoSource: ownImageUrl && recipe.recipe_type === 'official' ? externalRecipeImageUrl(recipe.image_source_url) : null,
     author: recipe.author || 'PlateShare',
     authorUrl: recipe.author ? `/profile/${encodeURIComponent(recipe.author)}` : null,
     hasTotalTime, totalMinutes: hasTotalTime ? Number(recipe.prep_time || 0) + Number(recipe.cook_time || 0) : null,

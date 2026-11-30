@@ -10,7 +10,7 @@ const { approvePendingFollowers } = require('./profiles/follows');
 const { createCsrfToken, prepareCsrf, verifyCsrf } = require('./middleware/csrf');
 const { sessionLifetime } = require('./sessions');
 const auth = require('./middleware/auth');
-const { literalSearchPattern } = require('./search');
+const { readSearchTerm, literalSearchPattern } = require('./search');
 const express = require('express'); // To build an application server or API
 
 const handlebars = require('express-handlebars'); //to enable express to work with handlebars
@@ -382,7 +382,7 @@ function createApp(db, {
     if (req.query.q !== undefined && typeof req.query.q !== 'string') {
       return res.status(400).send('Enter one search term.');
     }
-    const query = (req.query.q || '').trim();
+    const query = readSearchTerm(req.query.q);
     const handleOnly = query.startsWith('@') && query.length > 1;
     const search = handleOnly ? query.slice(1) : query;
     const rawPage = req.query.page;

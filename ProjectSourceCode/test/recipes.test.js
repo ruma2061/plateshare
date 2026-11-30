@@ -62,9 +62,10 @@ test('recipe photos come from the recipe and source metadata stays hidden', asyn
   }
   const withPhoto = await (await alice.request('/recipes/1')).text();
   assert.doesNotMatch(withPhoto, /class="photo-credit"/, 'author photos need no publisher credit');
-  const noPhoto = await (await alice.request('/recipes/3')).text();
-  assert.doesNotMatch(noPhoto, /www\.food\.com|Source:/);
-  assert.doesNotMatch(noPhoto, /data-recipe-photo\b|<img/);
+  const fallbackPhoto = await (await alice.request('/recipes/3')).text();
+  assert.doesNotMatch(fallbackPhoto, /www\.food\.com|Source:/);
+  assert.match(fallbackPhoto, /src="\/resources\/images\/recipes\/rice\.jpg"/);
+  assert.match(fallbackPhoto, /Illustrative photo/);
   assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 3')).image_url, null);
   assert.equal((await db.one('SELECT description FROM recipes WHERE recipe_id = 3')).description, description);
 });
