@@ -1,17 +1,21 @@
 <main class="container recipe-page recipe-detail py-4 py-md-5">
   <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
   <article class="mt-4">
-    {{#if recipe.photoSource}}
-      {{> recipe-photo recipe=recipe className="recipe-hero mb-2" eager=true}}
-      <p class="small mb-4"><a href="{{recipe.photoSource}}" rel="noreferrer">Recipe photo source</a></p>
-    {{else}}
-      {{> recipe-photo recipe=recipe className="recipe-hero mb-4" eager=true}}
+    {{#if recipe.image_url}}
+      <figure class="mb-4" data-recipe-photo-container>
+        {{> recipe-photo recipe=recipe className="recipe-hero" eager=true}}
+        {{#if recipe.photoSource}}<figcaption class="photo-credit"><a href="{{recipe.photoSource}}" rel="noreferrer">Recipe photo source</a></figcaption>{{/if}}
+      </figure>
     {{/if}}
     <div class="recipe-detail-heading mb-4">
       <div>
-        <p class="recipe-eyebrow mb-2">{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}</p>
-        <h1 class="fw-bold">{{recipe.title}}</h1>
-        <p class="text-secondary">By {{#if recipe.authorUrl}}<a class="recipe-author" href="{{recipe.authorUrl}}">{{recipe.author}}</a>{{else}}{{recipe.author}}{{/if}}{{#if recipe.hasTotalTime}} · {{recipe.totalMinutes}} min{{/if}}{{#if recipe.servings}} · Serves {{recipe.servings}}{{/if}}</p>
+        <h1>{{recipe.title}}</h1>
+        <ul class="recipe-facts">
+          <li>By {{#if recipe.authorUrl}}<a class="recipe-author" href="{{recipe.authorUrl}}">{{recipe.author}}</a>{{else}}{{recipe.author}}{{/if}}</li>
+          <li>{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}</li>
+          {{#if recipe.hasTotalTime}}<li>{{recipe.totalMinutes}} min</li>{{/if}}
+          {{#if recipe.servings}}<li>Serves {{recipe.servings}}</li>{{/if}}
+        </ul>
         {{#if recipe.description}}<p class="recipe-intro mb-0">{{recipe.description}}</p>{{/if}}
       </div>
       <div class="recipe-detail-actions d-flex flex-wrap gap-2">
@@ -34,7 +38,6 @@
         {{else}}<p class="text-secondary">Ingredients have not been listed yet.</p>{{/if}}
       </section>
       <section class="direction-panel" aria-labelledby="directions-title">
-        <p class="recipe-eyebrow">Let’s make it</p>
         <h2 id="directions-title" class="h4">Directions</h2>
         {{#if recipe.directions}}<p class="recipe-directions">{{recipe.directions}}</p>{{else}}<p class="text-secondary">Directions have not been added yet.</p>{{/if}}
       </section>
