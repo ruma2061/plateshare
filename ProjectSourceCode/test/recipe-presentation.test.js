@@ -28,7 +28,10 @@ test('curated catalog photos have a matching source and the remaining catalog re
     const recipes = await db.any('SELECT * FROM recipes');
     assert.ok(recipes.length > 1000, 'Verify the complete imported catalog');
     const pictured = recipes.filter(row => row.image_url);
-    assert.ok(pictured.length >= 345, 'Include the verified catalog photo batches');
+    assert.ok(pictured.length >= 347, 'Include the verified catalog photo batches');
+    assert.match(recipes.find(row => row.recipe_id === 722)?.image_url ?? '', /pretty-potato-ready-to-eat\.jpg/);
+    assert.equal(recipes.find(row => row.recipe_id === 1147)?.image_source_url,
+      'https://recipebook.co.za/recipe/all-american-barbecue-sandwiches');
     assert.ok(pictured.some(row => row.title === 'Five-Alarm Lentil Soup'));
     assert.ok(pictured.some(row => row.title === 'Pumpkin Cinnamon Cheesecake' && row.image_url.includes('/img/recipes/')));
     assert.ok(pictured.some(row => row.title === 'Fusilli With Kale-Cashew Pesto' && row.image_url.startsWith('https://images.food52.com/')));
