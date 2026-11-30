@@ -9,12 +9,12 @@
 
   {{#if error}}
     <div class="alert alert-danger" role="alert" tabindex="-1" id="recipe-form-error"
-         data-error-field="{{field}}" data-error-index="{{index}}">
+         data-error-form="recipe-editor-form" data-error-field="{{field}}" data-error-index="{{index}}">
       {{error}}
     </div>
   {{/if}}
 
-  <form method="post" action="{{action}}" class="recipe-compose-form" enctype="multipart/form-data" autocomplete="off">
+  <form method="post" action="{{action}}" class="recipe-compose-form" id="recipe-editor-form" enctype="multipart/form-data" autocomplete="off">
 
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
 
@@ -142,3 +142,4 @@
   </form>
 </main>
 <script src="/resources/js/ingredient-editor.js" defer></script>
+{{#if error}}<script src="/resources/js/form-errors.js" defer></script>{{/if}}

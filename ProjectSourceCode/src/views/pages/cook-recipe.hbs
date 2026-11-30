@@ -33,6 +33,15 @@
       {{else}}
         <p class="text-secondary mb-0">Ingredients have not been listed yet.</p>
       {{/if}}
+      {{#if shoppingRequestId}}
+        <form method="post" action="/recipes/{{recipe.recipe_id}}/shopping-list" class="mt-3">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <input type="hidden" name="requestId" value="{{shoppingRequestId}}">
+          <input type="hidden" name="source" value="cook">
+          {{#if baseServings}}<input type="hidden" name="servings" value="{{servings}}">{{/if}}
+          <button class="btn btn-outline-success" type="submit">Add ingredients to shopping list</button>
+        </form>
+      {{/if}}
     </section>
 
     <section id="cook-directions" class="direction-panel" aria-labelledby="cook-directions-title" tabindex="-1">

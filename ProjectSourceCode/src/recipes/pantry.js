@@ -1,9 +1,21 @@
 const { presentRecipe } = require('./presentation');
 const { recipeVisibility } = require('./visibility');
+const { randomUUID } = require('node:crypto');
 
 const PAGE_SIZE = 12;
 const MAX_INGREDIENTS = 8;
 const MAX_SEARCH_LENGTH = 300;
+const pantryNamesSql = `SELECT UNNEST($2::text[]) AS name`;
+const ingredientNameSql = 'LOWER(BTRIM(i.name))';
+
+function missingPantryIngredients(db, recipeId, names) {
+  return db.any(`WITH pantry AS (${pantryNamesSql})
+    SELECT i.name, ri.quantity, ri.unit, ri.notes
+    FROM recipe_ingredients ri JOIN ingredients i USING (ingredient_id)
+    LEFT JOIN pantry ON ${ingredientNameSql} = pantry.name
+    WHERE ri.recipe_id = $1 AND pantry.name IS NULL
+    ORDER BY ri.position NULLS LAST, i.name`, [recipeId, names]);
+}
 
 async function parsePantryInput(db, raw) {
   const have = typeof raw === 'string' ? raw.trim() : '';
@@ -35,11 +47,11 @@ function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
     const requestedPage = typeof rawPage === 'string' && /^[1-9]\d{0,4}$/.test(rawPage) ? Number(rawPage) : 1;
     const rows = await db.any(`
       WITH visible AS (${selectRecipe} WHERE ${recipeVisibility}),
-      pantry AS (SELECT DISTINCT LOWER(name) AS name FROM UNNEST($2::text[]) AS ingredients(name)),
+      pantry AS (${pantryNamesSql}),
       recipe_names AS (
-        SELECT DISTINCT ON (ri.recipe_id, LOWER(BTRIM(i.name))) ri.recipe_id, i.name, LOWER(BTRIM(i.name)) AS normalized
+        SELECT DISTINCT ON (ri.recipe_id, ${ingredientNameSql}) ri.recipe_id, i.name, ${ingredientNameSql} AS normalized
         FROM visible JOIN recipe_ingredients ri USING (recipe_id) JOIN ingredients i USING (ingredient_id)
-        ORDER BY ri.recipe_id, LOWER(BTRIM(i.name)), ri.position NULLS LAST, i.name
+        ORDER BY ri.recipe_id, ${ingredientNameSql}, ri.position NULLS LAST, i.name
       ),
       matches AS (
         SELECT recipe_names.recipe_id, COUNT(pantry.name)::int AS matched,
@@ -56,11 +68,11 @@ function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
     const link = page => '/recipes/pantry?' + new URLSearchParams({ have, page });
     return res.render('pages/pantry', {
       title, have, searched: true,
-      recipes: rows.slice(0, PAGE_SIZE).map(presentRecipe),
+      recipes: rows.slice(0, PAGE_SIZE).map(row => ({ ...presentRecipe(row), shoppingRequestId: randomUUID() })),
       previousUrl: requestedPage > 1 ? link(requestedPage - 1) : null,
       nextUrl: rows.length > PAGE_SIZE ? link(requestedPage + 1) : null,
     });
   }));
 }
 
-module.exports = { registerPantryRoute, parsePantryInput };
+module.exports = { registerPantryRoute, parsePantryInput, missingPantryIngredients };

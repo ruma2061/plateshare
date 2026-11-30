@@ -1,0 +1,64 @@
+<main class="container recipe-page recipe-detail shopping-list py-4 py-md-5">
+  <a class="recipe-title-link" href="/my-recipes">{{> icon arrow=true}} My Recipes</a>
+  <div class="page-heading mt-3 mb-4">
+    <h1 class="fw-bold mb-0">Shopping list</h1>
+    <a class="btn btn-outline-success" href="/recipes/pantry">Open Pantry</a>
+  </div>
+
+  {{#if updated}}<p class="alert alert-success" role="status">Shopping list updated.</p>{{/if}}
+  {{#if error}}<p class="alert alert-danger" role="alert" id="shopping-error" tabindex="-1"
+                 data-error-form="{{errorForm}}" data-error-field="{{field}}">{{error}}</p>{{/if}}
+
+  {{#if items.length}}
+    <ul class="list-unstyled d-grid gap-2 mb-4" aria-label="Shopping items">
+      {{#each items}}
+        <li class="recipe-editor shopping-item">
+          <div class="d-flex justify-content-between flex-wrap align-items-start gap-3">
+            <div>
+              <p class="fw-semibold mb-0{{#if bought}} text-decoration-line-through{{/if}}">
+                {{#if quantity includeZero=true}}{{quantity}} {{/if}}{{#if unit}}{{unit}} {{/if}}{{name}}
+              </p>
+              {{#if notes}}<p class="small text-secondary mb-0">{{notes}}</p>{{/if}}
+            </div>
+            <form method="post" action="{{../listPath}}/{{item_id}}/check">
+              <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+              <input type="hidden" name="version" value="{{version}}">
+              <button class="btn btn-sm btn-outline-secondary" type="submit" name="bought" value="{{#if bought}}0{{else}}1{{/if}}"
+                aria-label="{{#if bought}}Mark needed{{else}}Mark bought{{/if}}: {{name}}">
+                {{#if bought}}Mark needed{{else}}Mark bought{{/if}}
+              </button>
+            </form>
+          </div>
+          <details class="mt-2" {{#if editing}}open{{/if}}>
+            <summary class="fw-semibold" aria-label="Edit {{name}}">Edit</summary>
+            <form method="post" action="{{../listPath}}/{{item_id}}/edit" class="mt-3"
+                  id="shopping-edit-{{item_id}}" aria-label="Edit {{name}}">
+              <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+              <input type="hidden" name="version" value="{{version}}">
+              {{> shopping-item-fields fields=fields}}
+              <button class="btn btn-success btn-sm mt-3" type="submit">Save changes</button>
+            </form>
+            <form method="post" action="{{../listPath}}/{{item_id}}/remove" class="mt-2">
+              <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+              <input type="hidden" name="version" value="{{version}}">
+              <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Remove {{name}}">Remove</button>
+            </form>
+          </details>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="recipe-empty p-4 mb-4">Add missing ingredients from Pantry, send a recipe’s ingredients from Cook mode, or add an item below.</p>
+  {{/if}}
+
+  <section class="recipe-editor" aria-labelledby="shopping-add-title">
+    <h2 id="shopping-add-title" class="h5 mb-3">Add an item</h2>
+    <form method="post" action="{{listPath}}" id="shopping-add" aria-labelledby="shopping-add-title">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <input type="hidden" name="requestId" value="{{requestId}}">
+      {{> shopping-item-fields fields=fields}}
+      <button class="btn btn-success mt-3" type="submit">Add item</button>
+    </form>
+  </section>
+</main>
+{{#if error}}<script src="/resources/js/form-errors.js" defer></script>{{/if}}

@@ -1,0 +1,18 @@
+<div class="row g-3">
+  <label class="col-12 col-sm-6">
+    <span class="form-label d-block">Ingredient</span>
+    <input class="form-control" type="text" name="name" maxlength="100" required value="{{fields.name}}">
+  </label>
+  <label class="col-6 col-sm-3">
+    <span class="form-label d-block">Quantity</span>
+    <input class="form-control" type="text" inputmode="decimal" name="quantity" maxlength="37" value="{{fields.quantity}}">
+  </label>
+  <label class="col-6 col-sm-3">
+    <span class="form-label d-block">Unit</span>
+    <input class="form-control" type="text" name="unit" maxlength="30" value="{{fields.unit}}">
+  </label>
+  <label class="col-12">
+    <span class="form-label d-block">Notes</span>
+    <textarea class="form-control" name="notes" maxlength="2000" rows="2">{{fields.notes}}</textarea>
+  </label>
+</div>
