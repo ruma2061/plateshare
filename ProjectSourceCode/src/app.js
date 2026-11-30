@@ -183,6 +183,7 @@ function createApp(db, {
       );
 
       return res.render('pages/edit-profile', {
+        title: 'Edit Profile',
         profileUser,
         ...profilePhotoFields(profileUser),
         updated: req.query.updated === '1',
@@ -319,6 +320,7 @@ function createApp(db, {
       return res.render('pages/follow-list', {
         profileUser,
         users,
+        title: `${profileUser.username}'s Followers`,
         listTitle: 'Followers',
         emptyMessage: 'No followers yet.',
         canRemoveFollowers:
@@ -363,6 +365,7 @@ function createApp(db, {
       return res.render('pages/follow-list', {
         profileUser,
         users,
+        title: `${profileUser.username} is Following`,
         listTitle: 'Following',
         emptyMessage: 'Not following anyone yet.'
       });
@@ -392,6 +395,7 @@ function createApp(db, {
       );
 
       return res.render('pages/find-cooks', {
+        title: 'Find Cooks',
         profiles,
         query
       });
@@ -399,6 +403,7 @@ function createApp(db, {
     } catch (error) {
       console.error('Error searching users:', error);
       return res.status(500).render('pages/find-cooks', {
+        title: 'Find Cooks',
         profiles: [],
         query,
         message: 'Unable to search users.',
@@ -605,6 +610,7 @@ function createApp(db, {
       );
 
       return res.render('pages/follow-requests', {
+        title: 'Follow Requests',
         requests
       });
 

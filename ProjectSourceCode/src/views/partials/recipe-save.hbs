@@ -3,6 +3,6 @@
   <input type="hidden" name="returnTo" value="{{returnTo}}">
   <button class="btn btn-sm {{#if recipe.is_saved}}btn-outline-success{{else}}btn-success{{/if}}" type="submit"
           aria-label="{{#if recipe.is_saved}}Remove {{recipe.title}} from saved recipes{{else}}Save {{recipe.title}}{{/if}}">
-    {{#if inline}}{{> icon bookmark=true}}{{else}}{{> icon bookmark=true saved=recipe.is_saved}}{{/if}} <span data-save-label>{{#if recipe.is_saved}}Saved · Remove{{else}}Save recipe{{/if}}</span>
+    {{#if inline}}{{> icon bookmark=true}}{{else}}{{> icon bookmark=true saved=recipe.is_saved}}{{/if}} <span class="recipe-save-label" data-save-label>{{#if recipe.is_saved}}Saved · Remove{{else}}Save recipe{{/if}}</span>
   </button>
 </form>

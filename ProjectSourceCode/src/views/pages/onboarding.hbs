@@ -1,7 +1,11 @@
-<main class="container py-4 py-md-5" style="max-width: 850px">
-  <p class="text-secondary mb-2">Welcome to PlateShare</p>
+<main class="container recipe-page onboarding-page py-4 py-md-5">
+  <ol class="onboarding-steps" aria-label="Setup progress">
+    <li class="{{#if isProfile}}is-current{{else}}is-done{{/if}}" {{#if isProfile}}aria-current="step"{{/if}}><span>Profile</span></li>
+    <li class="{{#if isFriends}}is-current{{else if isTaste}}is-done{{/if}}" {{#if isFriends}}aria-current="step"{{/if}}><span>Friends</span></li>
+    <li class="{{#if isTaste}}is-current{{/if}}" {{#if isTaste}}aria-current="step"{{/if}}><span>Taste</span></li>
+  </ol>
   <h1>{{title}}</h1>
-  <p class="text-muted">{{#if isProfile}}Step 1 of 3: Make your cooking profile yours.{{else if isFriends}}Step 2 of 3: Connect with other home cooks.{{else}}Step 3 of 3: Rate recipes you have actually tried.{{/if}}</p>
+  <p class="text-secondary">{{#if isProfile}}Step 1 of 3: Make your cooking profile yours.{{else if isFriends}}Step 2 of 3: Connect with other home cooks.{{else}}Step 3 of 3: Rate recipes you have actually tried.{{/if}}</p>
   {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
 
   {{#if isProfile}}
@@ -32,11 +36,12 @@
 
   {{#if isFriends}}
     <p>You can follow public accounts immediately. Private accounts require approval.</p>
-    <div class="list-group mb-4">
+    <div class="people-list mb-4">
       {{#each profiles}}
-        <div class="list-group-item connection-row">
-          <div><a href="/profile/{{username}}">{{#if display_name}}{{display_name}}{{else}}{{username}}{{/if}}</a>
-            <small class="text-secondary">@{{username}}{{#if is_private}} · Private{{/if}}</small></div>
+        <div class="person-row">
+          <div class="person-name"><span class="profile-avatar" aria-hidden="true">{{> icon person=true}}</span>
+            <span><a href="/profile/{{username}}">{{#if display_name}}{{display_name}}{{else}}{{username}}{{/if}}</a>
+            <small class="d-block text-secondary">@{{username}}{{#if is_private}} · Private{{/if}}</small></span></div>
           {{#if is_following}}<span class="text-success">Following</span>
           {{else if request_pending}}<span class="text-secondary">Requested</span>
           {{else}}
@@ -60,10 +65,10 @@
     <div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
       {{#each recipes}}
         <div class="col">
-          <article class="border rounded p-3 h-100">
-            {{> recipe-photo recipe=this className="onboarding-photo rounded mb-2"}}
-            <h2 class="h6"><a href="/recipes/{{recipe_id}}">{{title}}</a></h2>
-            <p class="small text-muted">By {{author}}</p>
+          <article class="taste-card h-100">
+            {{> recipe-photo recipe=this className="taste-card-photo"}}
+            <h2 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe_id}}">{{title}}</a></h2>
+            <p class="small text-secondary">By {{author}}</p>
             <form action="/recipes/{{recipe_id}}/rate" method="POST">
               <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
               <input type="hidden" name="returnTo" value="/onboarding/taste">

@@ -1,0 +1,139 @@
+/* PlateShare motion.
+   Short, soft movements that make the site feel alive without getting in the way.
+   Everything here switches off for people who ask their device for reduced motion. */
+
+:root {
+  --ps-ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ps-ease-spring: cubic-bezier(.3, .7, .4, 1.5);
+}
+
+/* Page to page: a quick fade and lift instead of a hard cut (Chrome, Edge, Safari).
+   The opt-in itself sits in partials/head.hbs so it is read before the page first paints. */
+::view-transition-old(root) { animation: ps-page-out .2s ease-in both; }
+::view-transition-new(root) { animation: ps-page-in .35s var(--ps-ease-out) both; }
+.site-header { view-transition-name: ps-header; }
+.mobile-navigation { view-transition-name: ps-tabbar; }
+/* The photo you tap on a card grows into the big photo on the recipe page. */
+.recipe-hero { view-transition-name: ps-recipe-photo; }
+::view-transition-group(ps-recipe-photo) { animation-duration: .45s; animation-timing-function: var(--ps-ease-out); }
+
+@keyframes ps-page-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes ps-page-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ps-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ps-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ps-settle { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes ps-grow-x { from { transform: scaleX(0); } }
+@keyframes ps-pop { 0% { transform: scale(1); } 35% { transform: scale(1.4); } 65% { transform: scale(.88); } 100% { transform: scale(1); } }
+@keyframes ps-ring {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ps-accent) 55%, transparent); }
+  to { box-shadow: 0 0 0 14px color-mix(in srgb, var(--ps-accent) 0%, transparent); }
+}
+@keyframes ps-spin-in { from { transform: rotate(-120deg) scale(.6); opacity: 0; } }
+@keyframes ps-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* Headings and the Discover hero ease in when a page opens */
+.recipe-page h1, .auth-page h1 { animation: ps-rise .7s var(--ps-ease-out) backwards; }
+.discovery-hero-copy > p { animation: ps-rise .7s var(--ps-ease-out) .08s backwards; }
+.discovery-hero-copy > .btn { animation: ps-rise .7s var(--ps-ease-out) .16s backwards; }
+.discovery-hero-photo { animation: ps-fade .9s ease .1s backwards; }
+.discovery-hero-photo img, .recipe-hero img, .auth-story > img { animation: ps-settle 1.8s var(--ps-ease-out) backwards; }
+.alert { animation: ps-rise .45s var(--ps-ease-out) backwards; }
+
+/* The first row of cards arrives one after another; the rest reveal as you scroll (motion.js) */
+.row[class*="row-cols"] > .col:nth-child(-n+3) { animation: ps-rise .7s var(--ps-ease-out) backwards; }
+.row[class*="row-cols"] > .col:nth-child(1) { animation-delay: .12s; }
+.row[class*="row-cols"] > .col:nth-child(2) { animation-delay: .2s; }
+.row[class*="row-cols"] > .col:nth-child(3) { animation-delay: .28s; }
+
+[data-reveal] { transition: opacity .7s var(--ps-ease-out), transform .7s var(--ps-ease-out); transition-delay: var(--reveal-delay, 0s); }
+[data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(22px); }
+.rate-choice { transition: border-color .15s, box-shadow .2s, transform .3s var(--ps-ease-out); }
+.auth-story { overflow: hidden; }
+.rate-choice[data-reveal] { transition: opacity .7s var(--ps-ease-out), transform .7s var(--ps-ease-out), border-color .15s, box-shadow .2s; }
+
+/* Photos fade in once they load, with a soft shimmer while they wait */
+.recipe-image[data-loading] { background: linear-gradient(100deg, var(--ps-soft) 30%, color-mix(in srgb, var(--ps-soft) 55%, var(--ps-paper)) 50%, var(--ps-soft) 70%) 0 0 / 200% 100%; animation: ps-shimmer 1.3s linear infinite; }
+.recipe-image[data-loading] img { opacity: 0; }
+.recipe-image img { transition: transform .5s var(--ps-ease-out), opacity .5s ease; }
+
+/* Recipe cards lift a little under the pointer */
+.recipe-card { transition: transform .4s var(--ps-ease-out); }
+.recipe-card:hover { transform: translateY(-4px); }
+.recipe-card-photo { transition: box-shadow .4s var(--ps-ease-out); }
+.recipe-card:hover .recipe-card-photo { box-shadow: 0 18px 32px -20px rgb(20 30 22 / .55); }
+/* A real text underline, measured from the letters' baseline, so it hugs the words on every
+   wrapped line and breaks around tails like g and y. On hover it fades in and slides up. */
+.recipe-title-link {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: .07em;
+  text-underline-offset: .32em;
+  text-decoration-skip-ink: auto;
+  transition: text-decoration-color .3s ease, text-underline-offset .35s var(--ps-ease-out);
+}
+.recipe-title-link:hover, .recipe-card:hover .recipe-title-link, .recipe-row:hover .recipe-title-link,
+.feed-post:hover .recipe-title-link {
+  text-decoration: underline;
+  text-decoration-color: var(--ps-accent);
+  text-underline-offset: .14em;
+}
+
+/* Save button: springy press, and a pop when a recipe was just saved */
+.recipe-card-save .btn { transition: background-color .15s, color .15s, transform .25s var(--ps-ease-spring); }
+.recipe-card-save .btn:hover { transform: scale(1.08); }
+.recipe-card-save .btn:active { transform: scale(.9); }
+.is-just-saved { animation: ps-ring .7s ease-out; }
+.is-just-saved .ps-icon { animation: ps-pop .55s var(--ps-ease-spring); }
+
+/* Buttons press in and lift slightly */
+.recipe-page .btn, .auth-page .btn {
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .2s var(--ps-ease-spring), box-shadow .25s ease;
+}
+.recipe-page .btn-success:hover, .recipe-page .btn-primary:hover, .auth-page .btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ps-green) 80%, transparent);
+}
+.recipe-page .btn:active, .auth-page .btn:active, .site-logout button:active { transform: scale(.96); }
+.site-logout button { transition: background-color .15s, color .15s, transform .2s var(--ps-ease-spring); }
+.btn .ps-icon { transition: transform .3s var(--ps-ease-spring); }
+.discovery-hero-copy > .btn:hover .ps-icon { transform: rotate(90deg); }
+.back-link .ps-icon { transition: transform .25s var(--ps-ease-out); }
+.back-link:hover .ps-icon { transform: translateX(-4px); }
+
+/* Navigation underlines slide out from the middle */
+.desktop-navigation a::after, .recipe-topics a::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 2px; background: var(--ps-accent);
+  transform: scaleX(0); transition: transform .35s var(--ps-ease-out), opacity .2s;
+}
+.desktop-navigation a::after { bottom: -1px; }
+.recipe-topics a::after { bottom: 4px; }
+.desktop-navigation a:hover::after, .recipe-topics a:hover::after { transform: scaleX(1); opacity: .35; }
+.desktop-navigation a[aria-current]::after, .recipe-topics a.active::after { transform: scaleX(1); opacity: 1; animation: ps-grow-x .5s var(--ps-ease-out) .1s backwards; }
+
+/* Phone tab bar: icons squish when tapped, the current one bounces in */
+.mobile-navigation .ps-icon { transition: transform .25s var(--ps-ease-spring); }
+.mobile-navigation a:active .ps-icon { transform: scale(.82); }
+.mobile-navigation a[aria-current] .ps-icon { animation: ps-pop .5s var(--ps-ease-spring) .05s backwards; }
+
+/* Theme switch: the icon spins in and colors fade instead of flashing */
+.theme-picker.is-switching .theme-symbol { animation: ps-symbol-spin .5s var(--ps-ease-out); }
+@keyframes ps-symbol-spin { from { transform: translateY(-50%) rotate(-180deg) scale(.6); } to { transform: translateY(-50%) rotate(0) scale(1); } }
+html.ps-theme-fade, html.ps-theme-fade *, html.ps-theme-fade *::before, html.ps-theme-fade *::after {
+  transition: background-color .4s ease, color .4s ease, border-color .4s ease, fill .4s ease, stroke .4s ease !important;
+}
+
+/* People and taste picks */
+.cook-card .profile-avatar, .person-row .profile-avatar { transition: transform .3s var(--ps-ease-spring); }
+.cook-card:hover .profile-avatar, .person-row:hover .profile-avatar { transform: scale(1.08); }
+.cook-card-action { transition: color .15s, transform .3s var(--ps-ease-out); }
+.cook-card:hover .cook-card-action { transform: translateX(4px); }
+.rate-choice:hover { transform: translateY(-3px); }
+.rate-choice img { transition: transform .5s var(--ps-ease-out); }
+.rate-choice:hover img { transform: scale(1.04); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
+  .recipe-card:hover, .rate-choice:hover, .recipe-card-save .btn:hover { transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

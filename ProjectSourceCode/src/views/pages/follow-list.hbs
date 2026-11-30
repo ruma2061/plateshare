@@ -1,49 +1,29 @@
+<main class="container recipe-page people-page py-4 py-md-5">
+  <a class="recipe-title-link back-link" href="/profile/{{profileUser.username}}">{{> icon arrow=true}} Back to profile</a>
+  <h1 class="mt-3">{{profileUser.username}}'s {{listTitle}}</h1>
 
-<main class="container recipe-page py-4 py-md-5">
-
-  <h1 class="h3">{{profileUser.username}}'s {{listTitle}}</h1>
-
-  <a href="/profile/{{profileUser.username}}"
-     class="btn btn-outline-secondary mb-4">
-    Back to Profile
-  </a>
-
-  <div class="list-group">
-
+  <div class="people-list">
     {{#each users}}
-    <div class="list-group-item">
-        <div class="connection-row">
-
-        <a href="/profile/{{this.username}}">
-            {{this.username}}
+      <div class="person-row">
+        <a class="person-name" href="/profile/{{this.username}}">
+          <span class="profile-avatar" aria-hidden="true">{{> icon person=true}}</span>
+          <strong>{{this.username}}</strong>
         </a>
-
-        <div class="d-flex gap-2">
-
-            {{#if ../canRemoveFollowers}}
-            <form action="/followers/remove/{{this.user_id}}"
-                    method="POST">
-        <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
-                <button type="submit"
-                        class="btn btn-outline-danger btn-sm">
-                Remove
-                </button>
+        <div class="person-actions">
+          {{#if ../canRemoveFollowers}}
+            <form action="/followers/remove/{{this.user_id}}" method="POST">
+              <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
             </form>
-            {{/if}}
-
-            <a href="/profile/{{this.username}}"
-            class="btn btn-outline-primary btn-sm">
-            View Profile
-            </a>
-
+          {{/if}}
+          <a href="/profile/{{this.username}}" class="btn btn-outline-success btn-sm">View profile</a>
         </div>
-
-        </div>
-    </div>
+      </div>
     {{else}}
-    <p class="text-muted">{{emptyMessage}}</p>
+      <section class="recipe-empty text-center p-4 p-md-5">
+        <p class="mb-3">{{emptyMessage}}</p>
+        <a class="btn btn-success" href="/discover/cooks">Find cooks</a>
+      </section>
     {{/each}}
-
   </div>
-
 </main>

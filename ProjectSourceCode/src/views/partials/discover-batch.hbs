@@ -2,7 +2,7 @@
   {{#each recipes}}
     <article id="feed-recipe-{{recipe_id}}" class="feed-post" data-feed-id="{{recipe_id}}" tabindex="-1"
              data-feed-return="{{@root.returnPage}}#feed-recipe-{{recipe_id}}" aria-labelledby="feed-title-{{recipe_id}}">
-      {{#if image_url}}
+      {{#if displayImage}}
         <a class="feed-photo-link" href="/recipes/{{recipe_id}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link data-feed-recipe-link>
           {{> recipe-photo recipe=this className="feed-photo" eager=@first}}
         </a>
