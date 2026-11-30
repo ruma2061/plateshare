@@ -24,8 +24,8 @@
               <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
               <input type="hidden" name="version" value="{{version}}">
               <button class="btn btn-sm btn-outline-secondary" type="submit" name="bought" value="{{#if bought}}0{{else}}1{{/if}}"
-                aria-label="{{#if bought}}Bought · Undo{{else}}Mark bought{{/if}}: {{name}}">
-                {{#if bought}}Bought · Undo{{else}}Mark bought{{/if}}
+                aria-label="{{#if bought}}Mark needed{{else}}Mark bought{{/if}}: {{name}}">
+                {{#if bought}}Mark needed{{else}}Mark bought{{/if}}
               </button>
             </form>
           </div>
