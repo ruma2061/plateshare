@@ -2,6 +2,7 @@
 <html lang="en" class="h-100" data-bs-theme="light">
 <head>
   <meta charset="UTF-8" />
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <meta
     name="viewport"
     content="width=device-width, initial-scale=1, shrink-to-fit=no"
@@ -12,10 +13,15 @@
   {{> title }}
 
   <script src="/resources/js/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400..700;1,400&family=Young+Serif&display=swap" rel="stylesheet">
   <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/resources/css/style.css" rel="stylesheet">
 {{#if recipeStyles}}<link href="/resources/css/recipes.css" rel="stylesheet">{{/if}}
+  <link href="/resources/css/motion.css" rel="stylesheet">
   <script src="/resources/js/recipe-photos.js" defer></script>
   {{#if user}}<script src="/resources/js/mobile-navigation.js" defer></script>{{/if}}
+  <script src="/resources/js/motion.js" defer></script>
 </head>
 <body class="h-100 d-flex flex-column{{#if user}} signed-in{{/if}}">

@@ -47,7 +47,7 @@ test('catalog and recipe detail render real ingredients, nutrition and zero with
   assert.match(await (await alice.request('/recipes')).text(), /Official rice/);
 });
 
-test('recipe views show only real photos and preserve source metadata in storage', async () => {
+test('recipe photos come from the recipe and source metadata stays hidden', async () => {
   const description = 'Source: www.food.com/recipe/official-rice-123';
   const photo = 'https://example.com/garden-soup.jpg';
   await db.none('UPDATE recipes SET image_url = $1 WHERE recipe_id = 1', [photo]);
@@ -57,12 +57,15 @@ test('recipe views show only real photos and preserve source metadata in storage
   const alice = await site.client(1);
   for (const url of ['/discover', '/recipes', '/recipes/1', '/my-recipes', '/my-recipes?view=rated', '/profile/alice']) {
     const html = await (await alice.request(url)).text();
-    assert.doesNotMatch(html, /www\.food\.com|Source:|Photo inspiration|src="\/resources\/images\/recipes\//);
+    assert.doesNotMatch(html, /www\.food\.com|Source:/);
     assert.match(html, /src="https:\/\/example\.com\/garden-soup\.jpg"/, url);
   }
+  const withPhoto = await (await alice.request('/recipes/1')).text();
+  assert.doesNotMatch(withPhoto, /class="photo-credit"/, 'author photos need no publisher credit');
   const noPhoto = await (await alice.request('/recipes/3')).text();
   assert.doesNotMatch(noPhoto, /www\.food\.com|Source:/);
-  assert.doesNotMatch(noPhoto, /<img[^>]*data-recipe-photo/);
+  assert.doesNotMatch(noPhoto, /data-recipe-photo\b|<img/);
+  assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 3')).image_url, null);
   assert.equal((await db.one('SELECT description FROM recipes WHERE recipe_id = 3')).description, description);
 });
 
