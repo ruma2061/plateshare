@@ -68,6 +68,49 @@ test('the cook directory remains available through new and existing search links
   }
 });
 
+test('the cook directory finds public and private accounts by display name', async () => {
+  await db.none(`UPDATE users SET display_name = CASE user_id
+    WHEN 1 THEN 'Carmen Viewer' WHEN 2 THEN 'Carmen Rivera' WHEN 3 THEN 'Carmen Li' END
+    WHERE user_id IN (1, 2, 3)`);
+  const viewer = await site.client(1);
+  const response = await viewer.request('/discover/cooks?q=%20carmEN%20');
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /href="\/profile\/publiccook"/);
+  assert.match(html, /href="\/profile\/privatecook"/);
+  assert.match(html, /Carmen Rivera/);
+  assert.match(html, /@publiccook/);
+  assert.match(html, /Carmen Li/);
+  assert.doesNotMatch(html, /href="\/profile\/viewer"|Hidden rice/);
+});
+
+test('the cook directory provides continuation links with the search term intact', async () => {
+  await db.none(`INSERT INTO users (username, password_hash)
+    SELECT 'queue_cook' || LPAD(n::text, 2, '0'), 'hash' FROM generate_series(1, 22) n`);
+  const viewer = await site.client(1);
+  const first = await (await viewer.request('/discover/cooks?q=queue_cook')).text();
+  assert.match(first, /href="\/profile\/queue_cook01"/);
+  assert.doesNotMatch(first, /href="\/profile\/queue_cook22"/);
+  const next = first.match(/<a\b[^>]*href="([^\"]+)"[^>]*rel="next"/);
+  assert.ok(next, 'More matching cooks are reachable from the first page');
+  const url = next[1].replaceAll('&#x3D;', '=').replaceAll('&amp;', '&');
+  const second = await (await viewer.request(url)).text();
+  assert.match(second, /href="\/profile\/queue_cook22"/);
+  assert.doesNotMatch(second, /href="\/profile\/(?:queue_cook01|publiccook)"/);
+});
+
+test('an exact username stays visible ahead of partial matches and can be searched as a handle', async () => {
+  await db.none(`INSERT INTO users (username, password_hash)
+    SELECT 'aa_lookup_' || n, 'hash' FROM generate_series(1, 20) n
+    UNION ALL SELECT 'lookup', 'hash'`);
+  const viewer = await site.client(1);
+  for (const url of ['/discover/cooks?q=lookup', '/discover?q=%40LOOKUP']) {
+    const response = await viewer.request(url);
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /href="\/profile\/lookup"/, url);
+  }
+});
+
 test('saving from the feed supports HTML redirects and authenticated inline saves', async () => {
   const guest = await site.client();
   const unauthenticated = await guest.request('/recipes/4/save', {}, { Accept: 'application/json' });
