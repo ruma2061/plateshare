@@ -2,11 +2,16 @@
   <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
   <article class="mt-4">
     {{> recipe-photo recipe=recipe className="recipe-hero mb-4" eager=true}}
+    {{#if recipe.stockPhoto}}<p class="photo-credit" data-photo-credit>Photo by {{#if recipe.stockPhoto.photographerUrl}}<a href="{{recipe.stockPhoto.photographerUrl}}" rel="noopener" target="_blank">{{recipe.stockPhoto.photographer}}</a>{{else}}{{recipe.stockPhoto.photographer}}{{/if}} on {{#if recipe.stockPhoto.sourceUrl}}<a href="{{recipe.stockPhoto.sourceUrl}}" rel="noopener" target="_blank">{{recipe.stockPhoto.source}}</a>{{else}}{{recipe.stockPhoto.source}}{{/if}}. A similar dish, not this exact recipe.</p>{{/if}}
     <div class="recipe-detail-heading mb-4">
       <div>
-        <p class="recipe-eyebrow mb-2">{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}</p>
-        <h1 class="fw-bold">{{recipe.title}}</h1>
-        <p class="text-secondary">By {{#if recipe.authorUrl}}<a class="recipe-author" href="{{recipe.authorUrl}}">{{recipe.author}}</a>{{else}}{{recipe.author}}{{/if}}{{#if recipe.hasTotalTime}} · {{recipe.totalMinutes}} min{{/if}}{{#if recipe.servings}} · Serves {{recipe.servings}}{{/if}}</p>
+        <h1>{{recipe.title}}</h1>
+        <ul class="recipe-facts">
+          <li>By {{#if recipe.authorUrl}}<a class="recipe-author" href="{{recipe.authorUrl}}">{{recipe.author}}</a>{{else}}{{recipe.author}}{{/if}}</li>
+          <li>{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}</li>
+          {{#if recipe.hasTotalTime}}<li>{{recipe.totalMinutes}} min</li>{{/if}}
+          {{#if recipe.servings}}<li>Serves {{recipe.servings}}</li>{{/if}}
+        </ul>
         {{#if recipe.description}}<p class="recipe-intro mb-0">{{recipe.description}}</p>{{/if}}
       </div>
       <div class="recipe-detail-actions d-flex flex-wrap gap-2">
@@ -29,7 +34,6 @@
         {{else}}<p class="text-secondary">Ingredients have not been listed yet.</p>{{/if}}
       </section>
       <section class="direction-panel" aria-labelledby="directions-title">
-        <p class="recipe-eyebrow">Let’s make it</p>
         <h2 id="directions-title" class="h4">Directions</h2>
         {{#if recipe.directions}}<p class="recipe-directions">{{recipe.directions}}</p>{{else}}<p class="text-secondary">Directions have not been added yet.</p>{{/if}}
       </section>

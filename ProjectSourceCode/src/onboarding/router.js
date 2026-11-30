@@ -125,6 +125,7 @@ function createOnboardingRouter(db) {
       }
     } catch (error) {
       return res.status(400).render('pages/edit-profile', {
+        title: 'Edit Profile',
         profileUser: { ...current,
           display_name: typeof req.body.display_name === 'string' ? req.body.display_name : current.display_name,
           bio: typeof req.body.bio === 'string' ? req.body.bio : current.bio,

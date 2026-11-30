@@ -1,7 +1,10 @@
-{{#if recipe.image_url}}
-  <span class="recipe-image {{className}}">
-    <img src="{{recipe.image_url}}" alt="{{recipe.title}}" width="1000" height="700"
-         {{#unless eager}}loading="lazy"{{/unless}} decoding="async" referrerpolicy="no-referrer"
-         data-recipe-photo>
-  </span>
-{{/if}}
+<span class="recipe-image {{className}}{{#unless recipe.stockPhoto}}{{#if recipe.imageIsIllustrative}} is-category-photo{{/if}}{{/unless}}">
+  <img src="{{recipe.displayImage}}" alt="{{recipe.displayAlt}}" width="1000" height="700"
+       {{#unless eager}}loading="lazy"{{/unless}} decoding="async" referrerpolicy="no-referrer"
+       data-recipe-photo data-fallback-src="{{recipe.fallbackImage}}" data-fallback-alt="{{recipe.fallbackImageAlt}}">
+  {{#if recipe.stockPhoto}}
+  <span class="recipe-image-caption" data-fallback-caption="Photo inspiration">{{recipe.stockPhoto.photographer}} · {{recipe.stockPhoto.source}}</span>
+  {{else}}
+  <span class="recipe-image-caption" {{#unless recipe.imageIsIllustrative}}hidden{{/unless}}>Photo inspiration</span>
+  {{/if}}
+</span>

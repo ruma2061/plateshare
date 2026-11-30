@@ -1,7 +1,7 @@
 <main class="container recipe-page py-4 py-md-5">
   <a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}">{{> icon arrow=true}} Back to {{recipe.title}}</a>
-  <p class="recipe-eyebrow mt-4 mb-2">{{sentimentEmoji}} {{sentimentLabel}}</p>
-  <h1 class="h3 fw-bold">Which was better?</h1>
+  <h1 class="h3 mt-4">Which was better?</h1>
+  <p class="rate-sentiment mb-1">You said: {{sentimentEmoji}} {{sentimentLabel}}</p>
   {{#if rankingsChanged}}<p class="alert alert-info" role="status">Your comparison list changed. Answer this updated question.</p>{{/if}}
   <p class="text-secondary">About {{questionsLeft}} more question{{#unless oneLeft}}s{{/unless}}.</p>
 
@@ -14,7 +14,7 @@
           <button type="submit" name="answer" value="{{answer}}" class="card recipe-card rate-choice w-100 h-100 p-0 text-start">
             {{> recipe-photo recipe=item className="rate-choice-photo"}}
             <span class="card-body d-block">
-              <span class="recipe-eyebrow d-block mb-1">{{tag}}</span>
+              <span class="rate-choice-tag d-block mb-1">{{tag}}</span>
               <span class="h5 d-block mb-0">{{item.title}}</span>
             </span>
           </button>

@@ -1,4 +1,46 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { nutritionForDisplay } = require('./nutrition');
+const { photoKey } = require('./photoMatching');
+
+// Dish photos matched by title (scripts/fetch-recipe-photos.js). Reread when the file changes,
+// so photos appear while the matching script is still running.
+const matchedPhotosFile = path.join(__dirname, '../resources/data/recipe-photos.json');
+let matchedPhotos = {};
+let matchedPhotosStamp = null;
+function matchedPhotoFor(title) {
+  try {
+    const stamp = fs.statSync(matchedPhotosFile).mtimeMs;
+    if (stamp !== matchedPhotosStamp) {
+      matchedPhotos = JSON.parse(fs.readFileSync(matchedPhotosFile, 'utf8'));
+      matchedPhotosStamp = stamp;
+    }
+  } catch { matchedPhotos = {}; matchedPhotosStamp = null; }
+  const match = matchedPhotos[photoKey(title)];
+  if (!match || match.none) return null;
+  const safe = (value, hosts) => {
+    try { const url = new URL(value); return url.protocol === 'https:' && hosts.includes(url.hostname) ? url.href : null; } catch { return null; }
+  };
+  const src = safe(match.src, ['images.unsplash.com']);
+  if (!src) return null;
+  return {
+    src,
+    alt: match.alt || null,
+    source: 'Unsplash',
+    photographer: String(match.credit_name || 'an Unsplash photographer'),
+    photographerUrl: safe(match.credit_url, ['unsplash.com']),
+    sourceUrl: safe(match.page_url, ['unsplash.com']),
+  };
+}
+
+// Bundled category photographs, used when a recipe has neither its own photo nor an Unsplash match.
+const categoryPhotos = {
+  'Seafood': 'seafood', 'From the kitchen': 'chicken', 'Hearty favorites': 'beef',
+  'Cookies & treats': 'cookies', 'Something sweet': 'cake', 'Pizza': 'pizza',
+  'Pasta & noodles': 'pasta', 'Soups & stews': 'soup', 'Breakfast': 'breakfast',
+  'Fresh salads': 'salad', 'Breads & baking': 'bread', 'Drinks & smoothies': 'drinks',
+  'Rice & grains': 'rice', 'Vegetables & sides': 'vegetables', 'From the community': 'kitchen',
+};
 
 const recipeCategories = [
   ['Seafood', /\b(crab|salmon|fish|tuna|shrimp|seafood) cakes?\b/i],
@@ -38,6 +80,10 @@ function presentRecipe(recipe) {
   } catch { /* Recipes may have no photo. */ }
   const [categoryName] = recipeCategories.find(([, pattern]) => pattern.test(recipe.title || ''))
     || ['From the community'];
+  const fallbackImage = `/resources/images/recipes/${categoryPhotos[categoryName] || 'kitchen'}.jpg`;
+  const fallbackImageAlt = `Illustrative food photograph: ${categoryName.toLowerCase()}`;
+  // The author's own photo wins; then a photo of the same dish from Unsplash; then the bundled category photo.
+  const stockPhoto = imageUrl ? null : matchedPhotoFor(recipe.title);
   const hasTotalTime = recipe.prep_time != null || recipe.cook_time != null;
   const recipeText = recipe.recipe_type === 'official'
     ? recipeCopyForDisplay
@@ -46,7 +92,10 @@ function presentRecipe(recipe) {
     ...recipe,
     description: recipeText(recipe.description),
     directions: recipeText(recipe.directions),
-    image_url: imageUrl, categoryName,
+    image_url: imageUrl, categoryName, fallbackImage, fallbackImageAlt, stockPhoto,
+    imageIsIllustrative: !imageUrl,
+    displayImage: imageUrl || stockPhoto?.src || fallbackImage,
+    displayAlt: imageUrl ? recipe.title : stockPhoto ? (stockPhoto.alt || `A dish like ${recipe.title}`) : fallbackImageAlt,
     author: recipe.author || 'PlateShare',
     authorUrl: recipe.author ? `/profile/${encodeURIComponent(recipe.author)}` : null,
     hasTotalTime, totalMinutes: hasTotalTime ? Number(recipe.prep_time || 0) + Number(recipe.cook_time || 0) : null,
