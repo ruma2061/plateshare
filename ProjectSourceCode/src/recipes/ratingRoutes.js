@@ -161,6 +161,8 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
     const questionsLeft = Math.ceil(Math.log2(search.high - search.low + 1));
     res.render('pages/rate', {
       recipe: req.recipe,
+      backUrl: search.returnToOnboarding ? '/onboarding/taste' : recipeUrl(req),
+      backLabel: search.returnToOnboarding ? 'taste profile' : req.recipe.title,
       comparisonId: comparison.comparison_id,
       comparisonStep: comparison.step,
       rankingsChanged: search.rankingsChanged,

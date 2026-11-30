@@ -3,7 +3,7 @@
 
 ## Test Environment
 
-- Node.js 22
+- Node.js 24
 - PostgreSQL 17
 - Mocha 10.8.2
 - Chai 4.5.0
@@ -24,25 +24,37 @@ From the `ProjectSourceCode` directory:
 
 2. Edit `.env.test` and configure the test database password and session secret. Use the same test database password configured for the Docker environment.
 
-3. Start the test database:
+3. Start the test database and wait for it to finish initializing.
 
    ```bash
-   docker compose -p plateshare-lab10 -f docker-compose.test.yaml up -d db-test
+   docker compose -p plateshare-lab10 -f docker-compose.test.yaml up -d --wait db-test
    ```
 
-4. Install dependencies in the test container if this is the first run:
+4. Fresh test databases load the same SQL files as CI. Apply the migrations first if you are reusing an older test volume.
+
+   ```bash
+   (
+     set -e
+     for migration in src/init_data/zz_*.sql; do
+       docker compose -p plateshare-lab10 -f docker-compose.test.yaml exec -T db-test \
+         sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$migration"
+     done
+   )
+   ```
+
+5. Install dependencies in the test container on the first run and after changes to Node or the lockfile.
 
    ```bash
    docker compose -p plateshare-lab10 -f docker-compose.test.yaml run --rm --no-deps tests npm ci
    ```
 
-5. Run the automated test suite:
+6. Run the automated test suite.
 
    ```bash
    docker compose -p plateshare-lab10 -f docker-compose.test.yaml run --rm --no-deps tests npm test
    ```
 
-6. Repeat the test command to verify that all tests pass without manual database cleanup.
+7. Repeat the test command to verify that all tests pass without manual database cleanup.
 
 The actual `.env.test` file must not be committed to GitHub. Only `.env.test.example` should be committed.
 
@@ -111,6 +123,10 @@ Expected response body:
 Both tests use the isolated PostgreSQL test database and
 clean up their test accounts and relationships after execution.
 
+### Multiple App Processes
+
+9. Verifies that a login session, a private recipe photo, and logout work across two processes sharing PostgreSQL.
+
 ## Test Data and Cleanup
 
 The integration tests use a separate PostgreSQL test database.
@@ -128,13 +144,13 @@ The test suite requires no manual database cleanup between runs.
 
 ## Test Results
 
-The expected result is:
+`npm run test:lab10` reports the Mocha results.
 
 ```text
-8 passing
+9 passing
 ```
 
-Run the test suite twice consecutively and confirm that all eight tests pass on both runs.
+Run the test suite twice consecutively to confirm it passes without manual cleanup.
 
 ## User Acceptance Testing
 
@@ -156,7 +172,7 @@ These can be run separately using:
 npm run test:node
 ```
 
-The Lab 10 Mocha test suite runs using:
+Run both suites together with the isolated PostgreSQL connection configured.
 
 ```bash
 npm test

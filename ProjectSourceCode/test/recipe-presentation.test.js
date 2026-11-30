@@ -28,13 +28,16 @@ test('curated catalog photos have a matching source and the remaining catalog re
     const recipes = await db.any('SELECT * FROM recipes');
     assert.ok(recipes.length > 1000, 'Verify the complete imported catalog');
     const pictured = recipes.filter(row => row.image_url);
-    assert.ok(pictured.length >= 323, 'Include the verified catalog photo batches');
+    assert.ok(pictured.length >= 345, 'Include the verified catalog photo batches');
     assert.ok(pictured.some(row => row.title === 'Five-Alarm Lentil Soup'));
     assert.ok(pictured.some(row => row.title === 'Pumpkin Cinnamon Cheesecake' && row.image_url.includes('/img/recipes/')));
     assert.ok(pictured.some(row => row.title === 'Fusilli With Kale-Cashew Pesto' && row.image_url.startsWith('https://images.food52.com/')));
     const sorbet = presentRecipe(recipes.find(row => row.title === 'Watermelon And Vodka Sorbet'));
     assert.match(sorbet.image_url ?? '', /^https:\/\/api\.photon\.aremedia\.net\.au\//);
     assert.match(sorbet.photoSource, /^https:\/\/www\.nzwomansweeklyfood\.co\.nz\/recipe\//);
+    const shortcake = presentRecipe(recipes.find(row => row.recipe_id === 148));
+    assert.match(shortcake.image_url ?? '', /2290893\.jpg$/);
+    assert.match(shortcake.photoSource, /^https:\/\/www\.allrecipes\.com\/recipe\/218005\//);
     assert.equal(new Set(pictured.map(row => row.image_url)).size, pictured.length);
     for (const row of recipes) {
       const recipe = presentRecipe(row);
@@ -42,9 +45,11 @@ test('curated catalog photos have a matching source and the remaining catalog re
       else assert.equal(recipe.image_url, null, row.title);
       assert.equal(recipe.description, null, row.title);
     }
-    await db.none("UPDATE recipes SET image_url = 'https://example.com/replacement.jpg' WHERE recipe_id IN (2, 236)");
+    await db.none("UPDATE recipes SET image_url = 'https://example.com/replacement.jpg' WHERE recipe_id IN (2, 148, 236)");
+    await db.none("UPDATE recipes SET description = 'Another source', image_url = NULL WHERE recipe_id = 737");
     await applySchema(db.engine);
-    const existing = await db.any('SELECT image_url FROM recipes WHERE recipe_id IN (2, 236)');
-    assert.deepEqual(existing.map(row => row.image_url), Array(2).fill('https://example.com/replacement.jpg'));
+    const existing = await db.any('SELECT image_url FROM recipes WHERE recipe_id IN (2, 148, 236)');
+    assert.deepEqual(existing.map(row => row.image_url), Array(3).fill('https://example.com/replacement.jpg'));
+    assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 737')).image_url, null);
   } finally { await db.engine.close(); }
 });

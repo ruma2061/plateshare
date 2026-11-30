@@ -3,6 +3,9 @@ function parseProfileDetails(body = {}) {
   const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
   const avatarUrl = typeof body.avatar_url === 'string' ? body.avatar_url.trim() : '';
 
+  if ([displayName, bio, avatarUrl].some(value => value.includes('\0'))) {
+    throw new Error('Profile fields cannot contain null characters.');
+  }
   if (displayName.length < 2 || displayName.length > 60) {
     throw new Error('Display name must be 2-60 characters.');
   }

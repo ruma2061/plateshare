@@ -131,6 +131,7 @@ function createOnboardingRouter(db) {
           bio: typeof req.body.bio === 'string' ? req.body.bio : current.bio,
         },
         avatarInputUrl: typeof req.body.avatar_url === 'string' ? req.body.avatar_url : profilePhotoFields(current).avatarInputUrl,
+        removePhoto: req.body.remove_photo === '1',
         profileError: `${error.message} If you selected a photo, choose it again before saving.`,
       });
     }

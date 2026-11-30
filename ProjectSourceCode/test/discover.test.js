@@ -68,6 +68,21 @@ test('the cook directory remains available through new and existing search links
   }
 });
 
+test('searches ignore null characters without losing the rest of the query', async () => {
+  const viewer = await site.client(1);
+  const cooks = await viewer.request('/discover/cooks?q=public%00cook');
+  assert.equal(cooks.status, 200);
+  const directory = await cooks.text();
+  assert.match(directory, /href="\/profile\/publiccook"/);
+  assert.doesNotMatch(directory, /href="\/profile\/privatecook"/);
+
+  const recipes = await viewer.request('/recipes?q=public%00+rice');
+  assert.equal(recipes.status, 200);
+  const catalog = await recipes.text();
+  assert.match(catalog, /Public rice/);
+  assert.doesNotMatch(catalog, /Approved rice/);
+});
+
 test('the cook directory finds public and private accounts by display name', async () => {
   await db.none(`UPDATE users SET display_name = CASE user_id
     WHEN 1 THEN 'Carmen Viewer' WHEN 2 THEN 'Carmen Rivera' WHEN 3 THEN 'Carmen Li' END
