@@ -8,11 +8,12 @@ const { recipeSearch } = require('./search');
 const { recipeVisibility } = require('./visibility');
 const { registerRatingRoutes } = require('./ratingRoutes');
 const { registerDiscoverRoutes } = require('./discover');
-const { ratingForDisplay } = require('./rating');
+const { ratingForDisplay, ratingOrder } = require('./rating');
 const { loadComments, registerCommentRoutes } = require('./comments');
 const { registerRecipeComposeRoutes } = require('./compose');
 const { getIngredients } = require('./ingredients');
 const { renderCookMode } = require('./cook');
+const { sendRecipePhoto } = require('./photo');
 
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
@@ -101,7 +102,7 @@ function createRecipeRouter(db) {
     const page = Math.min(requestedPage, pageCount);
     const recentColumn = isLibrary ? (view === 'rated' ? 'my_rating.created_at' : 'saved.saved_at') : 'r.created_at';
     const ordering = sort === 'title' ? 'LOWER(r.title), r.recipe_id'
-      : sort === 'rating' ? 'COALESCE(my_rating.score, my_rating.rating * 2) DESC NULLS LAST, r.recipe_id DESC'
+      : sort === 'rating' ? ratingOrder('my_rating')
         : `${recentColumn} DESC, r.recipe_id DESC`;
     // Ordering fragments are allowlisted above; user text is always parameterized.
     const rows = await db.any(`${selectRecipe} ${filter} ORDER BY ${ordering} LIMIT $3 OFFSET $4`,
@@ -144,6 +145,7 @@ function createRecipeRouter(db) {
   }));
   
   registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute });
+  router.get('/recipes/:recipeId/photo', asyncRoute((req, res) => sendRecipePhoto(db, req, res)));
   router.get('/recipes/:recipeId/cook', loadRecipe, asyncRoute((req, res) => renderCookMode(db, req, res)));
 
   registerPantryRoute(router, { db, selectRecipe, asyncRoute });

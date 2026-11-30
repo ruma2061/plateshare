@@ -76,7 +76,13 @@ function ratingForDisplay(recipe) {
   };
 }
 
+function ratingOrder(alias) {
+  return `COALESCE(${alias}.score, ${alias}.rating * 2) DESC NULLS LAST,
+    CASE ${alias}.sentiment WHEN 'like' THEN 3 WHEN 'ok' THEN 2 WHEN 'dislike' THEN 1 ELSE 0 END DESC,
+    ${alias}.rank_position ASC NULLS LAST, r.recipe_id DESC`;
+}
+
 module.exports = {
-  SENTIMENTS, ratingForDisplay, parseSentiment, scoreFor, starsFromScore,
+  SENTIMENTS, ratingForDisplay, ratingOrder, parseSentiment, scoreFor, starsFromScore,
   startSearch, nextComparison, applyAnswer, skipSearch, finalRank,
 };

@@ -24,6 +24,8 @@
   --ps-tag: #fffcf6f2;
   --ps-avatar: #e6dcc4;
   --ps-shadow: 0 6px 18px -8px #3b2a1240;
+  --ps-story-overlay: 17, 32, 25;
+  --ps-story-caption: #f3efe4;
   --bs-body-bg: var(--ps-paper);
   --bs-body-color: var(--ps-ink);
   --bs-body-font-family: var(--ps-body);
@@ -40,31 +42,42 @@
 
 :root[data-bs-theme="dark"] {
   color-scheme: dark;
-  --ps-ink: #ede6d6;
-  --ps-green: #9dd0ab;
-  --ps-muted: #b2ac9c;
-  --ps-line: #343a31;
-  --ps-paper: #141813;
-  --ps-surface: #1b201a;
-  --ps-soft: #252b23;
-  --ps-accent: #e79a6c;
-  --ps-accent-soft: #4a2c1e;
-  --ps-action: #2f6b4c;
-  --ps-action-hover: #275a40;
-  --ps-on-action: #fff;
-  --ps-control-border: #6f7a69;
-  --ps-input-border: #4d5648;
-  --ps-input-bg: #181d17;
-  --ps-focus: #f2b48a;
-  --ps-focus-shadow: #9dd0ab40;
-  --ps-overlay: #1b201af2;
-  --ps-tag: #1b201af2;
-  --ps-avatar: #2c3529;
+  --ps-ink: #f5f5f5;
+  --ps-green: #ededed;
+  --ps-muted: #b6b6b6;
+  --ps-line: #373737;
+  --ps-paper: #101010;
+  --ps-surface: #1b1b1b;
+  --ps-soft: #2b2b2b;
+  --ps-accent: #ededed;
+  --ps-accent-soft: #383838;
+  --ps-action: #f5f5f5;
+  --ps-action-hover: #d7d7d7;
+  --ps-on-action: #101010;
+  --ps-control-border: #8a8a8a;
+  --ps-input-border: #797979;
+  --ps-input-bg: #151515;
+  --ps-focus: #fff;
+  --ps-focus-shadow: #ffffff40;
+  --ps-overlay: #1b1b1bf2;
+  --ps-tag: #1b1b1bf2;
+  --ps-avatar: #303030;
   --ps-shadow: 0 6px 18px -8px #00000080;
-  --bs-link-color: #9dd0ab;
-  --bs-link-color-rgb: 157, 208, 171;
-  --bs-link-hover-color: #c0e6ca;
-  --bs-link-hover-color-rgb: 192, 230, 202;
+  --ps-story-overlay: 0, 0, 0;
+  --ps-story-caption: #ededed;
+  --bs-link-color-rgb: 237, 237, 237;
+  --bs-link-hover-color: #fff;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+  --bs-success-text-emphasis: var(--ps-ink);
+  --bs-info-text-emphasis: var(--ps-ink);
+  --bs-danger-text-emphasis: var(--ps-ink);
+  --bs-success-bg-subtle: var(--ps-soft);
+  --bs-info-bg-subtle: var(--ps-soft);
+  --bs-danger-bg-subtle: var(--ps-soft);
+  --bs-success-border-subtle: var(--ps-line);
+  --bs-info-border-subtle: var(--ps-line);
+  --bs-danger-border-subtle: var(--ps-control-border);
+  --bs-danger-rgb: 68, 68, 68;
 }
 
 /* Browser surfaces carry the palette too */
@@ -104,15 +117,40 @@ input, textarea { caret-color: var(--ps-accent); }
   --bs-btn-border-color: #b42335;
 }
 [data-bs-theme="dark"] .text-success { color: var(--ps-green) !important; }
-[data-bs-theme="dark"] .text-danger { color: #ffadb3 !important; }
+[data-bs-theme="dark"] .text-danger { color: var(--ps-ink) !important; }
+[data-bs-theme="dark"] .btn { --bs-btn-focus-shadow-rgb: 255, 255, 255; }
+[data-bs-theme="dark"] .btn-secondary {
+  --bs-btn-color: var(--ps-ink);
+  --bs-btn-bg: var(--ps-soft);
+  --bs-btn-border-color: var(--ps-control-border);
+  --bs-btn-hover-color: var(--ps-on-action);
+  --bs-btn-hover-bg: var(--ps-action);
+  --bs-btn-hover-border-color: var(--ps-action);
+  --bs-btn-active-color: var(--ps-on-action);
+  --bs-btn-active-bg: var(--ps-action-hover);
+  --bs-btn-active-border-color: var(--ps-action-hover);
+  --bs-btn-disabled-color: var(--ps-muted);
+  --bs-btn-disabled-bg: var(--ps-soft);
+  --bs-btn-disabled-border-color: var(--ps-control-border);
+}
 [data-bs-theme="dark"] .btn-outline-success { --bs-btn-color: var(--ps-ink); }
 [data-bs-theme="dark"] .btn-outline-danger {
-  --bs-btn-color: #ffadb3;
-  --bs-btn-border-color: #cf848b;
-  --bs-btn-hover-bg: #ffadb3;
-  --bs-btn-hover-color: #351517;
-  --bs-btn-active-bg: #ffadb3;
-  --bs-btn-active-color: #351517;
+  --bs-btn-color: var(--ps-ink);
+  --bs-btn-border-color: var(--ps-control-border);
+  --bs-btn-hover-bg: var(--ps-action);
+  --bs-btn-hover-border-color: var(--ps-action);
+  --bs-btn-hover-color: var(--ps-on-action);
+  --bs-btn-active-bg: var(--ps-action-hover);
+  --bs-btn-active-border-color: var(--ps-action-hover);
+  --bs-btn-active-color: var(--ps-on-action);
+}
+[data-bs-theme="dark"] .form-check-input:checked {
+  background-color: #505050;
+  border-color: var(--ps-control-border);
+}
+[data-bs-theme="dark"] .form-check-input:focus {
+  border-color: var(--ps-focus);
+  box-shadow: 0 0 0 .2rem var(--ps-focus-shadow);
 }
 :focus-visible, .btn:focus-visible {
   outline: 3px solid var(--ps-focus);

@@ -1,6 +1,6 @@
 <article class="recipe-row">
   <span class="recipe-position" aria-label="List position {{recipe.position}}">{{recipe.position}}</span>
-  {{#if recipe.displayImage}}
+  {{#if recipe.image_url}}
     <a class="recipe-row-photo" href="/recipes/{{recipe.recipe_id}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link>
       {{> recipe-photo recipe=recipe}}
     </a>

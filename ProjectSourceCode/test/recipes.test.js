@@ -47,7 +47,7 @@ test('catalog and recipe detail render real ingredients, nutrition and zero with
   assert.match(await (await alice.request('/recipes')).text(), /Official rice/);
 });
 
-test('real recipe photos win, stand-in photos are labelled, and source metadata stays hidden', async () => {
+test('recipe photos come from the recipe and source metadata stays hidden', async () => {
   const description = 'Source: www.food.com/recipe/official-rice-123';
   const photo = 'https://example.com/garden-soup.jpg';
   await db.none('UPDATE recipes SET image_url = $1 WHERE recipe_id = 1', [photo]);
@@ -61,13 +61,10 @@ test('real recipe photos win, stand-in photos are labelled, and source metadata 
     assert.match(html, /src="https:\/\/example\.com\/garden-soup\.jpg"/, url);
   }
   const withPhoto = await (await alice.request('/recipes/1')).text();
-  assert.doesNotMatch(withPhoto, /class="photo-credit"/, 'a recipe with its own photo has no stand-in credit');
+  assert.doesNotMatch(withPhoto, /class="photo-credit"/, 'author photos need no publisher credit');
   const noPhoto = await (await alice.request('/recipes/3')).text();
   assert.doesNotMatch(noPhoto, /www\.food\.com|Source:/);
-  // Without its own photo, a recipe shows a stand-in (a matched Unsplash photo or a bundled
-  // category photo) that is always labelled, so it is never mistaken for the author's photo.
-  assert.match(noPhoto, /<img src="(?:https:\/\/images\.unsplash\.com\/|\/resources\/images\/recipes\/)[^"]*"[^>]*data-recipe-photo/);
-  assert.match(noPhoto, /Photo inspiration|· Unsplash/);
+  assert.doesNotMatch(noPhoto, /data-recipe-photo\b|<img/);
   assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 3')).image_url, null);
   assert.equal((await db.one('SELECT description FROM recipes WHERE recipe_id = 3')).description, description);
 });

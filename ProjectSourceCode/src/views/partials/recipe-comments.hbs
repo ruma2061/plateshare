@@ -6,7 +6,7 @@
     <p id="comment-help" class="small text-secondary">Share what you thought or ask a question. Up to 2,000 characters.</p>
     {{#if commentError}}<p id="comment-error" class="text-danger" role="alert">{{commentError}}</p>{{/if}}
     <textarea id="comment-body" name="body" class="form-control" rows="3" required
-      aria-describedby="comment-help{{#if commentError}} comment-error{{/if}}"{{#if commentError}} aria-invalid="true"{{/if}}>{{commentBody}}</textarea>
+      aria-describedby="comment-help{{#if commentError}} comment-error{{/if}}"{{#if commentError}} aria-invalid="true" autofocus{{/if}}>{{commentBody}}</textarea>
     <button type="submit" class="btn btn-success mt-2">Post comment</button>
   </form>
   

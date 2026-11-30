@@ -2,6 +2,7 @@ const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createDatabase } = require('./helpers/database');
 const { createSite } = require('./helpers/site');
+const { scoreFor } = require('../src/recipes/rating');
 let db, site;
 
 before(async () => { db = await createDatabase(); site = await createSite(db); });
@@ -239,6 +240,25 @@ test('Rated tab and profile show 10-point scores sorted best first', async () =>
     assert.match(html, /scores out of 10/, url);
     assert.match(html, /Pancakes[\s\S]*8\.5[\s\S]*Tacos[\s\S]*5\.5[\s\S]*Official rice[\s\S]*2\.0/, url);
     assert.doesNotMatch(html, /\/ 5</, url);
+  }
+});
+
+test('rated collections preserve rank when displayed scores tie', async () => {
+  const recipes = await db.any(`INSERT INTO recipes (title, directions, recipe_type)
+    SELECT 'Ranked dish ' || rank, 'Cook.', 'official' FROM generate_series(1, 40) rank
+    RETURNING recipe_id`);
+  const legacy = await db.one(`INSERT INTO recipes (title, directions, recipe_type)
+    VALUES ('Legacy five-star dish', 'Cook.', 'official') RETURNING recipe_id`);
+  await db.none('INSERT INTO ratings (recipe_id, user_id, rating) VALUES ($1, 1, 5)', [legacy.recipe_id]);
+  for (const [index, recipe] of recipes.entries()) {
+    await db.none(`INSERT INTO ratings (recipe_id, user_id, rating, sentiment, rank_position, score)
+      VALUES ($1, 1, 4, 'like', $2, $3)`, [recipe.recipe_id, index + 1, scoreFor('like', index + 1, 40)]);
+  }
+  assert.equal(scoreFor('like', 4, 40), scoreFor('like', 5, 40));
+  const alice = await site.client(1);
+  for (const url of ['/my-recipes?view=rated&sort=rating', '/profile/alice?view=rated&sort=rating']) {
+    const html = await (await alice.request(url)).text();
+    assert.match(html, /Legacy five-star dish[\s\S]*Ranked dish 4<\/a>[\s\S]*Ranked dish 5<\/a>/, url);
   }
 });
 

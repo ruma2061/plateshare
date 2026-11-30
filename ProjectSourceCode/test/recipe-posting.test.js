@@ -295,6 +295,8 @@ test('posting accepts structured ingredients alongside the original text format'
     { name: 'Basil', quantity: null, unit: null, notes: 'torn' },
     { name: 'Pasta', quantity: 125.5, unit: 'g', notes: 'dry' },
   ]);
+  const cook = await (await alice.request(`/recipes/${id}/cook`)).text();
+  assert.match(cook, /125\.5 g Pasta — dry[\s\S]*Basil — torn[\s\S]*1 pinch pepper/);
 });
 
 test('authors can edit the stored recipe in place', async () => {
@@ -344,6 +346,8 @@ test('authors can edit the stored recipe in place', async () => {
     { name: '1 pinch pepper', quantity: null, unit: null, notes: null },
     { name: 'Pasta', quantity: 300, unit: 'g', notes: 'fresh' },
   ]);
+  const editAfterSave = await (await alice.request(`/recipes/${id}/edit`)).text();
+  assert.match(editAfterSave, /value="Pasta"[\s\S]*value="1 pinch pepper"/);
 });
 
 test('invalid edits retain submitted ingredient rows and leave the recipe intact', async () => {

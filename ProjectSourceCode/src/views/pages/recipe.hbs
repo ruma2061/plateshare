@@ -1,8 +1,12 @@
 <main class="container recipe-page recipe-detail py-4 py-md-5">
   <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
   <article class="mt-4">
-    {{> recipe-photo recipe=recipe className="recipe-hero mb-4" eager=true}}
-    {{#if recipe.stockPhoto}}<p class="photo-credit" data-photo-credit>Photo by {{#if recipe.stockPhoto.photographerUrl}}<a href="{{recipe.stockPhoto.photographerUrl}}" rel="noopener" target="_blank">{{recipe.stockPhoto.photographer}}</a>{{else}}{{recipe.stockPhoto.photographer}}{{/if}} on {{#if recipe.stockPhoto.sourceUrl}}<a href="{{recipe.stockPhoto.sourceUrl}}" rel="noopener" target="_blank">{{recipe.stockPhoto.source}}</a>{{else}}{{recipe.stockPhoto.source}}{{/if}}. A similar dish, not this exact recipe.</p>{{/if}}
+    {{#if recipe.image_url}}
+      <figure class="mb-4" data-recipe-photo-container>
+        {{> recipe-photo recipe=recipe className="recipe-hero" eager=true}}
+        {{#if recipe.photoSource}}<figcaption class="photo-credit"><a href="{{recipe.photoSource}}" rel="noreferrer">Recipe photo source</a></figcaption>{{/if}}
+      </figure>
+    {{/if}}
     <div class="recipe-detail-heading mb-4">
       <div>
         <h1>{{recipe.title}}</h1>

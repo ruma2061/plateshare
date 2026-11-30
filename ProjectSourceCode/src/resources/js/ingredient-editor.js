@@ -36,5 +36,24 @@ if (ingredientEditor) {
     nextRow.querySelector('input').focus();
   });
   updateRows();
-  document.querySelector('[data-recipe-form-error]')?.focus();
+}
+
+const recipeError = document.getElementById('recipe-form-error');
+if (recipeError) {
+  const field = document.getElementsByName(recipeError.dataset.errorField)[Number(recipeError.dataset.errorIndex)];
+  if (field) {
+    const details = field.closest('details');
+    if (details) details.open = true;
+    field.setAttribute('aria-invalid', 'true');
+    const message = document.createElement('span');
+    message.id = 'recipe-field-error';
+    message.className = 'form-text text-danger fw-semibold d-block';
+    message.textContent = recipeError.textContent.trim();
+    field.insertAdjacentElement('afterend', message);
+    const help = field.getAttribute('aria-describedby');
+    field.setAttribute('aria-describedby', [help, message.id].filter(Boolean).join(' '));
+  }
+  const target = field || recipeError;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'center' });
 }
