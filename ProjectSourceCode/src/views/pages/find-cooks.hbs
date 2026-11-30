@@ -1,7 +1,7 @@
 <main class="container recipe-page py-4 py-md-5">
   <h1>Find cooks</h1>
   <form action="/discover/cooks" method="GET" class="cook-search" role="search" aria-label="Find cooks">
-    <label for="cook-search" class="form-label">Search by username</label>
+    <label for="cook-search" class="form-label">Name or username</label>
     <div class="input-group">
       <input type="search" name="q" id="cook-search" class="form-control" placeholder="Find a cook…" value="{{query}}">
       <button type="submit" class="btn btn-success">Search</button>
@@ -12,11 +12,33 @@
     {{#each profiles}}
       <a href="/profile/{{this.username}}" class="cook-card">
         <span class="profile-avatar" aria-hidden="true">{{> icon person=true}}</span>
-        <div class="cook-card-name"><strong>{{this.username}}</strong>{{#if this.is_private}}<span class="profile-status ms-2">Private</span>{{/if}}</div>
+        <div class="cook-card-name">
+          <strong>{{#if this.display_name}}{{this.display_name}}{{else}}@{{this.username}}{{/if}}</strong>
+          {{#if this.is_private}}<span class="profile-status ms-2">Private</span>{{/if}}
+          {{#if this.display_name}}<small class="d-block text-secondary">@{{this.username}}</small>{{/if}}
+        </div>
         <span class="cook-card-action">View profile</span>
       </a>
     {{else}}
-      <section class="recipe-empty p-4"><h2 class="h5">No users found.</h2><p class="text-secondary mb-0">Try another username to find someone’s kitchen.</p></section>
+      {{#unless error}}
+        <section class="recipe-empty p-4">
+          {{#if firstUrl}}
+            <h2 class="h5">No more cooks</h2>
+            <a class="recipe-author" href="{{firstUrl}}">Back to the first page</a>
+          {{else if query}}
+            <h2 class="h5">No matching cooks</h2>
+            <p class="text-secondary mb-0">Try a different name or username.</p>
+          {{else}}
+            <h2 class="h5 mb-0">No other cooks have joined yet</h2>
+          {{/if}}
+        </section>
+      {{/unless}}
     {{/each}}
   </div>
+  {{#if previousUrl}}
+    <a class="btn btn-outline-success mt-4" href="{{previousUrl}}" rel="prev">Previous results</a>
+  {{/if}}
+  {{#if nextUrl}}
+    <a class="btn btn-outline-success mt-4" href="{{nextUrl}}" rel="next">More cooks</a>
+  {{/if}}
 </main>

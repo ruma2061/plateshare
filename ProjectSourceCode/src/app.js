@@ -19,6 +19,7 @@ const bodyParser = require('body-parser');
 const session = require('express-session'); // To set the session object. To store or access session data, use the `req.session`, which is (generally) serialized as JSON by the store.
 const bcrypt = require('bcryptjs'); //  To hash passwords
 const validateRegistration = require('./validateRegistration');
+const COOKS_PER_PAGE = 20;
 
 // *****************************************************
 // <!-- Section 2 : Create Application -->
@@ -382,22 +383,33 @@ function createApp(db, {
       return res.status(400).send('Enter one search term.');
     }
     const query = (req.query.q || '').trim();
+    const handleOnly = query.startsWith('@') && query.length > 1;
+    const search = handleOnly ? query.slice(1) : query;
+    const rawPage = req.query.page;
+    const page = typeof rawPage === 'string' && /^[1-9]\d{0,4}$/.test(rawPage) ? Number(rawPage) : 1;
+    const link = pageNumber => `/discover/cooks?${new URLSearchParams({ q: query, page: pageNumber })}`;
 
     try {
-      const profiles = await db.any(
-        `SELECT user_id, username, is_private
+      const rows = await db.any(
+        `SELECT username, display_name, is_private
          FROM users
          WHERE user_id <> $1
-           AND username ILIKE $2
-         ORDER BY username
-         LIMIT 20`,
-        [req.session.user.user_id, literalSearchPattern(query)]
+           AND (username ILIKE $2 OR (NOT $3 AND display_name ILIKE $2))
+         ORDER BY (LOWER(username) = LOWER($4)) DESC,
+                  CASE WHEN $4 = '' THEN user_id END DESC,
+                  username
+         LIMIT $5 OFFSET $6`,
+        [req.session.user.user_id, literalSearchPattern(search), handleOnly, search,
+          COOKS_PER_PAGE + 1, (page - 1) * COOKS_PER_PAGE]
       );
 
       return res.render('pages/find-cooks', {
         title: 'Find Cooks',
-        profiles,
-        query
+        profiles: rows.slice(0, COOKS_PER_PAGE),
+        query,
+        firstUrl: page > 1 ? link(1) : null,
+        previousUrl: page > 1 ? link(page - 1) : null,
+        nextUrl: rows.length > COOKS_PER_PAGE ? link(page + 1) : null,
       });
 
     } catch (error) {
