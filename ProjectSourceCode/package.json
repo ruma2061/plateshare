@@ -29,7 +29,8 @@
         "test:node": "node --test test/*.test.js",
         "test:profile": "node --test test/profiles.test.js test/profile-photo.test.js",
         "test:theme": "node --test test/theme.test.js",
-        "test:discover": "node --test test/discover.test.js"
+        "test:discover": "node --test test/discover.test.js",
+        "test:ai": "node --test test/fridge-scan-client.test.js"
     },
     "devDependencies": {
         "@electric-sql/pglite": "^0.5.14",
