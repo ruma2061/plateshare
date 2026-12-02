@@ -17,7 +17,7 @@
     <form action="/recipes/pantry" method="get" data-scan-pick data-max="8">
       <fieldset aria-describedby="pantry-scan-pick-help">
         <legend class="h6 mb-1">Ingredients we spotted</legend>
-        <p class="small text-secondary mb-3" id="pantry-scan-pick-help">Check what you actually have, up to 8. Uncheck anything we got wrong.</p>
+        <p class="small text-secondary mb-3" id="pantry-scan-pick-help">Choose up to 8 ingredients you have. You can skip anything you’re unsure about.</p>
         <ul class="pantry-scan-chips">
           {{#each scan.ingredients}}
             <li>
@@ -26,6 +26,14 @@
                   <input type="checkbox" name="have" value="{{catalogName}}"{{#if checked}} checked{{/if}} data-scan-ingredient>
                   <span class="pantry-scan-chip-name">{{catalogName}}</span>
                   <span class="pantry-scan-confidence">{{confidence}}<span class="visually-hidden"> confidence</span></span>
+                </label>
+              {{else if choices.length}}
+                <label>
+                  <span class="form-label d-block mb-1">{{detected}} — Which kind?</span>
+                  <select class="form-select" name="have" data-scan-choice>
+                    <option value="">Not sure / skip</option>
+                    {{#each choices}}<option value="{{this}}">{{this}}</option>{{/each}}
+                  </select>
                 </label>
               {{else}}
                 <label class="pantry-scan-chip is-unmatched">

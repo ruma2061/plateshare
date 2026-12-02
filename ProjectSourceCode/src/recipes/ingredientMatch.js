@@ -14,6 +14,8 @@ const CONFIDENCE_RANK = { high: 2, medium: 1, low: 0 };
 const MAX_DETECTED = 20;
 const MAX_TIPS = 2;
 const MAX_NAME_LENGTH = 100;
+const MAX_CHOICES = 6;
+const CLARIFIABLE_FOODS = new Set(['juice', 'soup', 'sauce', 'cheese', 'bean']);
 
 const SCAN_MESSAGES = Object.freeze({
   aiUnavailable: 'The scanner is busy right now. Add ingredients by hand or try again in a minute.',
@@ -87,9 +89,23 @@ function pickMatch(detected, candidates) {
   return fuzzy[0] || null;
 }
 
+function clarificationChoices(detected, candidates) {
+  const { core } = describe(detected);
+  if (!CLARIFIABLE_FOODS.has(core)) return [];
+
+  const options = candidates.filter(({ name, uses, info }) =>
+    uses > 0 && !/\p{N}/u.test(name) && info.core !== core && info.phrase.endsWith(` ${core}`));
+  const choices = new Map();
+  for (const option of options.sort(byUsage)) {
+    if (!choices.has(option.info.core)) choices.set(option.info.core, option.name);
+    if (choices.size === MAX_CHOICES) break;
+  }
+  return choices.size >= 2 ? [...choices.values()] : [];
+}
+
 /**
  * Looks up catalog names for detected ingredient names with a single query.
- * Resolves an array in input order: [{ detected, catalogName: string | null }].
+ * Ambiguous unmatched names may include a `choices` array of catalog names.
  */
 async function matchIngredientNames(db, detectedNames) {
   const names = detectedNames.map(name => (typeof name === 'string' ? name.trim().toLowerCase() : ''));
@@ -116,7 +132,11 @@ async function matchIngredientNames(db, detectedNames) {
   [[...patterns], MAX_NAME_LENGTH]);
   const candidates = rows.map(row => ({ ...row, info: describe(row.name) }));
 
-  return names.map(detected => ({ detected, catalogName: pickMatch(detected, candidates)?.name ?? null }));
+  return names.map(detected => {
+    const catalogName = pickMatch(detected, candidates)?.name ?? null;
+    const choices = catalogName ? [] : clarificationChoices(detected, candidates);
+    return { detected, catalogName, ...(choices.length ? { choices } : {}) };
+  });
 }
 
 const scanError = (message, { ingredients = [], tips = [] } = {}) => ({ status: 'error', message, ingredients, tips });
@@ -143,17 +163,21 @@ function normalizeDetection(detection) {
  */
 function buildScanViewModel(detection, matches, { maxChecked = 8 } = {}) {
   const { ingredients, tips } = normalizeDetection(detection);
-  const catalogByName = new Map(matches.map(match => [match.detected, match.catalogName]));
+  const catalogByName = new Map(matches.map(match => [match.detected, match]));
   const rows = ingredients
-    .map((item, order) => ({ item, order, catalogName: catalogByName.get(item.name) ?? null }))
+    .map((item, order) => {
+      const match = catalogByName.get(item.name);
+      return { item, order, catalogName: match?.catalogName ?? null, choices: match?.choices };
+    })
     .sort((a, b) => Number(Boolean(b.catalogName)) - Number(Boolean(a.catalogName))
+      || Number(Boolean(b.choices?.length)) - Number(Boolean(a.choices?.length))
       || CONFIDENCE_RANK[b.item.confidence] - CONFIDENCE_RANK[a.item.confidence]
       || a.order - b.order);
 
   const seen = new Set();
   let checkedCount = 0;
   const viewIngredients = [];
-  for (const { item, catalogName } of rows) {
+  for (const { item, catalogName, choices } of rows) {
     const matched = Boolean(catalogName);
     if (matched) {
       const key = catalogName.toLowerCase();
@@ -162,10 +186,15 @@ function buildScanViewModel(detection, matches, { maxChecked = 8 } = {}) {
     }
     const checked = matched && checkedCount < maxChecked;
     if (checked) checkedCount += 1;
-    viewIngredients.push({ detected: item.name, catalogName: matched ? catalogName : null, matched, checked, confidence: item.confidence });
+    viewIngredients.push({
+      detected: item.name, catalogName, matched, checked, confidence: item.confidence,
+      ...(choices?.length ? { choices } : {}),
+    });
   }
 
-  if (!seen.size) return scanError(SCAN_MESSAGES.noMatches, { ingredients: viewIngredients, tips });
+  if (!seen.size && !viewIngredients.some(item => item.choices?.length)) {
+    return scanError(SCAN_MESSAGES.noMatches, { ingredients: viewIngredients, tips });
+  }
   return { status: 'ok', message: null, ingredients: viewIngredients, tips };
 }
 

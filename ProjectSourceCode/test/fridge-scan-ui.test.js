@@ -133,6 +133,34 @@ test('the checked chips, submitted as rendered, run the existing pantry search',
   assert.match(page, /You have all the ingredients/);
 });
 
+test('a vague detection offers catalog choices even when nothing matched directly', async () => {
+  await db.engine.exec(`
+    INSERT INTO recipes (user_id, title, directions) VALUES
+      (1, 'Orange cooler', 'Stir'), (1, 'Orange punch', 'Stir'), (1, 'Apple spritzer', 'Stir');
+    INSERT INTO ingredients (name) VALUES ('Orange Juice'), ('Apple Juice'), ('1 cup orange juice'), ('Pear Juice');
+    INSERT INTO recipe_ingredients (recipe_id, ingredient_id)
+      SELECT r.recipe_id, i.ingredient_id FROM recipes r CROSS JOIN ingredients i
+      WHERE (r.title LIKE 'Orange %' AND i.name IN ('Orange Juice', '1 cup orange juice'))
+        OR (r.title = 'Apple spritzer' AND i.name = 'Apple Juice');
+  `);
+  detectImpl = async () => detection([['bottle of juice'], ['dragon fruit']]);
+  const alice = await site.client(1);
+  const { status, html } = await scanPage(alice);
+  assert.equal(status, 200);
+  const section = resultsSection(html);
+  assert.match(section, /bottle of juice — Which kind\?/);
+  const picker = section.match(/<select[^>]*name="have" data-scan-choice>[\s\S]*?<\/select>/)?.[0] ?? '';
+  assert.deepEqual([...picker.matchAll(/<option value="([^"]*)">/g)].map(match => match[1]),
+    ['', 'Orange Juice', 'Apple Juice']);
+  assert.doesNotMatch(picker, /\bselected\b/);
+  assert.match(section, /dragon fruit[\s\S]*not in our catalog/);
+
+  const query = new URLSearchParams([['have', ''], ['have', 'Apple Juice']]);
+  const results = await alice.request(`/recipes/pantry?${query}`);
+  assert.equal(results.status, 200);
+  assert.match(await results.text(), /Apple spritzer/);
+});
+
 test('error scans show the message in an alert, with no Find recipes form', async () => {
   detectImpl = async () => { throw new AiUnavailableError('Gemini did not answer.', { reason: 'timeout' }); };
   const alice = await site.client(1);
@@ -242,34 +270,41 @@ test('fridge-scan.js previews the photo, rejects unsupported files and shows a S
   assert.equal(form.getAttribute('aria-busy'), null);
 });
 
-test('fridge-scan.js keeps at most 8 ingredients checked and never submits an empty search', () => {
+test('fridge-scan.js counts clarified choices alongside checkboxes and blocks empty searches', () => {
   const boxes = Array.from({ length: 10 }, (_, index) => fakeElement({ checked: index < 8 }));
+  const choice = fakeElement({ checked: undefined });
   const status = fakeElement();
   const title = fakeElement();
   const form = fakeElement({
     dataset: { max: '8' },
     querySelector: selector => (selector === '[data-scan-pick-status]' ? status : null),
-    querySelectorAll: selector => (selector === '[data-scan-ingredient]' ? boxes : []),
+    querySelectorAll: selector => (selector === '[data-scan-ingredient]' ? boxes : [choice]),
   });
   runScript({ '[data-scan-pick]': form, '[data-scan-results-title]': title });
 
   const disabled = () => boxes.map((box, index) => (box.disabled ? index : null)).filter(index => index !== null);
   assert.equal(title.focused, true, 'focus moves to the results after a scan');
   assert.deepEqual(disabled(), [8, 9]);
+  assert.equal(choice.disabled, true);
   assert.match(status.textContent, /8 of 8 picked/);
 
   boxes[0].checked = false;
   boxes[0].fire('change');
   assert.deepEqual(disabled(), []);
   assert.equal(status.textContent, '7 of 8 picked.');
+  assert.equal(choice.disabled, false);
 
-  boxes[9].checked = true;
-  boxes[9].fire('change');
-  assert.deepEqual(disabled(), [0, 8]);
+  choice.value = 'Orange Juice';
+  choice.fire('change');
+  assert.deepEqual(disabled(), [0, 8, 9]);
+  assert.equal(choice.disabled, false, 'a filled choice can still be cleared at the limit');
 
   assert.equal(form.fire('submit').defaultPrevented, false);
   boxes.forEach(box => { box.checked = false; });
   boxes[0].fire('change');
+  assert.equal(form.fire('submit').defaultPrevented, false, 'a clarification alone is enough to search');
+  choice.value = '';
+  choice.fire('change');
   const submit = form.fire('submit');
   assert.equal(submit.defaultPrevented, true);
   assert.match(status.textContent, /at least one ingredient/);

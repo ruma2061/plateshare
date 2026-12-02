@@ -76,27 +76,32 @@
   if (pickForm) {
     const max = Number(pickForm.dataset.max) || 8;
     const boxes = [...pickForm.querySelectorAll('[data-scan-ingredient]')];
+    const choices = [...pickForm.querySelectorAll('[data-scan-choice]')];
+    const controls = [...boxes, ...choices];
     const status = pickForm.querySelector('[data-scan-pick-status]');
-    const checkedCount = () => boxes.filter(box => box.checked).length;
+    const isPicked = control => control.checked ?? Boolean(control.value);
+    const pickedCount = () => controls.filter(isPicked).length;
 
-    // At the limit, the unchecked ingredients are disabled until one is unchecked.
+    // At the limit, keep current picks editable so the user can make room.
     const sync = () => {
-      const count = checkedCount();
-      for (const box of boxes) box.disabled = !box.checked && count >= max;
+      const count = pickedCount();
+      for (const control of controls) control.disabled = !isPicked(control) && count >= max;
       status.classList.remove('text-danger');
       status.textContent = count >= max
-        ? `${max} of ${max} picked, the most we can search at once. Uncheck one to swap it.`
+        ? `${max} of ${max} picked. Remove one to make room for another.`
         : `${count} of ${max} picked.`;
     };
-    for (const box of boxes) box.addEventListener('change', sync);
+    for (const control of controls) control.addEventListener('change', sync);
+    window.addEventListener('pageshow', sync);
     sync();
 
     pickForm.addEventListener('submit', event => {
-      if (checkedCount()) return;
+      const count = pickedCount();
+      if (count > 0 && count <= max) return;
       event.preventDefault();
       status.classList.add('text-danger');
-      status.textContent = 'Check at least one ingredient to find recipes.';
-      boxes[0]?.focus();
+      status.textContent = count ? `Choose up to ${max} ingredients.` : 'Choose at least one ingredient to find recipes.';
+      controls[0]?.focus();
     });
   }
 
