@@ -4,7 +4,7 @@
     {{#if recipe.image_url}}
       <figure class="mb-4" data-recipe-photo-container>
         {{> recipe-photo recipe=recipe className="recipe-hero" eager=true}}
-        {{#if recipe.illustrativePhoto}}<figcaption class="photo-credit">Illustrative photo</figcaption>{{else}}{{#if recipe.photoSource}}<figcaption class="photo-credit"><a href="{{recipe.photoSource}}" rel="noreferrer">Recipe photo source</a></figcaption>{{/if}}{{/if}}
+        {{#if recipe.photoSource}}<figcaption class="photo-credit"><a href="{{recipe.photoSource}}" rel="noreferrer">Recipe photo source</a></figcaption>{{/if}}
       </figure>
     {{/if}}
     <div class="recipe-detail-heading mb-4">

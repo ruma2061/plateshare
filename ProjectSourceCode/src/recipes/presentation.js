@@ -60,38 +60,6 @@ const cuisineCategories = [
   ['Fresh salads', /\b(mediterranean|greek)\b/i],
 ];
 
-const categoryPhotos = {
-  Seafood: 'seafood',
-  Poultry: 'chicken',
-  'BBQ & pork': 'beef',
-  'Steaks & roasts': 'steak',
-  Burgers: 'burger',
-  'Sandwiches & wraps': 'sandwich',
-  'Tacos & Mexican': 'tacos',
-  'Cookies & treats': 'cookies',
-  'Cakes & pastries': 'cake',
-  'Pies & tarts': 'pie',
-  'Chilled desserts': 'dessert',
-  Pizza: 'pizza',
-  'Pasta & noodles': 'pasta',
-  'Soups & stews': 'soup',
-  'Savory breakfast': 'breakfast',
-  'Sweet breakfast': 'pancakes',
-  'Fresh salads': 'salad',
-  'Breads & baking': 'bread',
-  Cocktails: 'drinks',
-  'Coffee & tea': 'coffee',
-  'Smoothies & drinks': 'smoothie',
-  'Rice & grains': 'rice',
-  'Curries & stir-fries': 'curry',
-  'Casseroles & bakes': 'casserole',
-  'Dips & starters': 'dip',
-  'Sauces & dressings': 'sauce',
-  'Vegetables & sides': 'vegetables',
-  'Fresh fruit': 'fruit',
-  'From the community': 'kitchen',
-};
-
 function recipeCopyForDisplay(value) {
   if (typeof value !== 'string') return null;
   // Imported source metadata stays in the database, out of the reading experience.
@@ -125,9 +93,6 @@ function classifyRecipe(recipe) {
 function presentRecipe(recipe) {
   const ownImageUrl = recipeImageUrl(recipe);
   const categoryName = classifyRecipe(recipe);
-  const fallbackImageUrl = `/resources/images/recipes/${categoryPhotos[categoryName]}.jpg`;
-  const illustrativePhoto = !ownImageUrl;
-  const imageUrl = ownImageUrl || fallbackImageUrl;
   const hasTotalTime = recipe.prep_time != null || recipe.cook_time != null;
   const recipeText = recipe.recipe_type === 'official'
     ? recipeCopyForDisplay
@@ -136,10 +101,8 @@ function presentRecipe(recipe) {
     ...recipe,
     description: recipeText(recipe.description),
     directions: recipeText(recipe.directions),
-    image_url: imageUrl,
-    fallbackImageUrl,
+    image_url: ownImageUrl,
     categoryName,
-    illustrativePhoto,
     photoSource: ownImageUrl && recipe.recipe_type === 'official' ? externalRecipeImageUrl(recipe.image_source_url) : null,
     author: recipe.author || 'PlateShare',
     authorUrl: recipe.author ? `/profile/${encodeURIComponent(recipe.author)}` : null,

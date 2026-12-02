@@ -526,7 +526,7 @@ test('edit form prefills safe external HTTPS image URLs and rejects unsafe URLs'
 test('author can delete their own recipe with CSRF while non-owners and official recipes are forbidden', async () => {
   const alice = await site.client(1);
   const bob = await site.client(2);
-  const id = getNewId(await post(alice, { servings: '4' }));
+  const id = getNewId(await post(alice, { servings: '4', image_url: 'https://example.com/basil-pasta.jpg' }));
 
   await db.none('INSERT INTO saved_recipes (user_id, recipe_id) VALUES (2, $1)', [id]);
   await db.none('INSERT INTO recipe_comments (recipe_id, user_id, body) VALUES ($1, 2, $2)', [id, 'Great!']);

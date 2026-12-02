@@ -360,20 +360,16 @@ test('recipe-photos.js hides broken avatar photos and reveals fallback placehold
   assert.equal(lazyFallback.hidden, false);
 });
 
-test('recipe-photos.js swaps broken external recipe photos to data-fallback-src before hiding', () => {
+test('recipe-photos.js hides broken external recipe photos without reusing stock images', () => {
   const docTarget = createEventTarget();
   const card = createElement({ tagName: 'ARTICLE', classNames: ['recipe-card'] });
-  const credit = createElement({ tagName: 'FIGCAPTION', classNames: ['photo-credit'] });
-  credit.textContent = 'Recipe photo source';
   const frame = createElement({ tagName: 'A', attrs: { 'data-recipe-photo-link': '' } });
-  frame.querySelector = sel => sel === '.photo-credit' ? credit : null;
   const photo = createElement({
     tagName: 'IMG',
     attrs: {
       src: 'https://broken.example/dish.jpg',
       alt: 'Lemon Tart',
       'data-recipe-photo': '',
-      'data-fallback-src': '/resources/images/recipes/pie.jpg',
     },
   });
   photo.complete = false;
@@ -390,20 +386,9 @@ test('recipe-photos.js swaps broken external recipe photos to data-fallback-src 
 
   vm.runInNewContext(readJs('recipe-photos.js'), { document });
 
-  // First failure swaps to local dish fallback without hiding the frame.
-  const firstErr = new MockEvent('error');
-  firstErr.target = photo;
-  docTarget.dispatchEvent(firstErr);
-  assert.equal(photo.src, '/resources/images/recipes/pie.jpg');
-  assert.equal(photo.getAttribute('alt'), 'Illustrative food photo');
-  assert.equal(credit.textContent, 'Illustrative photo');
-  assert.equal(frame.hidden, false);
-  assert.equal(card.classList.contains('has-no-photo'), false);
-
-  // If the fallback itself fails, then hide the frame and mark card has-no-photo.
-  const secondErr = new MockEvent('error');
-  secondErr.target = photo;
-  docTarget.dispatchEvent(secondErr);
+  const err = new MockEvent('error');
+  err.target = photo;
+  docTarget.dispatchEvent(err);
   assert.equal(frame.hidden, true);
   assert.equal(card.classList.contains('has-no-photo'), true);
 });

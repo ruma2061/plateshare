@@ -1,7 +1,6 @@
 {{#if recipe.image_url}}
   <span class="recipe-image {{className}}">
-    <img src="{{recipe.image_url}}" alt="{{#if decorative}}{{else if recipe.illustrativePhoto}}Illustrative food photo{{else}}{{recipe.title}}{{/if}}" width="1000" height="700"
-         {{#if recipe.fallbackImageUrl}}data-fallback-src="{{recipe.fallbackImageUrl}}"{{/if}}
+    <img src="{{recipe.image_url}}" alt="{{#unless decorative}}{{recipe.title}}{{/unless}}" width="1000" height="700"
          {{#unless eager}}loading="lazy"{{/unless}} decoding="async" referrerpolicy="no-referrer"
          data-recipe-photo>
   </span>
