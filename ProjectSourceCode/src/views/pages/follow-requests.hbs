@@ -7,7 +7,7 @@
     {{#each requests}}
       <div class="person-row">
         <a class="person-name" href="/profile/{{this.username}}">
-          <span class="profile-avatar" aria-hidden="true">{{> icon person=true}}</span>
+          {{> avatar avatarUrl=this.avatar_url username=this.username}}
           <strong>{{this.username}}</strong>
         </a>
         <div class="person-actions">

@@ -18,7 +18,14 @@ test('stored recipe photos take priority and missing or unsafe images use catego
   const imageUrl = 'https://example.com/dinner.jpg';
   assert.equal(presentRecipe({ title, image_url: imageUrl }).image_url, imageUrl);
   assert.equal(presentRecipe({ title, image_url: imageUrl }).illustrativePhoto, false);
-  for (const image_url of [undefined, '', 'javascript:alert(1)', 'data:image/svg+xml,test', 'https://user:password@example.com/dinner.jpg']) {
+  for (const image_url of [
+    undefined, '', 'javascript:alert(1)', 'data:image/svg+xml,test',
+    'https://user:password@example.com/dinner.jpg',
+    'http://example.com/dinner.jpg',
+    'https://localhost/dinner.jpg',
+    'https://127.0.0.1/dinner.jpg',
+    'https://192.168.1.10/dinner.jpg',
+  ]) {
     const recipe = presentRecipe({ title, image_url });
     assert.equal(recipe.image_url, '/resources/images/recipes/pasta.jpg');
     assert.equal(recipe.illustrativePhoto, true);

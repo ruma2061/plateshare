@@ -1,6 +1,9 @@
 {
     "name": "web-services",
-    "main": "index.js",
+    "main": "src/index.js",
+    "engines": {
+        "node": ">=22.23.5"
+    },
     "dependencies": {
         "axios": "^1.1.3",
         "bcryptjs": "^2.4.0",
@@ -15,15 +18,16 @@
         "sharp": "^0.35.5"
     },
     "scripts": {
-        "prestart": "npm install",
-        "start": "nodemon src/index.js",
+        "start": "node src/index.js",
+        "dev": "nodemon src/index.js",
+        "migrate": "node src/db/migrate.js",
         "test": "npm run test:lab10 && npm run test:node",
-        "test:security": "node --test test/session-security.test.js test/password-security.test.js",
+        "test:security": "node --test test/session-security.test.js test/password-security.test.js test/persistent-sessions.test.js test/security-hardening.test.js",
         "test:lab10": "mocha --timeout 10000 \"test/**/*.spec.js\"",
-        "test:recipes": "node --test test/recipe-posting.test.js test/recipe-photo.test.js test/rating-routes.test.js",
+        "test:recipes": "node --test test/recipes.test.js test/recipe-posting.test.js test/recipe-photo.test.js test/recipe-presentation.test.js test/rating.test.js test/rating-routes.test.js test/nutrition.test.js test/pantry.test.js test/comments.test.js",
         "test:onboarding": "node --test test/onboarding.test.js",
         "test:node": "node --test test/*.test.js",
-        "test:profile": "node --test test/profile-photo.test.js",
+        "test:profile": "node --test test/profiles.test.js test/profile-photo.test.js",
         "test:theme": "node --test test/theme.test.js",
         "test:discover": "node --test test/discover.test.js"
     },

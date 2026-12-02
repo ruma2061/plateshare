@@ -80,6 +80,8 @@ test('the photo route enforces current visibility and uploads require ownership 
 test('editing preserves the current photo, supports replacement, and removes stale bytes', async () => {
   const alice = await site.client(1);
   const edit = fields => alice.request('/recipes/1/edit', photoForm(alice, fields));
+  const initialEditHtml = await (await alice.request('/recipes/1/edit')).text();
+  assert.match(initialEditHtml, /name="image_url"[^>]*value="https:\/\/example\.com\/soup\.jpg"/);
   assert.equal((await edit({ buffer: null })).status, 303);
   assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 1')).image_url, 'https://example.com/soup.jpg');
   assert.equal((await edit({ image_url: 'https://example.com/soup.jpg' })).status, 303);
@@ -137,4 +139,28 @@ test('the photo migration is repeatable and deleting a recipe removes its photo'
   assert.equal((await alice.request('/recipes/1/photo')).status, 200);
   await db.none('DELETE FROM recipes WHERE recipe_id = 1');
   assert.equal(await db.oneOrNone('SELECT recipe_id FROM recipe_photos WHERE recipe_id = 1'), null);
+});
+
+test('editing rejects contradictory remove_photo combined with an uploaded file and checks early CSRF headers', async () => {
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  assert.equal((await alice.request('/recipes/1/edit', photoForm(alice))).status, 303);
+  const originalBytes = Buffer.from(await (await alice.request('/recipes/1/photo')).arrayBuffer());
+
+  const contradictory = await alice.request('/recipes/1/edit', photoForm(alice, { remove_photo: '1' }));
+  assert.equal(contradictory.status, 400);
+  const html = await contradictory.text();
+  assert.match(html, /not both/i);
+  assert.deepEqual(Buffer.from(await (await alice.request('/recipes/1/photo')).arrayBuffer()), originalBytes);
+
+  const badHeaderCsrf = await alice.request('/recipes/1/edit', photoForm(alice), { 'x-csrf-token': bob.token });
+  assert.equal(badHeaderCsrf.status, 403);
+
+  const tooManyFields = photoForm(alice, { buffer: null });
+  for (let i = 0; i < 190; i++) tooManyFields.append('extra_field', 'val');
+  const overflow = await alice.request('/recipes/1/edit', tooManyFields);
+  assert.equal(overflow.status, 400);
+  const overflowHtml = await overflow.text();
+  assert.doesNotMatch(overflowHtml, /Choose a valid JPG, PNG, or WebP photo/);
+  assert.match(overflowHtml, /exceed the allowed size or count/);
 });

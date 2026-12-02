@@ -47,7 +47,7 @@ for (const [label, password] of [
     assert.equal(login.status, 302);
     assert.equal(login.headers.get('location'), '/profile');
     const truncated = await submit('/login', username, `${password}different`);
-    assert.equal(truncated.status, 400);
+    assert.equal(truncated.status, 401);
     assert.equal(truncated.headers.get('set-cookie'), null);
     assert.match(await truncated.text(), /Incorrect username or password/);
   });

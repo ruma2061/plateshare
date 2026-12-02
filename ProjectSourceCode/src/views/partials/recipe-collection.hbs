@@ -1,0 +1,76 @@
+{{#if showView}}
+  <nav class="recipe-tabs mb-4" aria-label="{{#if isProfile}}Profile content{{else}}Recipe collections{{/if}}">
+    {{#if isProfile}}
+      <a href="{{postedUrl}}" {{#if isPosted}}class="active" aria-current="page"{{/if}}>Recipes · {{stats.recipes}}</a>
+      <a href="{{ratedUrl}}" {{#if isRated}}class="active" aria-current="page"{{/if}}>Ratings · {{stats.rated}}</a>
+    {{else}}
+      <a href="{{ratedUrl}}" {{#if isRated}}class="active" aria-current="page"{{/if}}>Rated · {{stats.rated}}</a>
+      <a href="{{savedUrl}}" {{#if isSaved}}class="active" aria-current="page"{{/if}}>Saved · {{stats.saved}}</a>
+    {{/if}}
+  </nav>
+{{/if}}
+
+{{> recipe-filters showView=showView}}
+{{#unless showView}}
+  <p><a class="recipe-author" href="/recipes/pantry">Cook with what you have</a></p>
+  <nav class="recipe-topics" aria-label="Recipe inspiration">
+    {{#each topics}}<a href="{{url}}" {{#if active}}class="active" aria-current="page"{{/if}}>{{label}}</a>{{/each}}
+  </nav>
+{{/unless}}
+
+<div class="recipe-results-heading">
+  <h2 class="h4 mb-0">
+    {{#if hasSearch}}Search results
+    {{else if isProfile}}{{#if isRated}}Rated recipes{{else}}Shared recipes{{/if}}
+    {{else if isRated}}Your rated recipes
+    {{else if isSaved}}Saved for later
+    {{else}}Recipes to try{{/if}}
+  </h2>
+  <p class="text-secondary mb-0" role="status">{{recipeCount total}}{{#if hasSearch}} matching “{{q}}”{{/if}}{{#if isRated}} · {{#if isProfile}}{{#if isOwnProfile}}Your{{else}}{{profileUser.username}}’s{{/if}}{{else}}Your{{/if}} scores out of 10{{/if}}</p>
+</div>
+
+{{#if recipes.length}}
+  {{#if isRated}}
+    <div class="recipe-ranking">
+      {{#if isProfile}}
+        {{#each recipes}}{{> recipe-row recipe=this profileRating=true ratingUsername=@root.profileUser.username}}{{/each}}
+      {{else}}
+        {{#each recipes}}{{> recipe-row recipe=this}}{{/each}}
+      {{/if}}
+    </div>
+  {{else}}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+      {{#each recipes}}<div class="col">{{> recipe-card recipe=this csrfToken=@root.csrfToken returnTo=@root.returnTo}}</div>{{/each}}
+    </div>
+  {{/if}}
+  {{> recipe-pagination}}
+{{else}}
+  <section class="recipe-empty text-center p-4 p-md-5">
+    {{#if hasSearch}}
+      <h2 class="h4">No matching recipes</h2>
+      <p class="text-secondary">Try another recipe name, ingredient, or cuisine.</p>
+      <a class="btn btn-outline-success" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}">Clear search</a>
+    {{else if isLibrary}}
+      <h2 class="h4">{{#if isRated}}No rated recipes yet{{else}}No saved recipes yet{{/if}}</h2>
+      <p class="text-secondary">{{#if isRated}}Recipes you rate will appear here, even if you have not saved them.{{else}}Save a recipe to start your personal collection.{{/if}}</p>
+      <a class="btn btn-success" href="/recipes">Browse recipes</a>
+    {{else if isProfile}}
+      <h2 class="h4">{{#if isRated}}No ratings yet{{else}}No recipes shared yet{{/if}}</h2>
+      {{#if isOwnProfile}}
+        <p class="text-secondary">{{#if isRated}}Recipes you rate will appear here.{{else}}Recipes you post will appear here.{{/if}}</p>
+        {{#if isRated}}
+          <a class="btn btn-success" href="/recipes">Explore recipes</a>
+        {{else}}
+          <a class="btn btn-success" href="/recipes/new">Post a recipe</a>
+        {{/if}}
+      {{else}}
+        <p class="text-secondary">{{#if isRated}}Recipes this cook rates will appear here.{{else}}This cook’s recipes will appear here once they share them.{{/if}}</p>
+        <a class="btn btn-success" href="/recipes">Explore recipes</a>
+      {{/if}}
+    {{else}}
+      <h2 class="h4">No recipes yet</h2>
+      <p class="text-secondary">Every great cookbook starts with one recipe. Share something you love to make.</p>
+      <a class="btn btn-success" href="/recipes/new">Share the first recipe</a>
+    {{/if}}
+  </section>
+{{/if}}

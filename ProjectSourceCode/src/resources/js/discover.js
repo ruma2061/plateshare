@@ -86,12 +86,16 @@
   window.addEventListener('pageshow', event => {
     // Recheck visibility after returning from a recipe, including when the page was cached.
     const previousCard = history.state?.feedReturn;
-    if (event.persisted && previousCard) return window.location.reload();
-    if (Number.isInteger(previousCard?.focus)) {
+    if (!previousCard) return;
+    if (event.persisted) return window.location.reload();
+    if (Number.isInteger(previousCard.focus)) {
       const card = document.getElementById(window.location.hash.slice(1));
       const link = card?.querySelectorAll('[data-feed-recipe-link]')[previousCard.focus];
       link?.focus({ preventScroll: true });
     }
+    const nextState = { ...history.state };
+    delete nextState.feedReturn;
+    history.replaceState(Object.keys(nextState).length ? nextState : null, '', window.location.href);
   });
 
   feed.addEventListener('submit', async event => {
@@ -113,8 +117,11 @@
       button.classList.toggle('btn-success', !isSaved);
       button.classList.toggle('btn-outline-success', isSaved);
       button.querySelector('[data-save-label]').textContent = isSaved ? 'Saved · Remove' : 'Save recipe';
-      button.setAttribute('aria-label', isSaved ? `Remove ${form.dataset.title} from saved recipes` : `Save ${form.dataset.title}`);
+      button.setAttribute('aria-label', isSaved ? `Saved · Remove ${form.dataset.title}` : `Save recipe: ${form.dataset.title}`);
       message.textContent = isSaved ? 'Added to My Recipes.' : 'Removed from My Recipes.';
+      if (isSaved && typeof CustomEvent === 'function') {
+        form.dispatchEvent(new CustomEvent('plateshare:recipe-saved', { bubbles: true, detail: { button } }));
+      }
     } catch (error) {
       message.textContent = error.message;
     } finally {

@@ -62,7 +62,7 @@
           {{#each rating.options}}
             <button type="submit" name="sentiment" value="{{value}}"
                     class="btn btn-sm {{#if active}}btn-success{{else}}btn-outline-success{{/if}}"
-                    {{#if active}}aria-pressed="true"{{/if}}>
+                    aria-pressed="{{#if active}}true{{else}}false{{/if}}">
               <span aria-hidden="true">{{emoji}}</span> {{label}}
             </button>
           {{/each}}

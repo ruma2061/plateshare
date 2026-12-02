@@ -11,14 +11,14 @@ services:
       - '5432'
     volumes:
       - plateshare-db:/var/lib/postgresql/data
-      - ./src/init_data:/docker-entrypoint-initdb.d
+      - ./src/init_data:/docker-entrypoint-initdb.d:ro
   web:
     image: node:24-bookworm-slim
     user: 'node' #you can remove this if you are facing access issues when installing node packages
     working_dir: /home/node/app
     env_file: .env
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=${NODE_ENV:-development}
     depends_on:
       db:
         condition: service_healthy
@@ -26,10 +26,12 @@ services:
       - '3000:3000'
     volumes:
       - ./:/home/node/app
-    command: 'npm start'
+      - plateshare-node-modules:/home/node/app/node_modules
+    command: ['sh', '-c', 'node src/db/migrate.js && npm start']
 # This defines our volume(s), which will persist throughout startups.
 # If you want to get rid of a hanging volume, e.g. to test your database init,
 # run `docker-compose rm -v`. Note that this will remove ALL of your data, so
 # be extra sure you've made a stable backup somewhere.
 volumes:
   plateshare-db:
+  plateshare-node-modules:

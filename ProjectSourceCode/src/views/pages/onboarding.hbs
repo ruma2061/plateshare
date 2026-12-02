@@ -39,7 +39,7 @@
     <div class="people-list mb-4">
       {{#each profiles}}
         <div class="person-row">
-          <div class="person-name"><span class="profile-avatar" aria-hidden="true">{{> icon person=true}}</span>
+          <div class="person-name">{{#if is_private}}{{> avatar}}{{else}}{{> avatar avatarUrl=avatar_url username=username}}{{/if}}
             <span><a href="/profile/{{username}}">{{#if display_name}}{{display_name}}{{else}}{{username}}{{/if}}</a>
             <small class="d-block text-secondary">@{{username}}{{#if is_private}} · Private{{/if}}</small></span></div>
           {{#if is_following}}<span class="text-success">Following</span>

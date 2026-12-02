@@ -5,8 +5,9 @@
 //   POST /recipes/:id/rate/answer  better | worse | skip -> next question or save
 //
 const { randomUUID } = require('node:crypto');
+const { renderError } = require('../lib/http');
 const {
-  SENTIMENTS, parseSentiment, scoreFor, starsFromScore,
+  SENTIMENTS, parseSentiment,
   startSearch, nextComparison, applyAnswer, skipSearch,
 } = require('./rating');
 const { presentRecipe } = require('./presentation');
@@ -16,17 +17,32 @@ const maxComparisonsPerUser = 20;
 const comparisonIdPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
 function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }) {
-  const fail = (res, status, message) => res.status(status).render('pages/recipe-error', { message });
+  const fail = (req, res, status, message, title = 'Rating unavailable') =>
+    renderError(req, res, { status, title, message });
 
-  // Renumber one thumb group 1..n (closes gaps) and recompute every score in it.
+  // Renumber one thumb group 1..n (closes gaps) and recompute every score in a single statement.
   async function rescoreGroup(t, userId, sentiment) {
-    const rows = await t.any(`SELECT rating_id FROM ratings WHERE user_id = $1 AND sentiment = $2
-      ORDER BY rank_position, created_at, rating_id`, [userId, sentiment]);
-    for (const [index, row] of rows.entries()) {
-      const score = scoreFor(sentiment, index + 1, rows.length);
-      await t.none('UPDATE ratings SET rank_position = $1, score = $2, rating = $3 WHERE rating_id = $4',
-        [index + 1, score, starsFromScore(score), row.rating_id]);
-    }
+    const { low, high } = SENTIMENTS[sentiment];
+    await t.none(`
+      WITH ranked AS (
+        SELECT rating_id,
+          ROW_NUMBER() OVER (ORDER BY rank_position, created_at, rating_id) AS new_rank,
+          COUNT(*) OVER () AS total
+        FROM ratings
+        WHERE user_id = $1 AND sentiment = $2
+      ),
+      scored AS (
+        SELECT rating_id, new_rank,
+          ROUND(($3::numeric + ($4::numeric - $3::numeric) * ((total - new_rank + 0.5) / total))::numeric, 1) AS new_score
+        FROM ranked
+      )
+      UPDATE ratings r
+      SET rank_position = s.new_rank,
+          score = s.new_score,
+          rating = LEAST(5, GREATEST(1, ROUND(s.new_score / 2.0)::int))
+      FROM scored s
+      WHERE r.rating_id = s.rating_id`,
+    [userId, sentiment, low, high]);
   }
 
   function withRatingLock(userId, operation) {
@@ -93,10 +109,9 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
       if (comparison.step !== step) return questionUrl(req, id);
       const current = comparison.state;
       const list = await listRankedRecipes(t, userId, req.recipeId, current.sentiment);
-      const knownIds = new Set(current.list);
-      const retained = list.filter(id => knownIds.has(id));
-      // Additions leave earlier answers valid. A reordered or missing recipe invalidates their bounds.
-      const changed = retained.length !== current.list.length || retained.some((id, index) => id !== current.list[index]);
+      // Any addition, removal, or reordering in the sentiment group invalidates prior bounds.
+      const changed = list.length !== current.list.length
+        || list.some((recipeId, index) => recipeId !== current.list[index]);
       const search = changed
         ? { ...current, list, ...startSearch(list.length), rankingsChanged: true }
         : updateSearch({ ...current, rankingsChanged: false });
@@ -117,23 +132,30 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
 
     let sentiment;
     try {
-      sentiment = parseSentiment(req.body.sentiment);
+      sentiment = parseSentiment(req.body?.sentiment);
     } catch (error) {
-      return fail(res, 400, error.message);
+      return fail(req, res, 400, error.message, 'Invalid rating');
     }
     const destination = await withRatingLock(userId, async t => {
       // Only compare against recipes the user can still see, best to worst.
       const list = await listRankedRecipes(t, userId, req.recipeId, sentiment);
-      const search = { sentiment, list, ...startSearch(list.length), returnToOnboarding: req.body.returnTo === '/onboarding/taste' };
+      const search = { sentiment, list, ...startSearch(list.length), returnToOnboarding: req.body?.returnTo === '/onboarding/taste' };
       if (list.length === 0) {
         await saveRating(t, userId, req.recipeId, search);
         return ratingDestination(req, search);
       }
 
-      await t.none(`DELETE FROM rating_comparisons WHERE comparison_id IN (
-        SELECT comparison_id FROM rating_comparisons WHERE user_id = $1 AND expires_at > statement_timestamp()
-        ORDER BY expires_at DESC, comparison_id OFFSET $2
-      )`, [userId, maxComparisonsPerUser - 1]);
+      // Remove expired comparisons alongside pruning excess active rows for this user.
+      await t.none(`DELETE FROM rating_comparisons
+        WHERE user_id = $1
+          AND (
+            expires_at <= statement_timestamp()
+            OR comparison_id IN (
+              SELECT comparison_id FROM rating_comparisons
+              WHERE user_id = $1 AND expires_at > statement_timestamp()
+              ORDER BY expires_at DESC, comparison_id OFFSET $2
+            )
+          )`, [userId, maxComparisonsPerUser - 1]);
       const id = randomUUID();
       await t.none(`INSERT INTO rating_comparisons (comparison_id, user_id, recipe_id, session_id, state)
         VALUES ($1, $2, $3, $4, $5:json)`, [id, userId, req.recipeId, req.sessionID, search]);
@@ -159,7 +181,8 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
       return res.redirect(303, destination);
     }
     const questionsLeft = Math.ceil(Math.log2(search.high - search.low + 1));
-    res.render('pages/rate', {
+    return res.render('pages/rate', {
+      title: 'Rate Recipe',
       recipe: req.recipe,
       backUrl: search.returnToOnboarding ? '/onboarding/taste' : recipeUrl(req),
       backLabel: search.returnToOnboarding ? 'taste profile' : req.recipe.title,
@@ -177,9 +200,9 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
   }));
 
   router.post('/recipes/:recipeId/rate/answer', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {
-    const { answer, step } = req.body;
+    const { answer, step } = req.body || {};
     if (answer !== 'skip' && answer !== 'better' && answer !== 'worse') {
-      return fail(res, 400, 'Pick which recipe was better, or skip.');
+      return fail(req, res, 400, 'Pick which recipe was better, or skip.', 'Invalid rating answer');
     }
     if (typeof step !== 'string' || !/^\d{1,9}$/.test(step)) return res.redirect(303, recipeUrl(req));
     const destination = await advanceComparison(req, Number(step), search => {

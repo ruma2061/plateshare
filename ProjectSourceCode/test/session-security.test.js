@@ -54,7 +54,7 @@ test('successful login replaces the session ID and rejects replay of the old coo
 test('failed login preserves the current authenticated session', async () => {
   const cookie = await existingSession();
   const response = await login(cookie, 'incorrect-password');
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 401);
   assert.match(await response.text(), /Incorrect username or password/);
   const profile = await fetch(`${site.base}/profile`, {
     redirect: 'manual', headers: { cookie },

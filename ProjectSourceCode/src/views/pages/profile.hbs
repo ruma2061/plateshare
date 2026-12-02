@@ -2,49 +2,32 @@
 <main class="container recipe-page profile-page py-4 py-md-5">
 
   <div class="profile-identity">
-    {{#if profileUser.avatar_url}}
-      <img class="profile-avatar" src="{{profileUser.avatar_url}}"
-        alt="{{profileUser.username}}'s profile photo" referrerpolicy="no-referrer"
-        style="object-fit:cover;" loading="lazy">
+    {{#if canViewContent}}
+      {{> avatar avatarUrl=profileUser.avatar_url initial=profileInitial username=profileUser.username}}
     {{else}}
-      <span class="profile-avatar" aria-hidden="true">{{profileInitial}}</span>
+      {{> avatar initial=profileInitial}}
     {{/if}}
     <div>
-      <h1>{{#if profileUser.display_name}}{{profileUser.display_name}}{{else}}{{profileUser.username}}{{/if}}</h1>
-      <p class="text-secondary mb-0">@{{profileUser.username}} · Member since {{profileUser.member_since}} · {{#if profileUser.is_private}}Private account{{else}}Public account{{/if}}</p>
+      <h1>{{#if canViewContent}}{{#if profileUser.display_name}}{{profileUser.display_name}}{{else}}{{profileUser.username}}{{/if}}{{else}}{{profileUser.username}}{{/if}}</h1>
+      <p class="text-secondary mb-0">@{{profileUser.username}}{{#if canViewContent}}{{#if profileUser.member_since}} · Member since {{profileUser.member_since}}{{/if}}{{/if}} · {{#if profileUser.is_private}}Private account{{else}}Public account{{/if}}</p>
       {{#if canViewContent}}
         {{#if profileUser.bio}}<p class="mt-2 mb-0">{{profileUser.bio}}</p>{{/if}}
       {{/if}}
     </div>
   </div>
 
+  {{#if canViewContent}}
     <div class="profile-connections">
-
-      {{#if canViewContent}}
-
-        <a href="/profile/{{profileUser.username}}/followers"
-          class="text-decoration-none">
-          <strong>{{followersCount}}</strong> Followers
-        </a>
-
-        <a href="/profile/{{profileUser.username}}/following"
-          class="text-decoration-none">
-          <strong>{{followingCount}}</strong> Following
-        </a>
-
-      {{else}}
-
-        <span>
-          <strong>{{followersCount}}</strong> Followers
-        </span>
-
-        <span>
-          <strong>{{followingCount}}</strong> Following
-        </span>
-
-      {{/if}}
-
+      <a href="/profile/{{profileUser.username}}/followers"
+        class="text-decoration-none">
+        <strong>{{followersCount}}</strong> Followers
+      </a>
+      <a href="/profile/{{profileUser.username}}/following"
+        class="text-decoration-none">
+        <strong>{{followingCount}}</strong> Following
+      </a>
     </div>
+  {{/if}}
 
   {{#if isOwnProfile}}
 
@@ -131,35 +114,12 @@
       <div><strong>{{stats.cuisines}}</strong><span>Cuisines tried</span></div>
     </div>
     {{#if isOwnProfile}}<p><a class="recipe-title-link" href="/my-recipes">Your saved recipes ↗</a> <span class="small text-secondary">Only you can see your saved collection.</span></p>{{/if}}
-    <nav class="recipe-tabs mb-4" aria-label="Profile content">
-      <a href="{{postedUrl}}" {{#if isPosted}}class="active" aria-current="page"{{/if}}>Recipes · {{stats.recipes}}</a>
-      <a href="{{ratedUrl}}" {{#if isRated}}class="active" aria-current="page"{{/if}}>Ratings · {{stats.rated}}</a>
-    </nav>
-    {{> recipe-filters}}
-    <p class="small text-secondary">{{recipeCount total}}{{#if hasSearch}} matching “{{q}}”{{/if}}{{#if isRated}} · {{profileUser.username}}’s scores out of 10{{/if}}</p>
-    {{#if recipes.length}}
-      {{#if isRated}}
-        <div class="recipe-ranking">
-          {{#each recipes}}{{> recipe-row recipe=this profileRating=true ratingUsername=@root.profileUser.username}}{{/each}}
-        </div>
-      {{else}}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-          {{#each recipes}}<div class="col">{{> recipe-card recipe=this csrfToken=@root.csrfToken returnTo=@root.returnTo}}</div>{{/each}}
-        </div>
-      {{/if}}
-      {{> recipe-pagination}}
-    {{else}}
-      <section class="recipe-empty text-center p-4 p-md-5">
-        <h2 class="h4">{{#if hasSearch}}No matching recipes{{else if isRated}}No ratings yet{{else}}No recipes shared yet{{/if}}</h2>
-        <p class="text-secondary">{{#if hasSearch}}Try another recipe name, ingredient, or cuisine.{{else if isRated}}Recipes this cook rates will appear here.{{else}}This cook’s recipes will appear here once they share them.{{/if}}</p>
-        {{#if hasSearch}}<a class="btn btn-outline-success" href="{{base}}?view={{view}}">Clear search</a>{{else}}<a class="btn btn-success" href="/recipes">Explore recipes</a>{{/if}}
-      </section>
-    {{/if}}
+    {{> recipe-collection isProfile=true showView=true}}
   {{/if}}
 
   {{#unless canViewContent}}
     <div class="recipe-empty text-center mt-5 p-4 p-md-5">
-      <h4>This account is private</h4>
+      <h2 class="h4">This account is private</h2>
       <p class="text-muted">
         Follow this user to see their recipes and activity.
       </p>

@@ -1,9 +1,12 @@
-function parseProfileDetails(body = {}) {
-  const displayName = typeof body.display_name === 'string' ? body.display_name.trim() : '';
-  const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
-  const avatarUrl = typeof body.avatar_url === 'string' ? body.avatar_url.trim() : '';
+const { isSafeExternalHttpsUrl } = require('../lib/urls');
 
-  if ([displayName, bio, avatarUrl].some(value => value.includes('\0'))) {
+function parseProfileDetails(body) {
+  const input = body || {};
+  const displayName = typeof input.display_name === 'string' ? input.display_name.trim() : '';
+  const bio = typeof input.bio === 'string' ? input.bio.trim() : '';
+  const rawAvatarUrl = typeof input.avatar_url === 'string' ? input.avatar_url.trim() : '';
+
+  if ([displayName, bio, rawAvatarUrl].some(value => value.includes('\0'))) {
     throw new Error('Profile fields cannot contain null characters.');
   }
   if (displayName.length < 2 || displayName.length > 60) {
@@ -12,17 +15,23 @@ function parseProfileDetails(body = {}) {
   if (bio.length > 280) {
     throw new Error('Bio must be 280 characters or less.');
   }
-  if (avatarUrl.length > 2000) {
+  if (rawAvatarUrl.length > 2000) {
     throw new Error('Photo URL is too long.');
   }
-  if (avatarUrl) {
-    let parsed;
-    try { parsed = new URL(avatarUrl); } catch { throw new Error('Enter a valid photo URL.'); }
-    if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+
+  let avatarUrl = null;
+  if (rawAvatarUrl) {
+    try {
+      new URL(rawAvatarUrl);
+    } catch {
+      throw new Error('Enter a valid photo URL.');
+    }
+    avatarUrl = isSafeExternalHttpsUrl(rawAvatarUrl);
+    if (!avatarUrl) {
       throw new Error('Photo URL must be a public HTTPS image URL.');
     }
   }
-  return { displayName, bio: bio || null, avatarUrl: avatarUrl || null };
+  return { displayName, bio: bio || null, avatarUrl };
 }
 
 module.exports = { parseProfileDetails };

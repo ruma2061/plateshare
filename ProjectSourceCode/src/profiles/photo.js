@@ -1,20 +1,12 @@
-const multer = require('multer');
-const { encodeRasterPhoto, MAX_PHOTO_BYTES, PHOTO_TYPES, PHOTO_ERROR } = require('../photos');
+const { encodeRasterPhoto, createImageUpload } = require('../photos');
+const { isSafeExternalHttpsUrl, safeAvatarUrl } = require('../lib/urls');
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 5, parts: 8, fieldSize: 4096 },
-  fileFilter(req, file, callback) {
-    callback(PHOTO_TYPES.has(file.mimetype) ? null : new Error(PHOTO_ERROR), true);
-  },
-}).single('avatar_photo');
-
-function receiveProfilePhoto(req, res, next) {
-  upload(req, res, error => {
-    if (error) req.photoUploadError = PHOTO_ERROR;
-    next();
-  });
-}
+const receiveProfilePhoto = createImageUpload({
+  fieldName: 'avatar_photo',
+  maxFields: 20,
+  maxFieldSize: 4096,
+  errorProp: 'photoUploadError',
+});
 
 async function encodeProfilePhoto(file) {
   const photo = await encodeRasterPhoto(file, { width: 512, height: 512, fit: 'cover' });
@@ -22,7 +14,11 @@ async function encodeProfilePhoto(file) {
 }
 
 function profilePhotoFields(profileUser) {
-  return { avatarInputUrl: /^https:/i.test(profileUser.avatar_url ?? '') ? profileUser.avatar_url : '' };
+  const safeUrl = safeAvatarUrl(profileUser?.avatar_url);
+  return {
+    avatarInputUrl: isSafeExternalHttpsUrl(safeUrl) ? safeUrl : '',
+    hasProfilePhoto: Boolean(safeUrl),
+  };
 }
 
 module.exports = { receiveProfilePhoto, encodeProfilePhoto, profilePhotoFields };

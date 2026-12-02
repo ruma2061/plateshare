@@ -44,6 +44,8 @@ jobs:
           cache: npm
           cache-dependency-path: ProjectSourceCode/package-lock.json
       - run: npm ci
+      - name: Check JavaScript syntax
+        run: find src test -name '*.js' -print0 | xargs -0 -n 1 node --check
       - name: Initialize the test database
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}

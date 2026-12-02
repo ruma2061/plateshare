@@ -16,11 +16,13 @@
       {{#if ingredients.length}}
         {{#if baseServings}}
           <form method="get" action="/recipes/{{recipe.recipe_id}}/cook#cook-ingredients" id="cook-servings" class="mb-3" autocomplete="off">
-            {{#if servingError}}<div class="alert alert-danger" role="alert">{{servingError}}</div>{{/if}}
+            {{#if servingError}}<div id="servingError" class="alert alert-danger" role="alert">{{servingError}}</div>{{/if}}
             <label class="form-label" for="cook-serving-count">Servings</label>
             <div class="recipe-servings-controls d-flex align-items-center flex-wrap gap-2">
               <input class="form-control" id="cook-serving-count" name="servings" type="number" inputmode="numeric"
-                min="1" max="{{maxServings}}" step="1" required value="{{servings}}" aria-describedby="cook-serving-help">
+                min="1" max="{{maxServings}}" step="1" required value="{{servings}}"
+                aria-describedby="cook-serving-help{{#if servingError}} servingError{{/if}}"
+                {{#if servingError}}aria-invalid="true"{{/if}}>
               <button class="btn btn-success" type="submit">Apply</button>
             </div>
             <p class="form-text" id="cook-serving-help">Original recipe serves {{baseServings}}.</p>

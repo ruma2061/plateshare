@@ -1,25 +1,25 @@
-# PlateShare code review and next-iteration prompt
+# PlateShare code review history and roadmap
 
-The review covered the Express routes and sessions, PostgreSQL schema and migrations, Handlebars pages, browser scripts, and test and Docker setup on `main`. The accompanying pull request improves appearance, adds ingredient search, and fixes problems with photo removal, profile privacy, rating saves, and small-screen layouts.
+## Completed milestones
 
-## Remaining findings
+All findings from the previous iteration review and the subsequent codebase architecture & security audit have been completed on `main` and in the `refactor/codebase-review-fixes` refactor:
 
-| Priority | Finding | Impact |
-| --- | --- | --- |
-| High for hosted use | Express uses the default in-memory session store. [App setup](../ProjectSourceCode/src/app.js) | A server restart signs users out. Multiple app instances cannot share logins or the session state used during rating comparisons. |
-| Medium | The rating flow keeps a single active comparison per browser session. [Rating routes](../ProjectSourceCode/src/recipes/ratingRoutes.js) | Starting another comparison in a second tab can replace the first tab’s progress. |
-| Medium | Recipe presentation applies imported-source cleanup to every recipe. [Recipe presentation](../ProjectSourceCode/src/recipes/presentation.js) | URLs authored by a cook can disappear from the rendered description or directions. The database keeps the original text. |
-| Medium | The recipe form stores ingredient names only. [Create recipe route](../ProjectSourceCode/src/recipes/router.js) · [Recipe form](../ProjectSourceCode/src/views/pages/new-recipe.hbs) | Cooks can enter quantities in the ingredient name, but the app cannot reliably scale those quantities for a different serving count. |
+| Area | Completed implementation |
+| --- | --- |
+| Persistent sessions | PostgreSQL-backed `PostgresSessionStore` (`src/sessions.js`) with `touch()` sliding expiry, null `cookie.expires` fallback, `app_sessions` pruning, and multi-process replica tests (`test/persistent-sessions.test.js`, `test/postgres-replicas.spec.js`). |
+| Multi-tab rating comparisons | Per-comparison UUID rows in `rating_comparisons` (`src/recipes/ratingRoutes.js`) with set-based SQL rescoring, concurrent-insertion refresh handling, and automatic expiry pruning. |
+| Structured ingredients & recipe editing | Author-only `GET`/`POST /recipes/:id/edit` (`src/recipes/compose.js`) with quantity/unit/notes fields, case-insensitive deduplication, cook-mode serving scaling (`src/recipes/cook.js`), and official-only source text cleanup (`src/recipes/presentation.js`). |
+| Discover & Following feeds | Cursor-paginated `/discover` and `/discover/feed` (`src/recipes/discover.js`) respecting visibility rules, plus cook directory search (`/discover/cooks` and `/discover?q=`). |
+| Modular architecture & migrations | Split monolithic `app.js` into `src/routes/auth.js`, `src/profiles/router.js`, `src/recipes/query.js`, `src/lib/*`, and `src/middleware/*`; added tracked transactional migrations (`src/db/migrate.js`, `zz_014_schema_integrity_and_indexes.sql`). |
+| Security & privacy hardening | Added global CSP and security headers (`src/middleware/security.js`), `checkSameOrigin`, `X-CSRF-Token` support, constant-time `401` login, auth rate limiting, public HTTPS URL SSRF checks (`src/lib/urls.js`), 32-bit ID bounds (`parsePositiveInt32`), private profile metadata/count redaction, and global 404/error handlers without stack-trace exposure. |
+| Frontend & accessibility polish | Removed inline `<style>` and unused Bootstrap JS for strict CSP, unified recipe collections and avatar partials, fixed dark-mode contrast and focus rings, and added `node:vm` client script tests (`test/client-scripts.test.js`). |
 
-Discovery already has a scrolling feed proposal. Review that branch alongside the catalog before changing navigation or adding a feed. [Discover pull request #43](https://github.com/ruma2061/plateshare/pull/43)
+## Future roadmap
 
-## Prompt to start the next iteration
+Remaining product and engineering enhancements for future iterations:
 
-> Work in `ruma2061/plateshare` from the latest `main`. Include the appearance and ingredient-search changes in your starting point. Read the existing tests, recipe privacy rules, and Discover pull request #43. Open focused pull requests following the repository’s review process.
->
-> 1. Make sessions survive restarts and work across app instances. Use a shared PostgreSQL-backed session store for hosted use. Verify expiry, login, logout, and rating comparisons across two processes. Document the local and hosted configuration, including how HTTPS proxy settings affect session cookies.
-> 2. Make rating comparisons independent across tabs. Bind each comparison to its recipe and session, keep in-progress comparisons bounded, and verify that interrupted saves can be retried. Cover two tabs rating different recipes without overwriting each other’s progress.
-> 3. Let authors edit their recipes and enter an optional quantity, unit, and note for each ingredient. Preserve existing free-text ingredients and imported recipes. Limit edits to the recipe’s author and retain its ratings, saves, comments, and visibility. Keep source cleanup scoped to imported content so author-written links remain readable.
-> 4. Review PR #43 for Discover changes before adding to the feed. If it is still open, coordinate with that branch. A good next feature is a Following filter that uses the existing recipe visibility rules and provides a way back to the full catalog.
->
-> Verify the complete flow on mobile and desktop in both themes. Run the Node suite and the PostgreSQL integration tests, exercise existing and fresh databases for any migration, and report which checks ran in each pull request.
+1. **Meal planning & grocery lists**: Weekly meal planner linking saved/authored recipes to days and meals, with aggregated shopping lists derived from structured `recipe_ingredients` quantities and units.
+2. **Dedicated avatar photo storage**: Migrate uploaded profile avatars from inline `data:image/jpeg;base64,...` strings in `users.avatar_url` to a `profile_photos` `BYTEA` table and cacheable `/profiles/:username/photo` endpoint (matching `recipe_photos`).
+3. **Case-insensitive usernames**: Add a `LOWER(username)` unique index migration (after resolving any case-colliding existing accounts) and case-insensitive login lookups.
+4. **Full-text / trigram recipe & cook search**: Add `pg_trgm` GIN indexes for fast substring matching as the catalog and user base grow.
+5. **External recipe import**: Optional structured recipe importer (JSON-LD / Schema.org) with per-serving nutrition population and preview before publishing.

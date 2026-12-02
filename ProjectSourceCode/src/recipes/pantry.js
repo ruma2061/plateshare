@@ -1,44 +1,109 @@
-const { presentRecipe } = require('./presentation');
+const { asyncRoute } = require('../lib/http');
+const { parsePageNumber } = require('./query');
 const { recipeVisibility } = require('./visibility');
 
 const PAGE_SIZE = 12;
 const MAX_INGREDIENTS = 8;
 const MAX_SEARCH_LENGTH = 300;
+const MAX_NAME_LENGTH = 100;
 
-async function parsePantryInput(db, raw) {
-  const have = typeof raw === 'string' ? raw.trim() : '';
-  const names = have.split(',').map(name => name.trim()).filter(Boolean);
-  if ((raw !== undefined && typeof raw !== 'string') || have.length > MAX_SEARCH_LENGTH
-      || have.includes('\0') || names.some(name => name.length > 100)) {
-    return { have: have.slice(0, MAX_SEARCH_LENGTH), invalid: true };
+function parsePantryInput(raw) {
+  if (raw !== undefined && typeof raw !== 'string') {
+    return { have: '', names: [], error: 'Enter a single comma-separated list of ingredients.' };
   }
-  // Use PostgreSQL casing both here and when matching recipe ingredients.
-  const normalized = names.length ? await db.any(`SELECT DISTINCT LOWER(name) AS name
-    FROM UNNEST($1::text[]) AS ingredients(name)`, [names]) : [];
-  return { have, names: normalized.map(row => row.name), invalid: normalized.length > MAX_INGREDIENTS };
+  const have = typeof raw === 'string' ? raw.trim() : '';
+  if (have.includes('\0')) {
+    return {
+      have: have.replaceAll('\0', '').slice(0, MAX_SEARCH_LENGTH),
+      names: [],
+      error: 'Ingredient search cannot contain null characters.',
+    };
+  }
+  if (have.length > MAX_SEARCH_LENGTH) {
+    return {
+      have: have.slice(0, MAX_SEARCH_LENGTH),
+      names: [],
+      error: `Ingredient search must be ${MAX_SEARCH_LENGTH} characters or less.`,
+    };
+  }
+  const names = have.split(',').map(name => name.trim()).filter(Boolean);
+  if (names.some(name => name.length > MAX_NAME_LENGTH)) {
+    return {
+      have,
+      names: [],
+      error: `Each ingredient name must be ${MAX_NAME_LENGTH} characters or less.`,
+    };
+  }
+  return { have, names, error: null };
 }
 
-function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
+function registerPantryRoute(router, { db }) {
   router.get('/recipes/pantry', asyncRoute(async (req, res) => {
     const title = 'Cook with what you have';
-    const { have, names, invalid } = await parsePantryInput(db, req.query.have);
-    if (invalid) {
-      return res.status(400).render('pages/pantry', {
-        title, have,
-        error: `Enter up to ${MAX_INGREDIENTS} ingredient names separated by commas.`,
-      });
+    const { have, names, error } = parsePantryInput(req.query.have);
+    if (error) {
+      return res.status(400).render('pages/pantry', { title, have, error });
     }
     if (!names.length) return res.render('pages/pantry', { title, have });
 
     const userId = req.session.user.user_id;
-    const rawPage = req.query.page;
-    const requestedPage = typeof rawPage === 'string' && /^[1-9]\d{0,4}$/.test(rawPage) ? Number(rawPage) : 1;
-    const rows = await db.any(`
-      WITH visible AS (${selectRecipe} WHERE ${recipeVisibility}),
-      pantry AS (SELECT DISTINCT LOWER(name) AS name FROM UNNEST($2::text[]) AS ingredients(name)),
+    const requestedPage = parsePageNumber(req.query.page, 5);
+
+    // Deduplicate and count via PostgreSQL LOWER() in the same round-trip as counting matches.
+    const meta = await db.one(`
+      WITH pantry AS (
+        SELECT DISTINCT LOWER(name) AS name
+        FROM UNNEST($2::text[]) AS ingredients(name)
+      ),
+      pantry_meta AS (
+        SELECT COUNT(*)::int AS ingredient_count FROM pantry
+      )
+      SELECT
+        (SELECT ingredient_count FROM pantry_meta) AS ingredient_count,
+        CASE WHEN (SELECT ingredient_count FROM pantry_meta) > $3 THEN 0
+        ELSE (
+          SELECT COUNT(*)::int FROM recipes r
+          LEFT JOIN users u ON u.user_id = r.user_id
+          WHERE ${recipeVisibility}
+            AND EXISTS (
+              SELECT 1 FROM recipe_ingredients ri
+              JOIN ingredients i ON i.ingredient_id = ri.ingredient_id
+              JOIN pantry p ON LOWER(BTRIM(i.name)) = p.name
+              WHERE ri.recipe_id = r.recipe_id
+            )
+        ) END AS total`,
+    [userId, names, MAX_INGREDIENTS]);
+
+    if (meta.ingredient_count > MAX_INGREDIENTS) {
+      return res.status(400).render('pages/pantry', {
+        title,
+        have,
+        error: `Enter up to ${MAX_INGREDIENTS} ingredient names separated by commas.`,
+      });
+    }
+
+    const total = meta.total;
+    const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const page = Math.min(requestedPage, pageCount);
+    const rows = total === 0 ? [] : await db.any(`
+      WITH pantry AS (
+        SELECT DISTINCT LOWER(name) AS name
+        FROM UNNEST($2::text[]) AS ingredients(name)
+      ),
       recipe_names AS (
-        SELECT DISTINCT ON (ri.recipe_id, LOWER(BTRIM(i.name))) ri.recipe_id, i.name, LOWER(BTRIM(i.name)) AS normalized
-        FROM visible JOIN recipe_ingredients ri USING (recipe_id) JOIN ingredients i USING (ingredient_id)
+        SELECT DISTINCT ON (ri.recipe_id, LOWER(BTRIM(i.name)))
+          ri.recipe_id, i.name, LOWER(BTRIM(i.name)) AS normalized
+        FROM recipes r
+        LEFT JOIN users u ON u.user_id = r.user_id
+        JOIN recipe_ingredients ri ON ri.recipe_id = r.recipe_id
+        JOIN ingredients i ON i.ingredient_id = ri.ingredient_id
+        WHERE ${recipeVisibility}
+          AND EXISTS (
+            SELECT 1 FROM recipe_ingredients ri2
+            JOIN ingredients i2 ON i2.ingredient_id = ri2.ingredient_id
+            JOIN pantry p2 ON LOWER(BTRIM(i2.name)) = p2.name
+            WHERE ri2.recipe_id = r.recipe_id
+          )
         ORDER BY ri.recipe_id, LOWER(BTRIM(i.name)), ri.position NULLS LAST, i.name
       ),
       matches AS (
@@ -48,17 +113,20 @@ function registerPantryRoute(router, { db, selectRecipe, asyncRoute }) {
         GROUP BY recipe_names.recipe_id
         HAVING COUNT(pantry.name) > 0
       )
-      SELECT visible.*, matches.matched, matches.missing
-      FROM visible JOIN matches USING (recipe_id)
-      ORDER BY CARDINALITY(matches.missing), matches.matched DESC, visible.recipe_id DESC
+      SELECT r.recipe_id, r.title, matches.matched, matches.missing
+      FROM matches
+      JOIN recipes r ON r.recipe_id = matches.recipe_id
+      ORDER BY CARDINALITY(matches.missing), matches.matched DESC, r.recipe_id DESC
       LIMIT $3 OFFSET $4`,
-    [userId, names, PAGE_SIZE + 1, (requestedPage - 1) * PAGE_SIZE]);
-    const link = page => '/recipes/pantry?' + new URLSearchParams({ have, page });
+    [userId, names, PAGE_SIZE, (page - 1) * PAGE_SIZE]);
+
+    const link = targetPage => '/recipes/pantry?' + new URLSearchParams({ have, page: String(targetPage) });
     return res.render('pages/pantry', {
       title, have, searched: true,
-      recipes: rows.slice(0, PAGE_SIZE).map(presentRecipe),
-      previousUrl: requestedPage > 1 ? link(requestedPage - 1) : null,
-      nextUrl: rows.length > PAGE_SIZE ? link(requestedPage + 1) : null,
+      recipes: rows,
+      page, pageCount, total,
+      previousUrl: page > 1 ? link(page - 1) : null,
+      nextUrl: page < pageCount ? link(page + 1) : null,
     });
   }));
 }

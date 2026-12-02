@@ -25,8 +25,11 @@ const readIds = html => [...html.matchAll(/data-feed-id="(\d+)"/g)].map(match =>
 test('Discover and Following apply the established privacy rules to each response', async () => {
   const guest = await site.client();
   assert.equal((await guest.request('/discover')).headers.get('location'), '/login');
+  assert.equal((await guest.request('/discover?q=publiccook')).headers.get('location'), '/login');
   for (const path of ['/discover/feed', '/DISCOVER/FEED/']) {
-    assert.equal((await guest.request(path)).status, 401);
+    const res = await guest.request(path);
+    assert.equal(res.status, 401);
+    assert.ok((await res.json()).error);
   }
   const viewer = await site.client(1);
   for (const [url, expected] of [
@@ -35,6 +38,7 @@ test('Discover and Following apply the established privacy rules to each respons
   ]) {
     const response = await viewer.request(url);
     assert.equal(response.status, 200, url);
+    assert.match(response.headers.get('cache-control'), /private/);
     assert.match(response.headers.get('cache-control'), /no-store/);
     assert.deepEqual(readIds(await response.text()), expected, url);
   }
