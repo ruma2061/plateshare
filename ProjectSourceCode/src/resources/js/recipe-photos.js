@@ -7,6 +7,8 @@ function handleUnavailableRecipePhoto(image) {
     image.setAttribute?.('data-fallback-applied', '1');
     image.src = fallback;
     if (image.getAttribute?.('alt')) image.setAttribute?.('alt', 'Illustrative food photo');
+    const credit = image.closest?.('[data-recipe-photo-container]')?.querySelector?.('.photo-credit');
+    if (credit) credit.textContent = 'Illustrative photo';
     return;
   }
   const frame = image.closest('[data-recipe-photo-link], [data-recipe-photo-container]') || image.closest('.recipe-image');

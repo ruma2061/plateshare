@@ -363,7 +363,10 @@ test('recipe-photos.js hides broken avatar photos and reveals fallback placehold
 test('recipe-photos.js swaps broken external recipe photos to data-fallback-src before hiding', () => {
   const docTarget = createEventTarget();
   const card = createElement({ tagName: 'ARTICLE', classNames: ['recipe-card'] });
+  const credit = createElement({ tagName: 'FIGCAPTION', classNames: ['photo-credit'] });
+  credit.textContent = 'Recipe photo source';
   const frame = createElement({ tagName: 'A', attrs: { 'data-recipe-photo-link': '' } });
+  frame.querySelector = sel => sel === '.photo-credit' ? credit : null;
   const photo = createElement({
     tagName: 'IMG',
     attrs: {
@@ -376,7 +379,9 @@ test('recipe-photos.js swaps broken external recipe photos to data-fallback-src 
   photo.complete = false;
   photo.naturalWidth = 0;
   photo.matches = sel => sel === 'img[data-recipe-photo]';
-  photo.closest = sel => sel.includes('data-recipe-photo-link') ? frame : sel === '.recipe-card' ? card : null;
+  photo.closest = sel => (sel.includes('data-recipe-photo-link') || sel.includes('data-recipe-photo-container'))
+    ? frame
+    : sel === '.recipe-card' ? card : null;
 
   const document = {
     addEventListener: docTarget.addEventListener,
@@ -391,6 +396,7 @@ test('recipe-photos.js swaps broken external recipe photos to data-fallback-src 
   docTarget.dispatchEvent(firstErr);
   assert.equal(photo.src, '/resources/images/recipes/pie.jpg');
   assert.equal(photo.getAttribute('alt'), 'Illustrative food photo');
+  assert.equal(credit.textContent, 'Illustrative photo');
   assert.equal(frame.hidden, false);
   assert.equal(card.classList.contains('has-no-photo'), false);
 

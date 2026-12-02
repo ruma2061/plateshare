@@ -320,8 +320,8 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
     scroll-padding-bottom: var(--ps-mobile-nav-clearance);
   }
   .signed-in { padding-bottom: var(--ps-mobile-nav-clearance); }
-  .mobile-navigation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; z-index: 1030; bottom: 0; left: 0; right: 0; background: var(--ps-paper); border-top: 1px solid var(--ps-line); padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom)); }
-  .mobile-navigation a { min-width: 0; min-height: 54px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .15rem; color: var(--ps-muted); text-decoration: none; font-size: .8125rem; text-align: center; }
+  .mobile-navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; z-index: 1030; bottom: 0; left: 0; right: 0; background: var(--ps-paper); border-top: 1px solid var(--ps-line); padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); }
+  .mobile-navigation a { min-width: 0; min-height: 54px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .15rem; color: var(--ps-muted); text-decoration: none; font-size: .75rem; line-height: 1.15; text-align: center; }
   .mobile-navigation a[aria-current] { color: var(--ps-ink); font-weight: 600; }
   .mobile-navigation a[aria-current] .ps-icon { color: var(--ps-accent); }
   .mobile-navigation .ps-icon { width: 22px; height: 22px; }

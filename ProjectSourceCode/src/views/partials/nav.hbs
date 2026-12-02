@@ -33,8 +33,9 @@
 {{#if user}}
   <nav class="mobile-navigation" aria-label="Mobile navigation">
     <a href="/discover" {{#if discoverActive}}aria-current="page"{{/if}}>{{> icon compass=true}}<span>Discover</span></a>
-    <a href="/discover/cooks" {{#if cooksActive}}aria-current="page"{{/if}}>{{> icon people=true}}<span>Find cooks</span></a>
-    <a href="/my-recipes" {{#if libraryActive}}aria-current="page"{{/if}}>{{> icon list=true}}<span>My Recipes</span></a>
+    <a href="/recipes" {{#if recipesActive}}aria-current="page"{{/if}}>{{> icon search=true}}<span>Recipes</span></a>
+    <a href="/discover/cooks" {{#if cooksActive}}aria-current="page"{{/if}}>{{> icon people=true}}<span>Cooks</span></a>
+    <a href="/my-recipes" {{#if libraryActive}}aria-current="page"{{/if}}>{{> icon list=true}}<span>Saved</span></a>
     <a href="/profile" {{#if profileActive}}aria-current="page"{{/if}}>{{> icon person=true}}<span>Profile</span></a>
   </nav>
 {{/if}}
