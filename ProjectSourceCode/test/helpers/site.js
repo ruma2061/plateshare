@@ -1,9 +1,10 @@
 const { createApp } = require('../../src/app');
 const { createCsrfToken } = require('../../src/middleware/csrf');
 
-async function createSite(db) {
+async function createSite(db, appOptions = {}) {
   const app = createApp(db, {
     sessionSecret: 'test-only-session-secret',
+    ...appOptions,
     setupRoutes(appInstance) {
       // Test-only login sets the same session shape as the production login route.
       appInstance.post('/test-login/:id', async (req, res, next) => {

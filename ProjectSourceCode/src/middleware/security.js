@@ -26,6 +26,8 @@ function createAuthRateLimiter({
   enabled = process.env.NODE_ENV !== 'test',
   keyGenerator = req => req.ip || req.socket?.remoteAddress || 'unknown',
   message = 'Too many attempts. Please wait a moment and try again.',
+  // Optional custom response, e.g. to re-render the current page instead of the error page.
+  onLimit,
 } = {}) {
   const hits = new Map();
 
@@ -50,6 +52,7 @@ function createAuthRateLimiter({
     if (entry.count > max) {
       const retryAfterSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
       res.set('Retry-After', String(retryAfterSeconds));
+      if (typeof onLimit === 'function') return onLimit(req, res, { retryAfterSeconds });
       return renderError(req, res, {
         status: 429,
         title: 'Too Many Requests',

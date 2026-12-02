@@ -36,7 +36,7 @@ function localReturnTo(value, fallback) {
   return fallback;
 }
 
-function createRecipeRouter(db, { renderCookDirectory } = {}) {
+function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCooldownMs } = {}) {
   const router = express.Router();
   // Scope authentication setup to these features; login routes remain public.
   router.use(['/recipes', '/my-recipes'], (req, res, next) => {
@@ -178,7 +178,7 @@ function createRecipeRouter(db, { renderCookDirectory } = {}) {
   router.get('/recipes/:recipeId/photo', asyncRoute((req, res) => sendRecipePhoto(db, req, res)));
   router.get('/recipes/:recipeId/cook', loadRecipe, asyncRoute((req, res) => renderCookMode(db, req, res)));
 
-  registerPantryRoute(router, { db });
+  registerPantryRoute(router, { db, verifyCsrf, detectIngredients, scanCooldownMs });
   router.get('/recipes/:recipeId', loadRecipe, asyncRoute((req, res) => renderDetail(req, res)));
 
   router.post('/recipes/:recipeId/save', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {

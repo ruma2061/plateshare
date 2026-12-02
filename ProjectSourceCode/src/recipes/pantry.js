@@ -2,6 +2,7 @@ const { asyncRoute } = require('../lib/http');
 const { presentRecipe } = require('./presentation');
 const { parsePageNumber } = require('./query');
 const { recipeVisibility } = require('./visibility');
+const { registerPantryScanRoute } = require('./pantryScan');
 
 const PAGE_SIZE = 12;
 const MAX_INGREDIENTS = 8;
@@ -16,6 +17,10 @@ const pantrySuggestions = [
 ].map(item => ({ ...item, url: `/recipes/pantry?${new URLSearchParams({ have: item.have })}` }));
 
 function parsePantryInput(raw) {
+  // Repeated `have` fields (the fridge-scan checkboxes) arrive as an array of names.
+  if (Array.isArray(raw) && raw.every(value => typeof value === 'string')) {
+    raw = raw.map(value => value.trim()).filter(Boolean).join(', ');
+  }
   if (raw !== undefined && typeof raw !== 'string') {
     return { have: '', names: [], error: 'Enter a single comma-separated list of ingredients.' };
   }
@@ -45,7 +50,10 @@ function parsePantryInput(raw) {
   return { have, names, error: null };
 }
 
-function registerPantryRoute(router, { db }) {
+function registerPantryRoute(router, { db, verifyCsrf, detectIngredients, scanCooldownMs }) {
+  registerPantryScanRoute(router, {
+    db, verifyCsrf, pantrySuggestions, maxChecked: MAX_INGREDIENTS, detectIngredients, scanCooldownMs,
+  });
   router.get('/recipes/pantry', asyncRoute(async (req, res) => {
     const title = 'Cook with what you have';
     const { have, names, error } = parsePantryInput(req.query.have);
@@ -142,4 +150,4 @@ function registerPantryRoute(router, { db }) {
   }));
 }
 
-module.exports = { registerPantryRoute, parsePantryInput };
+module.exports = { registerPantryRoute, parsePantryInput, MAX_INGREDIENTS };

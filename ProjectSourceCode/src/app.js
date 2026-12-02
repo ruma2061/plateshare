@@ -16,6 +16,9 @@ function createApp(db, {
   sessionStore,
   secureCookies = false,
   trustProxy = false,
+  // Fridge scan: tests inject a stub scanner and turn the per-user cooldown off (0).
+  detectIngredients,
+  scanCooldownMs,
   setupRoutes,
 } = {}) {
   const app = express();
@@ -64,7 +67,11 @@ function createApp(db, {
   app.use(checkSameOrigin);
 
   app.use(createAuthRouter(db, { sessionCookie }));
-  app.use(createRecipeRouter(db, { renderCookDirectory: createCookDirectoryHandler(db) }));
+  app.use(createRecipeRouter(db, {
+    renderCookDirectory: createCookDirectoryHandler(db),
+    detectIngredients,
+    scanCooldownMs,
+  }));
   app.use(createOnboardingRouter(db));
   app.use(createProfileRouter(db));
 
