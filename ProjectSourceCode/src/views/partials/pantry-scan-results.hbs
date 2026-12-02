@@ -1,0 +1,62 @@
+{{!-- Fridge-scan results: renders the `scan` view model from POST /recipes/pantry/scan.
+     Matched ingredients become checkboxes for the existing pantry search (GET /recipes/pantry, field "have").
+     Nothing is submitted until the person picks "Find recipes". --}}
+{{#*inline "scan-tips"}}
+  {{#if tips.length}}
+    <div class="pantry-scan-tips">
+      <p class="pantry-scan-tips-label"><span aria-hidden="true">✨</span> Suggested by AI</p>
+      <ul>
+        {{#each tips}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+  {{/if}}
+{{/inline}}
+<section class="recipe-editor pantry-scan-results mb-4" aria-labelledby="pantry-scan-results-title" data-scan-results>
+  <h2 class="h5 mb-3" id="pantry-scan-results-title" tabindex="-1" data-scan-results-title>Fridge scan results</h2>
+  {{#if (eq scan.status "ok")}}
+    <form action="/recipes/pantry" method="get" data-scan-pick data-max="8">
+      <fieldset aria-describedby="pantry-scan-pick-help">
+        <legend class="h6 mb-1">Ingredients we spotted</legend>
+        <p class="small text-secondary mb-3" id="pantry-scan-pick-help">Check what you actually have, up to 8. Uncheck anything we got wrong.</p>
+        <ul class="pantry-scan-chips">
+          {{#each scan.ingredients}}
+            <li>
+              {{#if matched}}
+                <label class="pantry-scan-chip">
+                  <input type="checkbox" name="have" value="{{catalogName}}"{{#if checked}} checked{{/if}} data-scan-ingredient>
+                  <span class="pantry-scan-chip-name">{{catalogName}}</span>
+                  <span class="pantry-scan-confidence">{{confidence}}<span class="visually-hidden"> confidence</span></span>
+                </label>
+              {{else}}
+                <label class="pantry-scan-chip is-unmatched">
+                  <input type="checkbox" disabled>
+                  <span class="pantry-scan-chip-name">{{detected}}</span>
+                  <span class="pantry-scan-note">not in our catalog</span>
+                </label>
+              {{/if}}
+            </li>
+          {{/each}}
+        </ul>
+      </fieldset>
+      {{> scan-tips tips=scan.tips}}
+      <p class="small mb-2" role="status" data-scan-pick-status></p>
+      <button class="btn btn-success" type="submit">Find recipes</button>
+    </form>
+  {{else}}
+    {{> message message=scan.message error=true}}
+    {{#if scan.ingredients.length}}
+      <p class="small text-secondary mb-2">Here’s what we spotted:</p>
+      <ul class="pantry-scan-chips">
+        {{#each scan.ingredients}}
+          <li>
+            <span class="pantry-scan-chip is-static{{#unless matched}} is-unmatched{{/unless}}">
+              <span class="pantry-scan-chip-name">{{#if matched}}{{catalogName}}{{else}}{{detected}}{{/if}}</span>
+              {{#unless matched}}<span class="pantry-scan-note">not in our catalog</span>{{/unless}}
+            </span>
+          </li>
+        {{/each}}
+      </ul>
+    {{/if}}
+    {{> scan-tips tips=scan.tips}}
+  {{/if}}
+</section>

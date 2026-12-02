@@ -30,7 +30,10 @@ function createApp(db, {
 
   const hbs = handlebars.create({
     extname: 'hbs',
-    helpers: { recipeCount: count => `${count} ${count === 1 ? 'recipe' : 'recipes'}` },
+    helpers: {
+      recipeCount: count => `${count} ${count === 1 ? 'recipe' : 'recipes'}`,
+      eq: (a, b) => a === b,
+    },
     layoutsDir: path.join(__dirname, 'views', 'layouts'),
     partialsDir: path.join(__dirname, 'views', 'partials'),
   });
