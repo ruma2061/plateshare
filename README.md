@@ -123,7 +123,8 @@ to its ingredients catalog. Matched ingredients appear as checkboxes, the most c
 eight are checked for you. Ingredients we don't have in the catalog appear greyed out as
 "not in our catalog". Gemini also adds one or two short cooking ideas under "Suggested by AI". Nothing is
 searched until you choose **Find recipes**, which runs the existing pantry search with the ingredients you
-left checked.
+left checked. Requests use a fixed `seed`, so scanning the same photo again gives the same list; a new photo of
+the same fridge can still differ a little.
 
 **Get a key.** Open [Google AI Studio](https://aistudio.google.com/), create a **new project with no billing
 account attached**, then choose **Get API key**. Use a free-tier project: a project with billing attached

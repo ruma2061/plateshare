@@ -102,8 +102,10 @@ test('happy path: sends the photo and prompt to Gemini and returns cleaned ingre
     { inline_data: { mime_type: 'image/jpeg', data: PHOTO.toString('base64') } },
     { text: PROMPT },
   ]);
-  assert.deepEqual(Object.keys(body.generationConfig), ['responseMimeType', 'responseSchema']);
+  assert.deepEqual(Object.keys(body.generationConfig), ['responseMimeType', 'responseSchema', 'seed']);
   assert.equal(body.generationConfig.responseMimeType, 'application/json');
+  // A fixed seed keeps repeat scans of the same photo consistent.
+  assert.ok(Number.isInteger(body.generationConfig.seed));
   assert.equal(body.generationConfig.responseSchema.type, 'OBJECT');
   assert.deepEqual(body.generationConfig.responseSchema.required, ['ingredients', 'tips']);
 });
