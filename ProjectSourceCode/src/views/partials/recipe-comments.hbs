@@ -15,9 +15,17 @@
     <ul class="list-unstyled">
       {{#each comments}}
         <li class="border-bottom py-3" id="comment-{{comment_id}}">
-          <div class="d-flex flex-wrap gap-2 align-items-baseline mb-2">
-            <a href="{{authorUrl}}" class="fw-semibold">{{username}}</a>
-            <time datetime="{{createdIso}}" class="small text-secondary">{{createdLabel}}</time>
+          <div class="d-flex flex-wrap gap-2 align-items-baseline justify-content-between mb-2">
+            <div class="d-flex flex-wrap gap-2 align-items-baseline">
+              <a href="{{authorUrl}}" class="fw-semibold">{{username}}</a>
+              <time datetime="{{createdIso}}" class="small text-secondary">{{createdLabel}}</time>
+            </div>
+            {{#if canDelete}}
+              <form method="post" action="/recipes/{{../recipe.recipe_id}}/comments/{{comment_id}}/delete" class="m-0">
+                <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+                <button type="submit" class="btn btn-link btn-sm text-danger p-0 comment-delete-btn">Delete</button>
+              </form>
+            {{/if}}
           </div>
           <p class="recipe-comment-body mb-0">{{body}}</p>
         </li>

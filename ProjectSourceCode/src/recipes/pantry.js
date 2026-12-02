@@ -1,4 +1,5 @@
 const { asyncRoute } = require('../lib/http');
+const { presentRecipe } = require('./presentation');
 const { parsePageNumber } = require('./query');
 const { recipeVisibility } = require('./visibility');
 
@@ -6,6 +7,13 @@ const PAGE_SIZE = 12;
 const MAX_INGREDIENTS = 8;
 const MAX_SEARCH_LENGTH = 300;
 const MAX_NAME_LENGTH = 100;
+
+const pantrySuggestions = [
+  { label: 'Chicken, garlic, onion', have: 'chicken, garlic, onion' },
+  { label: 'Eggs, milk, flour', have: 'eggs, milk, flour' },
+  { label: 'Rice, lemon, butter', have: 'rice, lemon, butter' },
+  { label: 'Tomatoes, basil, olive oil', have: 'tomatoes, basil, olive oil' },
+].map(item => ({ ...item, url: `/recipes/pantry?${new URLSearchParams({ have: item.have })}` }));
 
 function parsePantryInput(raw) {
   if (raw !== undefined && typeof raw !== 'string') {
@@ -42,9 +50,9 @@ function registerPantryRoute(router, { db }) {
     const title = 'Cook with what you have';
     const { have, names, error } = parsePantryInput(req.query.have);
     if (error) {
-      return res.status(400).render('pages/pantry', { title, have, error });
+      return res.status(400).render('pages/pantry', { title, have, error, pantrySuggestions });
     }
-    if (!names.length) return res.render('pages/pantry', { title, have });
+    if (!names.length) return res.render('pages/pantry', { title, have, pantrySuggestions });
 
     const userId = req.session.user.user_id;
     const requestedPage = parsePageNumber(req.query.page, 5);
@@ -78,6 +86,7 @@ function registerPantryRoute(router, { db }) {
       return res.status(400).render('pages/pantry', {
         title,
         have,
+        pantrySuggestions,
         error: `Enter up to ${MAX_INGREDIENTS} ingredient names separated by commas.`,
       });
     }
@@ -113,7 +122,8 @@ function registerPantryRoute(router, { db }) {
         GROUP BY recipe_names.recipe_id
         HAVING COUNT(pantry.name) > 0
       )
-      SELECT r.recipe_id, r.title, matches.matched, matches.missing
+      SELECT r.recipe_id, r.title, r.cuisine, r.description, r.prep_time, r.cook_time,
+             r.image_url, r.image_source_url, r.recipe_type, matches.matched, matches.missing
       FROM matches
       JOIN recipes r ON r.recipe_id = matches.recipe_id
       ORDER BY CARDINALITY(matches.missing), matches.matched DESC, r.recipe_id DESC
@@ -122,9 +132,10 @@ function registerPantryRoute(router, { db }) {
 
     const link = targetPage => '/recipes/pantry?' + new URLSearchParams({ have, page: String(targetPage) });
     return res.render('pages/pantry', {
-      title, have, searched: true,
-      recipes: rows,
+      title, have, searched: true, pantrySuggestions,
+      recipes: rows.map(row => presentRecipe(row)),
       page, pageCount, total,
+      firstUrl: page > 1 ? link(1) : null,
       previousUrl: page > 1 ? link(page - 1) : null,
       nextUrl: page < pageCount ? link(page + 1) : null,
     });

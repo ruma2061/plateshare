@@ -12,7 +12,13 @@
 
 {{> recipe-filters showView=showView}}
 {{#unless showView}}
-  <p><a class="recipe-author" href="/recipes/pantry">Cook with what you have</a></p>
+  <div class="pantry-callout">
+    <div>
+      <strong>Have ingredients on hand?</strong>
+      <span class="text-secondary">Match what’s already in your fridge and pantry to recipes you can cook tonight.</span>
+    </div>
+    <a class="btn btn-outline-success btn-sm" href="/recipes/pantry">Cook with what you have</a>
+  </div>
   <nav class="recipe-topics" aria-label="Recipe inspiration">
     {{#each topics}}<a href="{{url}}" {{#if active}}class="active" aria-current="page"{{/if}}>{{label}}</a>{{/each}}
   </nav>

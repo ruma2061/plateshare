@@ -1,3 +1,4 @@
+const { parsePositiveInt32, renderError } = require('../lib/http');
 const { paginateRecipeQuery } = require('./query');
 
 const COMMENT_PAGE_SIZE = 50;
@@ -11,12 +12,12 @@ function parseComment(value) {
   return body;
 }
 
-async function loadComments(db, recipeId, query = {}) {
+async function loadComments(db, recipeId, query = {}, { viewerId = null, recipeOwnerId = null } = {}) {
   const { total, page, pageCount, rows } = await paginateRecipeQuery(db, {
     rawPage: query.commentsPage,
     pageSize: COMMENT_PAGE_SIZE,
     countSql: 'SELECT COUNT(*)::int AS total FROM recipe_comments WHERE recipe_id = $1',
-    rowsSql: `SELECT c.comment_id, c.body, c.created_at, u.username
+    rowsSql: `SELECT c.comment_id, c.user_id, c.body, c.created_at, u.username
       FROM recipe_comments c JOIN users u ON u.user_id = c.user_id
       WHERE c.recipe_id = $1 ORDER BY c.created_at DESC, c.comment_id DESC
       LIMIT $2 OFFSET $3`,
@@ -29,6 +30,7 @@ async function loadComments(db, recipeId, query = {}) {
       authorUrl: `/profile/${encodeURIComponent(row.username)}`,
       createdIso: new Date(row.created_at).toISOString(),
       createdLabel: new Date(row.created_at).toUTCString(),
+      canDelete: Boolean(viewerId && (row.user_id === viewerId || recipeOwnerId === viewerId)),
     })),
     commentCount: total,
     commentsPage: page,
@@ -53,6 +55,31 @@ function registerCommentRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute,
     }
     await db.none('INSERT INTO recipe_comments (recipe_id, user_id, body) VALUES ($1, $2, $3)',
       [req.recipeId, req.session.user.user_id, body]);
+    return res.redirect(303, `/recipes/${req.recipeId}#comments`);
+  }));
+
+  router.post('/recipes/:recipeId/comments/:commentId/delete', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {
+    const commentId = parsePositiveInt32(req.params.commentId);
+    if (!commentId) {
+      return renderError(req, res, { status: 404, title: 'Comment not found', message: 'Comment not found.' });
+    }
+    const viewerId = req.session.user.user_id;
+    const isRecipeOwner = req.recipe.user_id === viewerId;
+    const existing = await db.oneOrNone(
+      'SELECT comment_id, user_id FROM recipe_comments WHERE comment_id = $1 AND recipe_id = $2',
+      [commentId, req.recipeId]
+    );
+    if (!existing) {
+      return renderError(req, res, { status: 404, title: 'Comment not found', message: 'Comment not found.' });
+    }
+    if (existing.user_id !== viewerId && !isRecipeOwner) {
+      return renderError(req, res, {
+        status: 403,
+        title: 'Forbidden',
+        message: 'Only the comment author or recipe author can delete this comment.',
+      });
+    }
+    await db.none('DELETE FROM recipe_comments WHERE comment_id = $1 AND recipe_id = $2', [commentId, req.recipeId]);
     return res.redirect(303, `/recipes/${req.recipeId}#comments`);
   }));
 }

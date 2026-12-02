@@ -40,17 +40,28 @@ function createCookDirectoryHandler(db) {
       );
       const pageCount = Math.max(1, Math.ceil(totalCount / COOKS_PER_PAGE));
       const page = Math.min(requestedPage, pageCount);
-      const profiles = totalCount > 0 ? await db.any(
-        `SELECT username, display_name, is_private
-         FROM users
+      const rawProfiles = totalCount > 0 ? await db.any(
+        `SELECT u.username, u.display_name, u.is_private, u.avatar_url,
+                EXISTS (
+                  SELECT 1 FROM follows f
+                  WHERE f.follower_id = $1 AND f.following_id = u.user_id
+                ) AS is_following
+         FROM users u
          WHERE ${whereClause}
-         ORDER BY (LOWER(username) = LOWER($4)) DESC,
-                  CASE WHEN $4 = '' THEN user_id END DESC,
-                  username
+         ORDER BY (LOWER(u.username) = LOWER($4)) DESC,
+                  CASE WHEN $4 = '' THEN u.user_id END DESC,
+                  u.username
          LIMIT $5 OFFSET $6`,
         [req.session.user.user_id, pattern, handleOnly, search,
           COOKS_PER_PAGE, (page - 1) * COOKS_PER_PAGE]
       ) : [];
+      const profiles = rawProfiles.map(profile => ({
+        username: profile.username,
+        display_name: profile.display_name,
+        is_private: profile.is_private,
+        is_following: Boolean(profile.is_following),
+        avatar_url: (!profile.is_private || profile.is_following) ? safeAvatarUrl(profile.avatar_url) : null,
+      }));
 
       return res.render('pages/find-cooks', {
         title: 'Find Cooks',
@@ -386,20 +397,32 @@ function createProfileRouter(db) {
     }
 
     const isFollowers = kind === 'followers';
-    const users = await db.any(
+    const rawUsers = await db.any(
       isFollowers
-        ? `SELECT u.user_id, u.username
+        ? `SELECT u.user_id, u.username, u.display_name, u.avatar_url, u.is_private,
+                  (u.user_id = $2 OR NOT u.is_private OR EXISTS (
+                    SELECT 1 FROM follows vf WHERE vf.follower_id = $2 AND vf.following_id = u.user_id
+                  )) AS can_view_meta
            FROM follows f
            JOIN users u ON f.follower_id = u.user_id
            WHERE f.following_id = $1
            ORDER BY u.username`
-        : `SELECT u.user_id, u.username
+        : `SELECT u.user_id, u.username, u.display_name, u.avatar_url, u.is_private,
+                  (u.user_id = $2 OR NOT u.is_private OR EXISTS (
+                    SELECT 1 FROM follows vf WHERE vf.follower_id = $2 AND vf.following_id = u.user_id
+                  )) AS can_view_meta
            FROM follows f
            JOIN users u ON f.following_id = u.user_id
            WHERE f.follower_id = $1
            ORDER BY u.username`,
-      [profileUser.user_id]
+      [profileUser.user_id, viewerId]
     );
+    const users = rawUsers.map(u => ({
+      user_id: u.user_id,
+      username: u.username,
+      display_name: u.can_view_meta ? u.display_name : null,
+      avatar_url: u.can_view_meta ? safeAvatarUrl(u.avatar_url) : null,
+    }));
 
     return res.render('pages/follow-list', {
       profileUser: {
@@ -419,14 +442,23 @@ function createProfileRouter(db) {
   router.get('/profile/:username/following', auth, renderFollowList('following'));
 
   router.get('/follow/requests', auth, asyncRoute(async (req, res) => {
-    const requests = await db.any(
-      `SELECT u.user_id, u.username
+    const rawRequests = await db.any(
+      `SELECT u.user_id, u.username, u.display_name, u.avatar_url, u.is_private,
+              (NOT u.is_private OR EXISTS (
+                SELECT 1 FROM follows f WHERE f.follower_id = $1 AND f.following_id = u.user_id
+              )) AS can_view_meta
        FROM follow_requests fr
        JOIN users u ON u.user_id = fr.requester_id
        WHERE fr.recipient_id = $1
        ORDER BY fr.created_at DESC`,
       [req.session.user.user_id]
     );
+    const requests = rawRequests.map(r => ({
+      user_id: r.user_id,
+      username: r.username,
+      display_name: r.can_view_meta ? r.display_name : null,
+      avatar_url: r.can_view_meta ? safeAvatarUrl(r.avatar_url) : null,
+    }));
 
     return res.render('pages/follow-requests', {
       title: 'Follow Requests',

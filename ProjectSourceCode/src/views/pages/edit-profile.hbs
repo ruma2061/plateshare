@@ -1,6 +1,7 @@
 
 <main class="container recipe-page profile-settings py-4 py-md-5">
-  <h1 class="h3">Edit Profile</h1>
+  <a class="recipe-title-link back-link" href="/profile">{{> icon arrow=true}} Back to profile</a>
+  <h1 class="h3 mt-3">Edit Profile</h1>
   {{#if updated}}<div class="alert alert-success" role="status">Your profile has been saved.</div>{{/if}}
   {{#if profileError}}<div class="alert alert-danger" role="alert">{{profileError}}</div>{{/if}}
   <h2 class="h5 mt-4">About You</h2>

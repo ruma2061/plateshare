@@ -7,7 +7,10 @@
       <div class="person-row">
         <a class="person-name" href="/profile/{{this.username}}">
           {{> avatar avatarUrl=this.avatar_url username=this.username}}
-          <strong>{{this.username}}</strong>
+          <span>
+            <strong>{{#if this.display_name}}{{this.display_name}}{{else}}{{this.username}}{{/if}}</strong>
+            {{#if this.display_name}}<small class="d-block text-secondary">@{{this.username}}</small>{{/if}}
+          </span>
         </a>
         <div class="person-actions">
           {{#if ../canRemoveFollowers}}

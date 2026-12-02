@@ -329,3 +329,41 @@ test('cook directory clamps out-of-range pages to total matching cooks', async (
   assert.match(emptyHtml, /No matching cooks/);
   assert.doesNotMatch(emptyHtml, /No more cooks|rel="prev"/);
 });
+
+test('avatars render on Find cooks, follow lists, follow requests, and My Recipes while hiding private avatars', async () => {
+  await db.none(`UPDATE users SET
+      display_name = CASE user_id WHEN 1 THEN 'Alice Chef' WHEN 2 THEN 'Bob Secret' WHEN 3 THEN 'Carol Baker' END,
+      avatar_url = CASE user_id
+        WHEN 1 THEN 'https://example.com/alice.jpg'
+        WHEN 2 THEN 'https://example.com/bob-private.jpg'
+        WHEN 3 THEN 'https://example.com/carol.jpg'
+      END
+    WHERE user_id IN (1, 2, 3)`);
+  await db.none('INSERT INTO follows (follower_id, following_id) VALUES (3, 1)');
+  await db.none('INSERT INTO follow_requests (requester_id, recipient_id) VALUES (2, 1), (3, 2)');
+
+  const alice = await site.client(1);
+  // My Recipes shows viewer's own avatar
+  const libraryHtml = await (await alice.request('/my-recipes')).text();
+  assert.match(libraryHtml, /src="https:\/\/example\.com\/alice\.jpg"/);
+
+  // Find cooks shows public Carol's avatar, hides private non-followed Bob's avatar
+  const cooksHtml = await (await alice.request('/discover/cooks')).text();
+  assert.match(cooksHtml, /src="https:\/\/example\.com\/carol\.jpg"/);
+  assert.doesNotMatch(cooksHtml, /bob-private\.jpg/);
+
+  // Follow lists show authorized followers' avatars
+  const followersHtml = await (await alice.request('/profile/alice/followers')).text();
+  assert.match(followersHtml, /src="https:\/\/example\.com\/carol\.jpg"/);
+  assert.match(followersHtml, /Carol Baker/);
+
+  // Follow requests hide private requester's avatar until followed
+  const requestsHtml = await (await alice.request('/follow/requests')).text();
+  assert.match(requestsHtml, /bob/);
+  assert.doesNotMatch(requestsHtml, /bob-private\.jpg/);
+
+  // Once Alice follows Bob, Bob's avatar becomes visible to Alice in Find cooks
+  await db.none('INSERT INTO follows (follower_id, following_id) VALUES (1, 2)');
+  const cooksAfterFollow = await (await alice.request('/discover/cooks')).text();
+  assert.match(cooksAfterFollow, /src="https:\/\/example\.com\/bob-private\.jpg"/);
+});

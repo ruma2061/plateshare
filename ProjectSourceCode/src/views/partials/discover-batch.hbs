@@ -11,10 +11,10 @@
         {{#if authorUrl}}
           <p class="feed-byline">
             <a href="{{authorUrl}}" class="recipe-author" data-feed-recipe-link>{{#if cook_name}}{{cook_name}}{{else}}{{author}}{{/if}}</a>
-            {{#if cuisine}}<span>{{cuisine}}</span>{{/if}}
+            <span>{{#if cuisine}}{{cuisine}}{{else}}{{categoryName}}{{/if}}</span>
           </p>
-        {{else if cuisine}}
-          <p class="feed-byline">{{cuisine}}</p>
+        {{else}}
+          <p class="feed-byline">{{#if cuisine}}{{cuisine}}{{else}}{{categoryName}}{{/if}}</p>
         {{/if}}
         <h2 id="feed-title-{{recipe_id}}">
           <a class="recipe-title-link" href="/recipes/{{recipe_id}}" data-feed-recipe-link>{{title}}</a>

@@ -1,8 +1,20 @@
 <main class="container recipe-page recipe-detail recipe-cook py-4 py-md-5">
-  <a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}">{{> icon arrow=true}} Back to recipe</a>
-  <header class="mt-4">
-    <p class="recipe-eyebrow mb-2">Cook mode</p>
-    <h1>{{recipe.title}}</h1>
+  <a class="recipe-title-link back-link" href="/recipes/{{recipe.recipe_id}}">{{> icon arrow=true}} Back to recipe</a>
+  <header class="cook-header mt-4">
+    {{#if recipe.image_url}}
+      <div class="cook-header-photo" data-recipe-photo-container>
+        {{> recipe-photo recipe=recipe className="cook-thumb" eager=true decorative=true}}
+      </div>
+    {{/if}}
+    <div>
+      <p class="recipe-eyebrow mb-2">Cook mode</p>
+      <h1 class="mb-2">{{recipe.title}}</h1>
+      <ul class="recipe-facts mb-0">
+        <li>{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}</li>
+        {{#if recipe.hasTotalTime}}<li>{{recipe.totalMinutes}} min</li>{{/if}}
+        {{#if servingsLabel}}<li>Making {{servingsLabel}}</li>{{/if}}
+      </ul>
+    </div>
   </header>
 
   <nav class="recipe-section-links" aria-label="Cook mode sections">
@@ -25,6 +37,13 @@
                 {{#if servingError}}aria-invalid="true"{{/if}}>
               <button class="btn btn-success" type="submit">Apply</button>
             </div>
+            {{#if servingPresets.length}}
+              <div class="serving-presets mt-2" aria-label="Quick serving scale">
+                {{#each servingPresets}}
+                  <a class="serving-preset{{#if active}} is-active{{/if}}" href="{{url}}" {{#if active}}aria-current="true"{{/if}}>{{label}} ({{count}})</a>
+                {{/each}}
+              </div>
+            {{/if}}
             <p class="form-text" id="cook-serving-help">Original recipe serves {{baseServings}}.</p>
           </form>
           {{> ingredient-list ingredients=ingredients checklistForm="cook-servings"}}

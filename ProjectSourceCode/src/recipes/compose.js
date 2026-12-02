@@ -230,6 +230,17 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
     return renderForm(req, res, { form: { ...form, ingredientRows } });
   }));
   router.post('/recipes/:recipeId/edit', loadRecipe, requireAuthor, receiveRecipePhoto, verifyCsrf, saveRecipe(true));
+
+  router.post('/recipes/:recipeId/delete', verifyCsrf, loadRecipe, requireAuthor, asyncRoute(async (req, res) => {
+    const deleted = await db.oneOrNone(
+      'DELETE FROM recipes WHERE recipe_id = $1 AND user_id = $2 RETURNING recipe_id',
+      [req.recipeId, req.session.user.user_id]
+    );
+    if (!deleted) {
+      return renderError(req, res, { status: 404, title: 'Recipe not found', message: 'Recipe not found.' });
+    }
+    return res.redirect(303, `/profile/${encodeURIComponent(req.session.user.username)}`);
+  }));
 }
 
 module.exports = { registerRecipeComposeRoutes };

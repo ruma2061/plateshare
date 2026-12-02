@@ -2,6 +2,7 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const { verifyCsrf } = require('../middleware/csrf');
 const { asyncRoute } = require('../lib/http');
+const { safeAvatarUrl } = require('../lib/urls');
 const { recipeVisibility } = require('../recipes/visibility');
 const { presentRecipe } = require('../recipes/presentation');
 const { parseProfileDetails } = require('./profile');
@@ -83,8 +84,8 @@ function createOnboardingRouter(db) {
 
   router.get('/onboarding/friends', asyncRoute(async (req, res) => {
     if (await isComplete(req.session.user.user_id)) return res.redirect('/recipes');
-    const profiles = await db.any(
-      `SELECT u.user_id, u.username, u.display_name, u.is_private,
+    const rawProfiles = await db.any(
+      `SELECT u.user_id, u.username, u.display_name, u.is_private, u.avatar_url,
          (f.follower_id IS NOT NULL) AS is_following,
          (fr.requester_id IS NOT NULL) AS request_pending
        FROM users u
@@ -95,6 +96,10 @@ function createOnboardingRouter(db) {
        LIMIT 12`,
       [req.session.user.user_id]
     );
+    const profiles = rawProfiles.map(profile => ({
+      ...profile,
+      avatar_url: (!profile.is_private || profile.is_following) ? safeAvatarUrl(profile.avatar_url) : null,
+    }));
     return res.render('pages/onboarding', {
       title: 'Find cooks to follow',
       isFriends: true,
@@ -110,7 +115,7 @@ function createOnboardingRouter(db) {
   router.get('/onboarding/taste', asyncRoute(async (req, res) => {
     if (await isComplete(req.session.user.user_id)) return res.redirect('/recipes');
     const recipes = await db.any(
-      `SELECT r.recipe_id, r.title, r.image_url, r.recipe_type,
+      `SELECT r.recipe_id, r.title, r.cuisine, r.image_url, r.image_source_url, r.recipe_type,
          COALESCE(u.display_name, u.username, 'PlateShare') AS author
        FROM recipes r
        LEFT JOIN users u ON u.user_id = r.user_id

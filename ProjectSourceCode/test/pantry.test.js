@@ -32,6 +32,8 @@ test('pantry matches ingredient names and lists missing items, with complete mat
   assert.ok(html.includes('One-pot rice'));
   assert.ok(html.indexOf('One-pot rice') < html.indexOf('Lemon rice'));
   assert.match(html, /Lemon rice[\s\S]*Missing[\s\S]*<li>Lemon<\/li>/);
+  assert.match(html, /src="\/resources\/images\/recipes\/rice\.jpg"/);
+  assert.match(html, /data-recipe-photo/);
   assert.doesNotMatch(html, /Carrot soup|Private paella/);
 });
 

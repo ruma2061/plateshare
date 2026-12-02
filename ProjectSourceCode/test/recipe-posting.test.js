@@ -522,3 +522,31 @@ test('edit form prefills safe external HTTPS image URLs and rejects unsafe URLs'
   const editHtml = await (await alice.request(`/recipes/${id}/edit`)).text();
   assert.match(editHtml, /name="image_url"[^>]*value="https:\/\/example\.com\/pasta\.jpg"/);
 });
+
+test('author can delete their own recipe with CSRF while non-owners and official recipes are forbidden', async () => {
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  const id = getNewId(await post(alice, { servings: '4' }));
+
+  await db.none('INSERT INTO saved_recipes (user_id, recipe_id) VALUES (2, $1)', [id]);
+  await db.none('INSERT INTO recipe_comments (recipe_id, user_id, body) VALUES ($1, 2, $2)', [id, 'Great!']);
+
+  // Cook mode exposes quick serving presets and photo
+  const cookHtml = await (await alice.request(`/recipes/${id}/cook`)).text();
+  assert.match(cookHtml, /½× \(2\)/);
+  assert.match(cookHtml, /2× \(8\)/);
+  assert.match(cookHtml, /data-recipe-photo/);
+
+  // Non-owner and missing CSRF are rejected
+  assert.equal((await bob.request(`/recipes/${id}/delete`, { _csrf: bob.token })).status, 403);
+  assert.equal((await alice.request(`/recipes/${id}/delete`, { _csrf: '' })).status, 403);
+  assert.equal((await alice.request('/recipes/1/delete', { _csrf: alice.token })).status, 403);
+
+  // Author deletion succeeds and cascades related rows
+  const deleted = await alice.request(`/recipes/${id}/delete`, { _csrf: alice.token });
+  assert.equal(deleted.status, 303);
+  assert.equal(deleted.headers.get('location'), '/profile/alice');
+  assert.equal(await db.oneOrNone('SELECT recipe_id FROM recipes WHERE recipe_id = $1', [id]), null);
+  assert.equal((await db.one('SELECT COUNT(*)::int AS c FROM recipe_comments WHERE recipe_id = $1', [id])).c, 0);
+  assert.equal((await db.one('SELECT COUNT(*)::int AS c FROM saved_recipes WHERE recipe_id = $1', [id])).c, 0);
+});
