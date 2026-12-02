@@ -36,7 +36,7 @@ test('every seeded catalog recipe has its own real, unique, verified dish photog
   const db = await createDatabase({ seed: true });
   try {
     const recipes = await db.any('SELECT * FROM recipes');
-    assert.ok(recipes.length >= 353, 'Keep all verified photographed catalog recipes');
+    assert.equal(recipes.length, 1427, 'Keep all 1,427 seeded catalog recipes with real photos');
     assert.equal(recipes.filter(row => !row.image_url).length, 0, 'No official catalog recipe may lack a real photo');
     assert.equal(new Set(recipes.map(row => row.image_url)).size, recipes.length, 'Every catalog recipe photo URL must be unique');
 
@@ -64,13 +64,19 @@ test('every seeded catalog recipe has its own real, unique, verified dish photog
     assert.equal(recipes.filter(row => /recipebook\.co\.za/.test(row.image_url)).length, 0, 'No AI-generated scraper photos may remain');
     assert.equal(recipes.find(row => row.recipe_id === 19)?.image_source_url,
       'https://www.allrecipes.com/recipe/236990/chef-johns-barbecue-chicken/');
-    assert.equal(recipes.find(row => row.recipe_id === 310), undefined, 'Dead 403 catalog recipe removed');
-    assert.equal(recipes.find(row => row.recipe_id === 1113), undefined, 'Dead 404 catalog recipe removed');
-    assert.equal(recipes.find(row => row.recipe_id === 397), undefined, 'Illustration-ad cocktail recipe removed');
-    assert.equal(recipes.find(row => row.recipe_id === 409), undefined, 'Sideways stovetop Cookpad recipe removed');
-    assert.equal(recipes.find(row => row.recipe_id === 505), undefined, 'Plain-pasta photo missing chicken marsala removed');
-    assert.equal(recipes.find(row => row.recipe_id === 1147), undefined, 'AI-generated recipebook.co.za scraper recipe removed');
-    assert.equal(recipes.find(row => row.recipe_id === 1379), undefined, 'Wrong-recipe jalapeno mac photo removed');
+    for (const [id, oldBad] of [
+      [310, 'lemonsforlulu.com/wp-content/uploads/2013/11/Butterscotch-Marshmallow-Bites-3.jpg'],
+      [1113, 'navs-online.org/wp-content/uploads/2016/03/Edamame-Burger-min.jpg'],
+      [397, 'foodrepublic.com/img/gallery/elderflower-gin-fizz-cocktail-recipe/intro-import.jpg'],
+      [409, 'img-global.cpcdn.com/recipes/5136735925174272/1200x630cq80/photo.jpg'],
+      [505, 'tm1419_pasta.jpg'],
+      [1147, 'recipebook.co.za/img/all-american-barbecue-sandwiches.jpg'],
+      [1379, 'jalapeno-mac-cheese-070220-md-winner.jpg'],
+    ]) {
+      const rec = recipes.find(row => row.recipe_id === id);
+      assert.ok(rec?.image_url, `Recipe #${id} should have a verified replacement photo`);
+      assert.ok(!rec.image_url.includes(oldBad), `Recipe #${id} must not keep old bad photo`);
+    }
 
     const sorbet = presentRecipe(recipes.find(row => row.title === 'Watermelon And Vodka Sorbet'));
     assert.match(sorbet.image_url ?? '', /^https:\/\/api\.photon\.aremedia\.net\.au\//);
@@ -96,7 +102,7 @@ test('every seeded catalog recipe has its own real, unique, verified dish photog
   } finally { await db.engine.close(); }
 });
 
-test('zz_017 preserves user-interacted inaccurate catalog recipes while clearing bad photos and honoring custom replacements', async () => {
+test('zz_017 replaces inaccurate catalog photos while honoring custom replacements', async () => {
   const { readFile } = require('node:fs/promises');
   const path = require('node:path');
   const db = await createDatabase({ baseOnly: true, seed: true });
@@ -117,24 +123,27 @@ test('zz_017 preserves user-interacted inaccurate catalog recipes while clearing
       'zz_013_catalog_photo_matches.sql',
       'zz_014_schema_integrity_and_indexes.sql',
       'zz_015_catalog_photo_fixes_and_matches.sql',
+      'zz_015_z_catalog_curated_photos.sql',
       'zz_016_verified_real_photos_only.sql',
     ];
     for (const file of pre017) {
       await db.engine.exec(await readFile(path.join(initDir, file), 'utf8'));
     }
-    await db.none("INSERT INTO users (username, password_hash) VALUES ('saver', 'hash')");
-    await db.none('INSERT INTO saved_recipes (user_id, recipe_id) VALUES (1, 397), (1, 1147)');
     await db.none("UPDATE recipes SET image_url = 'https://example.com/custom-mac.jpg' WHERE recipe_id = 1379");
     await db.none("UPDATE recipes SET image_url = 'https://example.com/custom-salsa.jpg' WHERE recipe_id = 1087");
 
     await db.engine.exec(await readFile(path.join(initDir, 'zz_017_catalog_photo_accuracy_fixes.sql'), 'utf8'));
 
-    const saved397 = await db.one('SELECT image_url, image_source_url FROM recipes WHERE recipe_id = 397');
-    assert.deepEqual(saved397, { image_url: null, image_source_url: null }, 'Saved recipe stays in DB with bad illustration cleared');
-    const saved1147 = await db.one('SELECT image_url, image_source_url FROM recipes WHERE recipe_id = 1147');
-    assert.deepEqual(saved1147, { image_url: null, image_source_url: null }, 'Saved recipe stays in DB with AI-generated scraper photo cleared');
-    assert.equal(await db.oneOrNone('SELECT recipe_id FROM recipes WHERE recipe_id = 409'), null, 'Unused sideways stovetop recipe is removed');
-    assert.equal(await db.oneOrNone('SELECT recipe_id FROM recipes WHERE recipe_id = 505'), null, 'Unused inaccurate recipe is removed');
+    const fixed397 = await db.one('SELECT image_url, image_source_url FROM recipes WHERE recipe_id = 397');
+    assert.match(fixed397.image_url, /^https:\/\//);
+    assert.ok(!fixed397.image_url.includes('foodrepublic.com'), 'Bad illustration replaced with real cocktail photo');
+    const fixed1147 = await db.one('SELECT image_url, image_source_url FROM recipes WHERE recipe_id = 1147');
+    assert.match(fixed1147.image_url, /^https:\/\//);
+    assert.ok(!fixed1147.image_url.includes('recipebook.co.za'), 'AI-generated scraper photo replaced with real photo');
+    const fixed409 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 409');
+    assert.ok(!fixed409.image_url.includes('5136735925174272'), 'Sideways stovetop photo replaced');
+    const fixed505 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 505');
+    assert.ok(!fixed505.image_url.includes('tm1419_pasta'), 'Plain-pasta photo replaced');
     const custom1379 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 1379');
     assert.equal(custom1379.image_url, 'https://example.com/custom-mac.jpg', 'Custom replacement photo is preserved');
     const custom1087 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 1087');

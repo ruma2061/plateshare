@@ -1,34 +1,40 @@
 BEGIN;
 
--- Clear inaccurate, non-photo, AI-generated, sideways, or wrong-recipe catalog URLs uncovered during full visual audit:
---   #397: St-Germain liqueur illustration ad, not a real cocktail photograph.
---   #409: Rotated 90 degrees sideways with half the frame occupied by a white stovetop and dial knob.
---   #505: Plain buttered pappardelle close-up with no chicken, marsala gravy, mushrooms, or arugula.
---   #1147: Synthetic AI-generated 1024x1024 scraper image from recipebook.co.za rather than a real dish photo.
---   #1379: Wrong recipe thumbnail (jalapeno-mac-cheese-070220-md-winner.jpg with "Winner!" badge).
+-- Replace inaccurate, non-photo, AI-generated, sideways, or wrong-recipe catalog URLs uncovered during full visual audit:
+--   #397: St-Germain liqueur illustration ad -> verified Elderflower Gin Fizz photograph.
+--   #409: Rotated 90 degrees sideways stovetop shot -> verified shrimp stuffed shells photograph.
+--   #505: Plain buttered pappardelle missing chicken marsala -> verified chicken pappardelle photograph.
+--   #1147: Synthetic AI-generated 1024x1024 scraper image -> verified real barbecue sandwich photograph.
+--   #1379: Wrong recipe thumbnail with "Winner!" badge -> verified Bluegrass Mac 'n' Cheese photograph.
 -- Preserve any custom replacement photo already assigned.
 UPDATE recipes r
-SET image_url = NULL,
-    image_source_url = NULL
+SET image_url = fixes.new_url,
+    image_source_url = fixes.new_source_url
 FROM (VALUES
-  (397, 'https://www.foodrepublic.com/img/gallery/elderflower-gin-fizz-cocktail-recipe/intro-import.jpg'),
-  (409, 'https://img-global.cpcdn.com/recipes/5136735925174272/1200x630cq80/photo.jpg'),
-  (505, 'https://food.fnr.sndimg.com/content/dam/images/food/fullset/2007/2/8/0/tm1419_pasta.jpg.rend.hgtvcom.1280.1280.suffix/1371585593497.webp'),
-  (1147, 'https://recipebook.co.za/img/all-american-barbecue-sandwiches.jpg'),
-  (1379, 'https://del.h-cdn.co/assets/cm/15/10/54f8b683c9b1e_-_jalapeno-mac-cheese-070220-md-winner.jpg')
-) AS bad(recipe_id, bad_url)
-WHERE r.recipe_id = bad.recipe_id
+  (397,
+   'https://www.foodrepublic.com/img/gallery/elderflower-gin-fizz-cocktail-recipe/intro-import.jpg',
+   'https://whimsysoul.com/elderflower-gin-fizz-cocktail/',
+   'https://whimsysoul.com/wp-content/uploads/2020/05/whimsy-soul-elderflower-gin-fizz-cocktail-101-1920x1920.jpg'),
+  (409,
+   'https://img-global.cpcdn.com/recipes/5136735925174272/1200x630cq80/photo.jpg',
+   'https://jehancancook.com/2024/10/shrimp-stuffed-shells/',
+   'https://jehancancook.com/wp-content/uploads/2024/10/Shrimp-Stuffed-Shells-1440x720.jpg'),
+  (505,
+   'https://food.fnr.sndimg.com/content/dam/images/food/fullset/2007/2/8/0/tm1419_pasta.jpg.rend.hgtvcom.1280.1280.suffix/1371585593497.webp',
+   'https://www.savorliving.net/recipe/chicken-pappardelle',
+   'https://static.wixstatic.com/media/234995_b158bc6ac10c40e1917ce8f164d6d3bf~mv2.jpg/v1/fill/w_1000,h_667,al_c,q_85,usm_0.66_1.00_0.01/234995_b158bc6ac10c40e1917ce8f164d6d3bf~mv2.jpg'),
+  (1147,
+   'https://recipebook.co.za/img/all-american-barbecue-sandwiches.jpg',
+   'https://www.tasteofhome.com/recipes/all-american-barbecue-sandwiches/',
+   'https://www.tasteofhome.com/wp-content/uploads/2025/05/All-American-Barbecue-Sandwiches_EXPS_FT25_843_EC_0425_1.jpg'),
+  (1379,
+   'https://del.h-cdn.co/assets/cm/15/10/54f8b683c9b1e_-_jalapeno-mac-cheese-070220-md-winner.jpg',
+   'https://thebluegrasssituation.com/read/pimento-mac-and-cheese/',
+   'https://thebluegrasssituation.com/wp-content/uploads/2017/09/vsco-photo-1.jpg')
+) AS fixes(recipe_id, bad_url, new_source_url, new_url)
+WHERE r.recipe_id = fixes.recipe_id
   AND r.recipe_type = 'official'
-  AND r.image_url = bad.bad_url;
-
--- Remove those official recipes when unphotographed and unused by any cook.
-DELETE FROM recipes r
-WHERE r.recipe_id IN (397, 409, 505, 1147, 1379)
-  AND r.recipe_type = 'official'
-  AND r.image_url IS NULL
-  AND NOT EXISTS (SELECT 1 FROM saved_recipes s WHERE s.recipe_id = r.recipe_id)
-  AND NOT EXISTS (SELECT 1 FROM ratings rt WHERE rt.recipe_id = r.recipe_id)
-  AND NOT EXISTS (SELECT 1 FROM recipe_comments c WHERE c.recipe_id = r.recipe_id);
+  AND r.image_url = fixes.bad_url;
 
 -- Upgrade cropped 16:9 Epicurious URLs to uncropped original dish photographs.
 UPDATE recipes r
