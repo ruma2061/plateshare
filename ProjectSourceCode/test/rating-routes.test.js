@@ -162,10 +162,22 @@ test('tabs sharing a login keep separate comparisons and return destinations', a
     alice.request('/recipes/5/rate', { _csrf: alice.token, sentiment: 'like', returnTo: '/onboarding/taste' }),
     alice.request('/recipes/3/rate', { _csrf: alice.token, sentiment: 'like' }),
   ]);
-  const [onboardingResult, detailResult] = await Promise.all([
-    answerComparison(alice, onboarding.headers.get('location'), 'better'),
-    answerComparison(alice, detail.headers.get('location'), 'worse'),
+  const onboardingLocation = onboarding.headers.get('location');
+  const detailLocation = detail.headers.get('location');
+  assert.notEqual(onboardingLocation, detailLocation);
+  const [firstOnboarding, firstDetail] = await Promise.all([
+    answerComparison(alice, onboardingLocation, 'better'),
+    answerComparison(alice, detailLocation, 'worse'),
   ]);
+  const finish = async (initial, location, answer) => {
+    let res = initial;
+    while (res.headers.get('location') === location) {
+      res = await answerComparison(alice, location, answer);
+    }
+    return res;
+  };
+  const onboardingResult = await finish(firstOnboarding, onboardingLocation, 'better');
+  const detailResult = await finish(firstDetail, detailLocation, 'worse');
   assert.equal(onboardingResult.headers.get('location'), '/onboarding/taste');
   assert.equal(detailResult.headers.get('location'), '/recipes/3#rating');
   assert.deepEqual((await myRatings()).map(row => [row.recipe_id, row.rank_position]), [[5, 1], [4, 2], [3, 3]]);
@@ -305,4 +317,49 @@ test('a comparison refreshes when another tab reorders its existing recipes', as
   assert.equal((await submitAnswer(alice, refreshed, 'worse')).headers.get('location'), originalUrl);
   assert.equal((await answerComparison(alice, originalUrl, 'better')).headers.get('location'), '/recipes/5#rating');
   assert.deepEqual((await myRatings()).map(row => row.recipe_id), [3, 2, 5, 4]);
+});
+
+test('a comparison refreshes when another recipe is concurrently inserted into the same sentiment group', async () => {
+  const alice = await site.client(1);
+  await alice.request('/recipes/4/rate', { _csrf: alice.token, sentiment: 'like' });
+  const originalUrl = (await alice.request('/recipes/5/rate', { _csrf: alice.token, sentiment: 'like' })).headers.get('location');
+  const ratePage = await alice.request(originalUrl);
+  const firstQuestion = await readQuestion(ratePage);
+  assert.match(firstQuestion.html, /<title>Rate Recipe · PlateShare<\/title>/);
+
+  // Concurrently rate recipe 3 in the same 'like' group before answering recipe 5's comparison.
+  const concurrentUrl = (await alice.request('/recipes/3/rate', { _csrf: alice.token, sentiment: 'like' })).headers.get('location');
+  await answerComparison(alice, concurrentUrl, 'better'); // [3, 4]
+
+  const afterAnswer = await submitAnswer(alice, firstQuestion, 'worse');
+  assert.equal(afterAnswer.headers.get('location'), originalUrl);
+  const refreshed = await readQuestion(await alice.request(originalUrl));
+  assert.match(refreshed.html, /Your comparison list changed/);
+  assert.notEqual(refreshed.step, firstQuestion.step);
+
+  // Answer against the refreshed list [3, 4] -> better than both -> [5, 3, 4].
+  let stepRes = await submitAnswer(alice, refreshed, 'better');
+  while (stepRes.headers.get('location') === originalUrl) {
+    stepRes = await answerComparison(alice, originalUrl, 'better');
+  }
+  assert.equal(stepRes.headers.get('location'), '/recipes/5#rating');
+  assert.deepEqual((await myRatings()).map(r => [r.recipe_id, r.score]), [[5, 9.5], [3, 8.5], [4, 7.5]]);
+});
+
+test('starting a new comparison prunes expired comparisons for the current user only', async () => {
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  await alice.request('/recipes/4/rate', { _csrf: alice.token, sentiment: 'like' });
+  await bob.request('/recipes/4/rate', { _csrf: bob.token, sentiment: 'like' });
+  await alice.request('/recipes/5/rate', { _csrf: alice.token, sentiment: 'like' });
+  await bob.request('/recipes/5/rate', { _csrf: bob.token, sentiment: 'like' });
+
+  await db.none("UPDATE rating_comparisons SET expires_at = NOW() - INTERVAL '1 minute' WHERE user_id = 1");
+  await alice.request('/recipes/3/rate', { _csrf: alice.token, sentiment: 'like' });
+
+  const aliceRows = await db.any('SELECT comparison_id, expires_at > NOW() AS active FROM rating_comparisons WHERE user_id = 1');
+  assert.equal(aliceRows.length, 1);
+  assert.equal(aliceRows[0].active, true);
+  const bobRows = await db.any('SELECT comparison_id FROM rating_comparisons WHERE user_id = 2');
+  assert.equal(bobRows.length, 1);
 });

@@ -8,9 +8,34 @@
   const status = photo.querySelector('[data-photo-status]');
   const remove = photo.querySelector('[data-photo-remove]');
   const form = photo.closest('form');
+  const urlInput = form?.querySelector('#avatar_url') || document.getElementById('avatar_url');
   const savedPhoto = preview.getAttribute('src') || '';
+  const hasSavedUpload = savedPhoto.startsWith('data:image/jpeg;base64,');
   let previewUrl;
   let dragDepth = 0;
+
+  function safePreviewUrl(raw) {
+    if (typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) return '';
+      return trimmed;
+    } catch {
+      return '';
+    }
+  }
+
+  function currentSavedOrTypedSource() {
+    if (remove?.checked) return '';
+    if (urlInput) {
+      const rawUrl = urlInput.value.trim();
+      if (rawUrl) return safePreviewUrl(rawUrl);
+      return hasSavedUpload ? savedPhoto : '';
+    }
+    return savedPhoto;
+  }
 
   function showPreview(source) {
     preview.hidden = !source;
@@ -22,7 +47,7 @@
   function resetPreview() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
-    showPreview(remove.checked ? '' : savedPhoto);
+    showPreview(currentSavedOrTypedSource());
   }
 
   function choosePhoto(files) {
@@ -38,7 +63,7 @@
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = URL.createObjectURL(file);
-    remove.checked = false;
+    if (remove) remove.checked = false;
     showPreview(previewUrl);
     status.textContent = `${file.name} is ready. Select Save profile to use this photo.`;
     status.classList.remove('text-danger');
@@ -74,15 +99,48 @@
     }
     choosePhoto(input.files);
   });
+
   function updateRemoval() {
-    if (remove.checked) input.value = '';
+    if (remove?.checked) input.value = '';
     resetPreview();
     status.classList.remove('text-danger');
-    status.textContent = remove.checked ? 'Your photo will be removed when you save.' : 'Your current photo is unchanged.';
+    status.textContent = remove?.checked ? 'Your photo will be removed when you save.' : 'Your current photo is unchanged.';
   }
-  remove.addEventListener('change', updateRemoval);
-  if (remove.checked) updateRemoval();
-  preview.addEventListener('error', () => {
+  if (remove) {
+    remove.addEventListener('change', updateRemoval);
+    if (remove.checked) updateRemoval();
+  }
+
+  function syncUrlPreview() {
+    if (previewUrl) return;
+    const rawUrl = urlInput.value.trim();
+    if (!rawUrl) {
+      resetPreview();
+      status.classList.remove('text-danger');
+      if (remove?.checked) status.textContent = 'Your photo will be removed when you save.';
+      else if (hasSavedUpload) status.textContent = 'Your current photo is unchanged.';
+      else if (savedPhoto) status.textContent = 'Your photo URL will be cleared when you save.';
+      else status.textContent = 'Changes are saved when you select Save profile.';
+      return;
+    }
+    const validUrl = safePreviewUrl(rawUrl);
+    if (!validUrl) {
+      showPreview('');
+      status.classList.add('text-danger');
+      status.textContent = 'Enter a valid HTTPS image URL.';
+      return;
+    }
+    if (remove) remove.checked = false;
+    showPreview(validUrl);
+    status.classList.remove('text-danger');
+    status.textContent = 'Photo URL preview ready. Select Save profile to use this photo.';
+  }
+  if (urlInput) {
+    urlInput.addEventListener('input', syncUrlPreview);
+    urlInput.addEventListener('change', syncUrlPreview);
+  }
+
+  function handlePreviewError() {
     preview.hidden = true;
     placeholder.hidden = false;
     if (previewUrl) {
@@ -90,17 +148,29 @@
       resetPreview();
       status.textContent = 'This photo could not be opened. Choose a different image.';
       status.classList.add('text-danger');
+    } else {
+      status.textContent = 'This photo URL could not be loaded. Check the URL or choose a different photo.';
+      status.classList.add('text-danger');
+    }
+  }
+  preview.addEventListener('error', handlePreviewError);
+  if (!preview.hidden && preview.getAttribute('src') && preview.complete === true && !preview.naturalWidth) {
+    handlePreviewError();
+  }
+
+  form?.addEventListener('submit', () => {
+    const button = form.querySelector('button[type="submit"]');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Saving…';
     }
   });
-  form.addEventListener('submit', () => {
-    const button = form.querySelector('button[type="submit"]');
-    button.disabled = true;
-    button.textContent = 'Saving…';
-  });
   window.addEventListener('pageshow', () => {
-    const button = form.querySelector('button[type="submit"]');
-    button.disabled = false;
-    button.textContent = 'Save profile';
+    const button = form?.querySelector('button[type="submit"]');
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Save profile';
+    }
   });
   window.addEventListener('pagehide', () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);

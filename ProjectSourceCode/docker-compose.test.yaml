@@ -8,6 +8,8 @@ services:
       timeout: 5s
       retries: 20
       start_period: 10s
+    expose:
+      - '5432'
     volumes:
       - lab10-test-db:/var/lib/postgresql/data
       - ./src/init_data:/docker-entrypoint-initdb.d:ro
@@ -22,7 +24,7 @@ services:
     volumes:
       - ./:/repository
       - lab10-test-node-modules:/repository/node_modules
-    command: ['npm', 'test']
+    command: ['sh', '-c', 'node src/db/migrate.js && npm test']
 
 volumes:
   lab10-test-db:

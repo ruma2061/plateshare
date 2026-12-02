@@ -12,7 +12,7 @@
           <input type="hidden" name="_csrf" value="{{../csrfToken}}">
           <input type="hidden" name="step" value="{{../comparisonStep}}">
           <button type="submit" name="answer" value="{{answer}}" class="card recipe-card rate-choice w-100 h-100 p-0 text-start">
-            {{> recipe-photo recipe=item className="rate-choice-photo"}}
+            {{> recipe-photo recipe=item className="rate-choice-photo" decorative=true}}
             <span class="card-body d-block">
               <span class="rate-choice-tag d-block mb-1">{{tag}}</span>
               <span class="h5 d-block mb-0">{{item.title}}</span>

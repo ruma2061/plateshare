@@ -1,0 +1,9 @@
+{{#if avatarUrl}}
+  <img class="profile-avatar profile-avatar-img{{#if className}} {{className}}{{/if}}"
+    src="{{avatarUrl}}"
+    alt="{{#if alt}}{{alt}}{{else if username}}{{username}}'s profile photo{{else}}Profile photo{{/if}}"
+    referrerpolicy="no-referrer" loading="lazy" data-avatar-photo>
+  <span class="profile-avatar{{#if className}} {{className}}{{/if}}" hidden aria-hidden="true" data-avatar-fallback>{{#if initial}}{{initial}}{{else}}{{> icon person=true}}{{/if}}</span>
+{{else}}
+  <span class="profile-avatar{{#if className}} {{className}}{{/if}}" aria-hidden="true">{{#if initial}}{{initial}}{{else}}{{> icon person=true}}{{/if}}</span>
+{{/if}}

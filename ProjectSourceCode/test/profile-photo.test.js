@@ -137,3 +137,60 @@ test('editing settings preserves existing avatar URLs with an uppercase HTTPS sc
   const settings = await (await alice.request('/settings/profile')).text();
   assert.match(settings, /id="avatar_url"[^>]*value="HTTPS:\/\/example.com\/alice.jpg"/);
 });
+
+test('contradictory remove_photo and file upload is rejected with 400 without modifying saved avatar', async () => {
+  const alice = await site.client(1);
+  const response = await alice.request('/profile/details', profileForm(alice, { remove_photo: '1' }));
+  assert.equal(response.status, 400);
+  const html = await response.text();
+  assert.match(html, /not both/i);
+  assert.match(html, /If you selected a photo, choose it again before saving\./);
+  assert.match(html, /<input\b[^>]*name="remove_photo"[^>]*\bchecked\b/);
+  assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, 'https://example.com/alice.jpg');
+});
+
+test('photo re-selection hint only appears when a photo upload was submitted', async () => {
+  const alice = await site.client(1);
+  const textFailure = await alice.request('/profile/details', profileForm(alice, {
+    buffer: null, display_name: 'A',
+  }));
+  assert.equal(textFailure.status, 400);
+  assert.doesNotMatch(await textFailure.text(), /If you selected a photo, choose it again before saving\./);
+
+  const withFileFailure = await alice.request('/profile/details', profileForm(alice, {
+    display_name: 'A',
+  }));
+  assert.equal(withFileFailure.status, 400);
+  assert.match(await withFileFailure.text(), /If you selected a photo, choose it again before saving\./);
+});
+
+test('profile details rejects loopback, private IP, and credentialed avatar URLs while preserving HTTPS', async () => {
+  const alice = await site.client(1);
+  for (const badUrl of [
+    'https://127.0.0.1/alice.jpg',
+    'https://localhost/alice.jpg',
+    'https://169.254.169.254/latest',
+    'https://10.0.0.1/alice.jpg',
+    'https://user:pass@example.com/alice.jpg',
+  ]) {
+    const response = await alice.request('/profile/details', {
+      _csrf: alice.token, display_name: 'Alice Cook', bio: 'Love cooking', avatar_url: badUrl,
+    });
+    assert.equal(response.status, 400, `${badUrl} must be rejected`);
+    assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, 'https://example.com/alice.jpg');
+  }
+
+  const valid = await alice.request('/profile/details', {
+    _csrf: alice.token, display_name: 'Alice Cook', bio: 'Love cooking', avatar_url: 'HTTPS://example.com/upper.jpg',
+  });
+  assert.equal(valid.status, 303);
+  assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, 'HTTPS://example.com/upper.jpg');
+});
+
+test('profile details accepts extra form fields beyond 5 without falsely blaming photo upload', async () => {
+  const alice = await site.client(1);
+  const form = profileForm(alice, { buffer: null });
+  for (let i = 1; i <= 10; i += 1) form.append(`extra_${i}`, `val_${i}`);
+  const response = await alice.request('/profile/details', form);
+  assert.equal(response.status, 303);
+});

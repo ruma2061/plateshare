@@ -3,7 +3,7 @@
   <form action="/discover/cooks" method="GET" class="cook-search" role="search" aria-label="Find cooks">
     <label for="cook-search" class="form-label">Name or username</label>
     <div class="input-group">
-      <input type="search" name="q" id="cook-search" class="form-control" placeholder="Find a cook…" value="{{query}}">
+      <input type="search" name="q" id="cook-search" class="form-control" placeholder="Find a cook…" value="{{query}}" maxlength="100">
       <button type="submit" class="btn btn-success">Search</button>
     </div>
   </form>
@@ -11,7 +11,7 @@
   <div class="cook-list">
     {{#each profiles}}
       <a href="/profile/{{this.username}}" class="cook-card">
-        <span class="profile-avatar" aria-hidden="true">{{> icon person=true}}</span>
+        {{#if this.is_private}}{{> avatar}}{{else}}{{> avatar avatarUrl=this.avatar_url username=this.username}}{{/if}}
         <div class="cook-card-name">
           <strong>{{#if this.display_name}}{{this.display_name}}{{else}}@{{this.username}}{{/if}}</strong>
           {{#if this.is_private}}<span class="profile-status ms-2">Private</span>{{/if}}

@@ -440,3 +440,85 @@ test('Cook mode enforces recipe visibility and tolerates an unknown original ser
   assert.doesNotMatch(html, /name="servings"/);
   assert.match(html, /type="checkbox"/);
 });
+
+test('ingredients deduplicate case-insensitively, ignore trailing blank rows, and validate decimals cleanly', async () => {
+  const alice = await site.client(1);
+
+  const duplicateStructured = await alice.request('/recipes/new', recipeBody({
+    _csrf: alice.token,
+    ...recipe,
+    ingredients: '',
+    'ingredient_name[]': ['Salt', 'salt'],
+    'ingredient_quantity[]': ['1', '2'],
+    'ingredient_unit[]': ['tsp', 'tsp'],
+    'ingredient_notes[]': ['', ''],
+  }));
+  assert.equal(duplicateStructured.status, 400);
+  assert.match(await duplicateStructured.text(), /Combine rows with the same ingredient name/);
+
+  const leadingDot = await alice.request('/recipes/new', recipeBody({
+    _csrf: alice.token,
+    ...recipe,
+    ingredients: '',
+    'ingredient_name[]': ['Salt'],
+    'ingredient_quantity[]': ['.5'],
+    'ingredient_unit[]': ['tsp'],
+    'ingredient_notes[]': [''],
+  }));
+  assert.equal(leadingDot.status, 400);
+  assert.match(await leadingDot.text(), /numbers from 0 to 99999999\.99/);
+
+  const crossSourceId = getNewId(await alice.request('/recipes/new', recipeBody({
+    _csrf: alice.token,
+    ...recipe,
+    ingredients: 'pasta\nGarlic\ngarlic',
+    'ingredient_name[]': ['Pasta', ''],
+    'ingredient_quantity[]': ['0.5', ''],
+    'ingredient_unit[]': ['kg', ''],
+    'ingredient_notes[]': ['dry', ''],
+  })));
+  const savedRows = await db.any(`SELECT i.name, ri.quantity::float AS quantity, ri.unit, ri.notes
+    FROM recipe_ingredients ri JOIN ingredients i USING (ingredient_id)
+    WHERE ri.recipe_id = $1 ORDER BY ri.position`, [crossSourceId]);
+  assert.deepEqual(savedRows, [
+    { name: 'Pasta', quantity: 0.5, unit: 'kg', notes: 'dry' },
+    { name: 'Garlic', quantity: null, unit: null, notes: null },
+  ]);
+
+  const fortyNames = Array.from({ length: 40 }, (_, i) => `Item ${i + 1}`);
+  const fortyBlanks = Array(3).fill('');
+  const maxAllowedId = getNewId(await alice.request('/recipes/new', recipeBody({
+    _csrf: alice.token,
+    ...recipe,
+    ingredients: '',
+    'ingredient_name[]': [...fortyNames, ...fortyBlanks],
+    'ingredient_quantity[]': Array(43).fill(''),
+    'ingredient_unit[]': Array(43).fill(''),
+    'ingredient_notes[]': Array(43).fill(''),
+  })));
+  assert.equal((await db.one('SELECT COUNT(*)::int AS count FROM recipe_ingredients WHERE recipe_id = $1', [maxAllowedId])).count, 40);
+
+  const fortyOne = await alice.request('/recipes/new', recipeBody({
+    _csrf: alice.token,
+    ...recipe,
+    ingredients: '',
+    'ingredient_name[]': [...fortyNames, 'Item 41'],
+    'ingredient_quantity[]': Array(41).fill(''),
+    'ingredient_unit[]': Array(41).fill(''),
+    'ingredient_notes[]': Array(41).fill(''),
+  }));
+  assert.equal(fortyOne.status, 400);
+  assert.match(await fortyOne.text(), /Enter up to 40 ingredients/);
+});
+
+test('edit form prefills safe external HTTPS image URLs and rejects unsafe URLs', async () => {
+  const alice = await site.client(1);
+  for (const unsafeUrl of ['http://example.com/a.jpg', 'https://localhost/a.jpg', 'https://127.0.0.1/a.jpg']) {
+    const bad = await post(alice, { image_url: unsafeUrl });
+    assert.equal(bad.status, 400);
+    assert.match(await bad.text(), /public HTTPS URL/);
+  }
+  const id = getNewId(await post(alice, { image_url: 'https://example.com/pasta.jpg' }));
+  const editHtml = await (await alice.request(`/recipes/${id}/edit`)).text();
+  assert.match(editHtml, /name="image_url"[^>]*value="https:\/\/example\.com\/pasta\.jpg"/);
+});

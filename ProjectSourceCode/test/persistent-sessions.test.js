@@ -129,3 +129,22 @@ test('an untrusted peer cannot get a secure session cookie using a forwarded hea
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('set-cookie'), null);
 });
+
+test('PostgresSessionStore.touch extends session expiry and guards missing cookie.expires', async () => {
+  const store = new PostgresSessionStore(db);
+  const sid = 'touch-test-sid';
+  const initialExpiry = new Date(Date.now() + 60_000);
+  const extendedExpiry = new Date(Date.now() + 3_600_000);
+
+  await new Promise((resolve, reject) => store.set(sid, { cookie: { expires: initialExpiry } }, err => (err ? reject(err) : resolve())));
+  await new Promise((resolve, reject) => store.touch(sid, { cookie: { expires: extendedExpiry } }, err => (err ? reject(err) : resolve())));
+
+  const row = await db.one('SELECT expires_at FROM app_sessions WHERE sid = $1', [sid]);
+  assert.ok(new Date(row.expires_at).getTime() >= extendedExpiry.getTime() - 1000);
+
+  await new Promise((resolve, reject) => store.set('null-expiry-sid', { cookie: { expires: null } }, err => (err ? reject(err) : resolve())));
+  const fallbackRow = await db.one('SELECT expires_at FROM app_sessions WHERE sid = $1', ['null-expiry-sid']);
+  assert.ok(new Date(fallbackRow.expires_at).getTime() > Date.now() + 6 * 24 * 60 * 60 * 1000);
+
+  await db.none('DELETE FROM app_sessions WHERE sid IN ($1, $2)', [sid, 'null-expiry-sid']);
+});

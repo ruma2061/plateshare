@@ -1,34 +1,19 @@
-const multer = require('multer');
-const { encodeRasterPhoto, MAX_PHOTO_BYTES, PHOTO_TYPES, PHOTO_ERROR } = require('../photos');
+const { encodeRasterPhoto, PHOTO_ERROR, createImageUpload } = require('../photos');
+const { isSafeExternalHttpsUrl } = require('../lib/urls');
 const { recipeVisibility } = require('./visibility');
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 180, parts: 182, fieldSize: 45000 },
-  fileFilter(req, file, callback) {
-    req.recipePhotoAttempted = true;
-    const supported = PHOTO_TYPES.has(file.mimetype);
-    if (!supported) req.recipePhotoUploadError = PHOTO_ERROR;
-    callback(null, supported);
-  },
-}).single('recipe_photo');
-
-function receiveRecipePhoto(req, res, next) {
-  upload(req, res, error => {
-    if (error) req.recipePhotoUploadError = PHOTO_ERROR;
-    next();
-  });
-}
+const receiveRecipePhoto = createImageUpload({
+  fieldName: 'recipe_photo',
+  maxFields: 180,
+  maxFieldSize: 45000,
+  errorProp: 'recipePhotoUploadError',
+});
 
 const encodeRecipePhoto = file => encodeRasterPhoto(file, { width: 1600, height: 1600, fit: 'inside' });
 const recipePhotoPath = recipeId => `/recipes/${recipeId}/photo`;
 
 function externalRecipeImageUrl(value) {
-  try {
-    const url = new URL(value);
-    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href;
-  } catch { /* Invalid or empty photo URL. */ }
-  return null;
+  return isSafeExternalHttpsUrl(value);
 }
 
 function localRecipeImageUrl(recipe) {
@@ -56,5 +41,13 @@ async function sendRecipePhoto(db, req, res) {
   return res.type('jpeg').send(Buffer.from(photo.photo_bytes));
 }
 
-module.exports = { receiveRecipePhoto, encodeRecipePhoto, externalRecipeImageUrl,
-  localRecipeImageUrl, recipeImageUrl, storeRecipePhoto, sendRecipePhoto };
+module.exports = {
+  PHOTO_ERROR,
+  receiveRecipePhoto,
+  encodeRecipePhoto,
+  externalRecipeImageUrl,
+  localRecipeImageUrl,
+  recipeImageUrl,
+  storeRecipePhoto,
+  sendRecipePhoto,
+};

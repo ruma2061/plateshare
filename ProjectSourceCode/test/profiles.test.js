@@ -187,3 +187,145 @@ test('Find cooks matches underscores literally in usernames', async () => {
   assert.match(html, /href="\/profile\/home_cook"/);
   assert.doesNotMatch(html, /href="\/profile\/homeXcook"/);
 });
+
+test('private profiles redact display name, bio, avatar, member date, and follow counts from non-followers', async () => {
+  await db.none(
+    `UPDATE users
+     SET display_name = 'Secret Bob Display',
+         bio = 'Secret Bob Bio',
+         avatar_url = 'https://example.com/bob-secret.jpg'
+     WHERE user_id = 2`
+  );
+  await db.none("UPDATE users SET avatar_url = 'https://127.0.0.1/evil.jpg' WHERE user_id = 1");
+  await db.none('INSERT INTO follows (follower_id, following_id) VALUES (3, 2), (2, 3)');
+  await db.none('INSERT INTO follow_requests (requester_id, recipient_id) VALUES (1, 2)');
+
+  const alice = await site.client(1);
+  const privateHtml = await (await alice.request('/profile/bob')).text();
+  assert.match(privateHtml, /This account is private/);
+  assert.doesNotMatch(
+    privateHtml,
+    /Secret Bob Display|Secret Bob Bio|bob-secret\.jpg|<strong>\d+<\/strong>\s*Followers|<strong>\d+<\/strong>\s*Following|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}/
+  );
+
+  // Public profiles also strip unsafe loopback avatar URLs.
+  const ownHtml = await (await alice.request('/profile/alice')).text();
+  assert.doesNotMatch(ownHtml, /127\.0\.0\.1\/evil\.jpg/);
+
+  const bob = await site.client(2);
+  assert.equal((await bob.request('/follow/accept/1', { _csrf: bob.token })).status, 303);
+  const approvedHtml = await (await alice.request('/profile/bob')).text();
+  assert.match(approvedHtml, /Secret Bob Display/);
+  assert.match(approvedHtml, /Secret Bob Bio/);
+  assert.match(approvedHtml, /https:\/\/example\.com\/bob-secret\.jpg/);
+  assert.match(approvedHtml, /<strong>2<\/strong>\s*Followers/);
+  assert.match(approvedHtml, /<strong>1<\/strong>\s*Following/);
+});
+
+test('out-of-range and malformed userId params on follow routes return 400 without 500', async () => {
+  const alice = await site.client(1);
+  for (const path of [
+    '/follow/2147483648',
+    '/follow/accept/9999999999',
+    '/follow/decline/2147483648',
+    '/follow/cancel/2147483648',
+    '/unfollow/2147483648',
+    '/followers/remove/2147483648',
+    '/follow/0',
+    '/follow/not-a-number',
+  ]) {
+    const response = await alice.request(path, { _csrf: alice.token });
+    assert.equal(response.status, 400, `${path} must return 400`);
+  }
+});
+
+test('follow decline, cancel, follower remove, and stale public follow_requests cleanup behave safely', async () => {
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+
+  // Request -> Decline -> subsequent decline returns 404
+  assert.equal((await alice.request('/follow/2', { _csrf: alice.token })).status, 303);
+  assert.equal((await bob.request('/follow/decline/1', { _csrf: bob.token })).status, 303);
+  assert.equal((await db.one('SELECT COUNT(*)::int AS count FROM follow_requests WHERE recipient_id = 2')).count, 0);
+  assert.equal((await db.one('SELECT COUNT(*)::int AS count FROM follows WHERE following_id = 2')).count, 0);
+  assert.equal((await bob.request('/follow/decline/1', { _csrf: bob.token })).status, 404);
+
+  // Request -> Cancel -> subsequent cancel or missing user returns 404
+  assert.equal((await alice.request('/follow/2', { _csrf: alice.token })).status, 303);
+  const cancelled = await alice.request('/follow/cancel/2', { _csrf: alice.token });
+  assert.equal(cancelled.status, 303);
+  assert.equal(cancelled.headers.get('location'), '/profile/bob');
+  assert.equal((await alice.request('/follow/cancel/2', { _csrf: alice.token })).status, 404);
+  assert.equal((await alice.request('/follow/cancel/999', { _csrf: alice.token })).status, 404);
+
+  // Accept -> Remove follower revokes private profile access; self/missing validation works
+  assert.equal((await alice.request('/follow/2', { _csrf: alice.token })).status, 303);
+  assert.equal((await bob.request('/follow/accept/1', { _csrf: bob.token })).status, 303);
+  assert.match(await (await alice.request('/profile/bob')).text(), /Bob private pasta/);
+  const removed = await bob.request('/followers/remove/1', { _csrf: bob.token });
+  assert.equal(removed.status, 303);
+  assert.equal(removed.headers.get('location'), '/profile/bob/followers');
+  assert.doesNotMatch(await (await alice.request('/profile/bob')).text(), /Bob private pasta/);
+  assert.equal((await bob.request('/followers/remove/999', { _csrf: bob.token })).status, 404);
+  assert.equal((await bob.request('/followers/remove/2', { _csrf: bob.token })).status, 400);
+
+  // Stale follow_request on a public user is deleted and replaced by an active follow
+  await db.none('INSERT INTO follow_requests (requester_id, recipient_id) VALUES (1, 3)');
+  const publicFollow = await alice.request('/follow/3', { _csrf: alice.token });
+  assert.equal(publicFollow.status, 303);
+  assert.equal(publicFollow.headers.get('location'), '/profile/carol');
+  assert.equal((await db.one('SELECT COUNT(*)::int AS count FROM follow_requests WHERE requester_id = 1 AND recipient_id = 3')).count, 0);
+  assert.equal((await db.one('SELECT COUNT(*)::int AS count FROM follows WHERE follower_id = 1 AND following_id = 3')).count, 1);
+});
+
+test('followers and following routes enforce privacy, render error pages, and scope remove controls', async () => {
+  await db.none('INSERT INTO follows (follower_id, following_id) VALUES (1, 2), (2, 3)');
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  const carol = await site.client(3);
+
+  for (const path of ['/profile/bob/followers', '/profile/bob/following']) {
+    const denied = await carol.request(path);
+    assert.equal(denied.status, 403);
+    const html = await denied.text();
+    assert.match(html, /<!DOCTYPE html>/);
+    assert.match(html, /This account is private/);
+  }
+
+  const missing = await alice.request('/profile/nonexistent_user/followers');
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /<!DOCTYPE html>/);
+
+  const bobFollowersAsAlice = await (await alice.request('/profile/bob/followers')).text();
+  assert.match(bobFollowersAsAlice, /alice/);
+  assert.doesNotMatch(bobFollowersAsAlice, /\/followers\/remove\//);
+
+  const bobFollowersAsOwner = await (await bob.request('/profile/bob/followers')).text();
+  assert.match(bobFollowersAsOwner, /alice/);
+  assert.match(bobFollowersAsOwner, /action="\/followers\/remove\/1"/);
+
+  const bobFollowingAsOwner = await (await bob.request('/profile/bob/following')).text();
+  assert.match(bobFollowingAsOwner, /carol/);
+  assert.doesNotMatch(bobFollowingAsOwner, /\/followers\/remove\//);
+});
+
+test('cook directory clamps out-of-range pages to total matching cooks', async () => {
+  await db.none(`INSERT INTO users (username, password_hash)
+    SELECT 'clamp_cook' || LPAD(n::text, 2, '0'), 'hash' FROM generate_series(1, 22) n`);
+  const viewer = await site.client(1);
+
+  const clamped = await viewer.request('/discover/cooks?q=clamp_cook&page=9999');
+  assert.equal(clamped.status, 200);
+  const clampedHtml = await clamped.text();
+  assert.match(clampedHtml, /href="\/profile\/clamp_cook22"/);
+  assert.doesNotMatch(clampedHtml, /href="\/profile\/clamp_cook01"/);
+  assert.match(clampedHtml, /rel="prev"/);
+  assert.doesNotMatch(clampedHtml, /page(?:=|&#x3D;)9998/);
+  assert.doesNotMatch(clampedHtml, /rel="next"/);
+
+  const empty = await viewer.request('/discover/cooks?q=no_such_cook_999&page=9999');
+  assert.equal(empty.status, 200);
+  const emptyHtml = await empty.text();
+  assert.match(emptyHtml, /No matching cooks/);
+  assert.doesNotMatch(emptyHtml, /No more cooks|rel="prev"/);
+});

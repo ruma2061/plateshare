@@ -7,8 +7,10 @@
   --ps-ease-spring: cubic-bezier(.3, .7, .4, 1.5);
 }
 
-/* Page to page: a quick fade and lift instead of a hard cut (Chrome, Edge, Safari).
-   The opt-in itself sits in partials/head.hbs so it is read before the page first paints. */
+/* Page to page: a quick fade and lift instead of a hard cut (Chrome, Edge, Safari). */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
 ::view-transition-old(root) { animation: ps-page-out .2s ease-in both; }
 ::view-transition-new(root) { animation: ps-page-in .35s var(--ps-ease-out) both; }
 .site-header { view-transition-name: ps-header; }

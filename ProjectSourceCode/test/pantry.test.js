@@ -1,4 +1,4 @@
-const { test, before, after } = require('node:test');
+const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createDatabase } = require('./helpers/database');
 const { createSite } = require('./helpers/site');
@@ -6,7 +6,12 @@ const { createSite } = require('./helpers/site');
 let db, site;
 before(async () => {
   db = await createDatabase();
+  site = await createSite(db);
+});
+after(async () => { await site?.close(); await db?.engine.close(); });
+beforeEach(async () => {
   await db.engine.exec(`
+    TRUNCATE users, recipes, ingredients RESTART IDENTITY CASCADE;
     INSERT INTO users (username, password_hash, is_private) VALUES ('viewer', 'hash', false), ('privatecook', 'hash', true);
     INSERT INTO recipes (user_id, title, directions) VALUES
       (1, 'One-pot rice', 'Cook'), (1, 'Lemon rice', 'Cook'),
@@ -15,9 +20,7 @@ before(async () => {
     INSERT INTO recipe_ingredients (recipe_id, ingredient_id) VALUES (1, 1), (2, 1), (2, 2), (3, 3), (4, 1);
     INSERT INTO follow_requests (requester_id, recipient_id) VALUES (1, 2);
   `);
-  site = await createSite(db);
 });
-after(async () => { await site?.close(); await db?.engine.close(); });
 
 test('pantry matches ingredient names and lists missing items, with complete matches first', async () => {
   const guest = await site.client();
@@ -86,4 +89,39 @@ test('pagination keeps the ingredient search and does not repeat recipes', async
   assert.match(first, /Weeknight rice 14/);
   assert.doesNotMatch(second, /Weeknight rice 14/);
   assert.match(second, /One-pot rice/);
+
+  const clamped = await viewer.request('/recipes/pantry?have=rice&page=999');
+  assert.equal(clamped.status, 200);
+  const clampedHtml = await clamped.text();
+  assert.match(clampedHtml, /One-pot rice/);
+  assert.match(clampedHtml, /rel="prev"/);
+  assert.doesNotMatch(clampedHtml, /rel="next"/);
+});
+
+test('pantry returns specific validation messages per error type and supports 8 distinct items', async () => {
+  const viewer = await site.client(1);
+
+  const duplicateParam = await viewer.request('/recipes/pantry?have=rice&have=lemon');
+  assert.equal(duplicateParam.status, 400);
+  assert.match(await duplicateParam.text(), /single comma-separated list/);
+
+  const nullByte = await viewer.request('/recipes/pantry?have=rice%00');
+  assert.equal(nullByte.status, 400);
+  assert.match(await nullByte.text(), /null characters/);
+
+  const tooLong = await viewer.request(`/recipes/pantry?have=${'a,'.repeat(151)}`);
+  assert.equal(tooLong.status, 400);
+  assert.match(await tooLong.text(), /300 characters or less/);
+
+  const longItem = await viewer.request(`/recipes/pantry?have=${'a'.repeat(101)}`);
+  assert.equal(longItem.status, 400);
+  assert.match(await longItem.text(), /Each ingredient name must be 100 characters or less/);
+
+  const tooMany = await viewer.request('/recipes/pantry?have=a,b,c,d,e,f,g,h,i');
+  assert.equal(tooMany.status, 400);
+  assert.match(await tooMany.text(), /up to 8 ingredient names/);
+
+  const eightDistinct = await viewer.request('/recipes/pantry?have=rice,RICE,b,c,d,e,f,g,h');
+  assert.equal(eightDistinct.status, 200);
+  assert.match(await eightDistinct.text(), /One-pot rice/);
 });

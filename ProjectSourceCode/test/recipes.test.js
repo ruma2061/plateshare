@@ -114,7 +114,9 @@ test('only an author can edit nutrition and invalid values do not overwrite exis
   assert.equal((await alice.request('/recipes/3/nutrition', { _csrf: alice.token, calories: '900' })).status, 403);
   const bad = await alice.request('/recipes/1/nutrition', { _csrf: alice.token, calories: '-1', protein_g: '12' });
   assert.equal(bad.status, 400);
-  assert.match(await bad.text(), /nonnegative/);
+  const badHtml = await bad.text();
+  assert.match(badHtml, /<title>Garden soup · PlateShare<\/title>/);
+  assert.match(badHtml, /nonnegative/);
   assert.equal(Number((await db.one('SELECT calories FROM recipes WHERE recipe_id = 1')).calories), 180);
   const response = await alice.request('/recipes/1/nutrition', {
     _csrf: alice.token, calories: '230.5', protein_g: '0', carbs_g: '', fat_g: '4.75',
@@ -292,4 +294,46 @@ test('author-written directions and descriptions keep their URLs as escaped text
   assert.ok(html.includes(directions));
   assert.ok(html.includes(description));
   assert.doesNotMatch(html, /Directions have not been added/);
+});
+
+test('unsave does not act as a private recipe existence oracle and negotiates JSON errors', async () => {
+  await db.none('UPDATE users SET is_private = TRUE WHERE user_id = 2');
+  await db.none('INSERT INTO saved_recipes (user_id, recipe_id) VALUES (1, 2)');
+  const guest = await site.client();
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  const jsonHeaders = { Accept: 'application/json' };
+
+  assert.equal((await guest.request('/recipes/1/save', {}, jsonHeaders)).status, 401);
+  assert.equal((await guest.request('/recipes/1/unsave', {}, jsonHeaders)).status, 401);
+
+  for (const token of ['', bob.token]) {
+    const forbiddenSave = await alice.request('/recipes/1/save', { _csrf: token }, jsonHeaders);
+    assert.equal(forbiddenSave.status, 403);
+    assert.ok((await forbiddenSave.json()).error);
+    const forbiddenUnsave = await alice.request('/recipes/1/unsave', { _csrf: token }, jsonHeaders);
+    assert.equal(forbiddenUnsave.status, 403);
+    assert.ok((await forbiddenUnsave.json()).error);
+  }
+
+  for (const invalidId of ['0', '9999999999999', '999']) {
+    const missingSave = await alice.request(`/recipes/${invalidId}/save`, { _csrf: alice.token }, jsonHeaders);
+    assert.equal(missingSave.status, 404);
+    assert.ok((await missingSave.json()).error);
+    const missingUnsave = await alice.request(`/recipes/${invalidId}/unsave`, { _csrf: alice.token }, jsonHeaders);
+    assert.equal(missingUnsave.status, 404);
+    assert.ok((await missingUnsave.json()).error);
+  }
+
+  // Bookmarked hidden recipe can still be unsaved once.
+  const firstUnsave = await alice.request('/recipes/2/unsave', { _csrf: alice.token }, jsonHeaders);
+  assert.equal(firstUnsave.status, 200);
+  assert.deepEqual(await firstUnsave.json(), { isSaved: false });
+
+  // Unbookmarked hidden private recipe now returns 404, indistinguishable from nonexistent recipes.
+  const secondHtml = await alice.request('/recipes/2/unsave', { _csrf: alice.token });
+  assert.equal(secondHtml.status, 404);
+  const secondJson = await alice.request('/recipes/2/unsave', { _csrf: alice.token }, jsonHeaders);
+  assert.equal(secondJson.status, 404);
+  assert.ok((await secondJson.json()).error);
 });

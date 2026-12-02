@@ -16,18 +16,20 @@
     button.addEventListener('animationend', () => button.classList.remove('is-just-saved'), { once: true });
   };
 
-  // Save buttons: the Discover feed saves without reloading (discover.js cancels the submit),
-  // so pop right away there; elsewhere remember the button so it can pop after the reload.
+  // Save buttons: remember non-Discover saves across reloads; Discover dispatches
+  // plateshare:recipe-saved only after its fetch succeeds.
   // Runs even with reduced motion, because the pop itself is turned off in CSS.
   document.addEventListener('submit', event => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !/\/recipes\/\d+\/save$/.test(form.getAttribute('action') || '')) return;
-    if (event.defaultPrevented) {
-      const button = form.querySelector('button');
-      if (button) pop(button);
-    } else {
-      store.set('ps-just-saved', form.getAttribute('action').replace(/\/save$/, '/unsave'));
-    }
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.hasAttribute('data-feed-save')) return;
+    const action = form.getAttribute('action') || '';
+    if (!/\/recipes\/\d+\/save$/.test(action)) return;
+    store.set('ps-just-saved', action.replace(/\/save$/, '/unsave'));
+  });
+
+  document.addEventListener('plateshare:recipe-saved', event => {
+    const button = event.detail?.button || event.target?.querySelector?.('button');
+    if (button) pop(button);
   });
 
   if (reduceMotion) return;
@@ -44,10 +46,11 @@
       setTimeout(done, 8000);
     }
 
-    // 2. Reveal things below the fold as they scroll into view.
+    // 2. Reveal cards/rows below the fold as they scroll into view.
+    // Keep recipe ingredients and directions immediately visible so long sections never stay dim.
     const targets = document.querySelectorAll([
       '.row[class*="row-cols"] > .col', '.feed-post', '.recipe-row', '.cook-card', '.person-row', '.rate-choice',
-      '.recipe-page > section', '.ingredient-panel', '.direction-panel', '.recipe-empty',
+      '.recipe-empty',
     ].join(','));
     const below = [...targets].filter(el => el.getBoundingClientRect().top > window.innerHeight - 40);
     if ('IntersectionObserver' in window && below.length) {
@@ -61,7 +64,7 @@
           // Once it has arrived, hand the element back to its normal hover transitions.
           setTimeout(() => { entry.target.removeAttribute('data-reveal'); entry.target.style.removeProperty('--reveal-delay'); }, 1200);
         }
-      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+      }, { rootMargin: '0px', threshold: 0.01 });
       for (const el of below) {
         el.setAttribute('data-reveal', '');
         observer.observe(el);
@@ -106,7 +109,7 @@
       const link = event.target.closest?.('.recipe-card-photo, .recipe-title-link, .feed-photo-link');
       const card = link?.closest('.recipe-card, .recipe-row, .feed-post');
       const image = card?.querySelector('.recipe-image');
-      if (!image || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      if (!image || image.closest('[hidden]') || document.querySelector('.recipe-hero') || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
       document.querySelectorAll('[style*="ps-recipe-photo"]').forEach(el => { el.style.viewTransitionName = ''; });
       image.style.viewTransitionName = 'ps-recipe-photo';
     });

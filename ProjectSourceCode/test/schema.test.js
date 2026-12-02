@@ -1,6 +1,10 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { readdir } = require('node:fs/promises');
+const path = require('node:path');
 const { createDatabase, applySchema } = require('./helpers/database');
+const { runMigrations } = require('../src/db/migrate');
+
 let db;
 
 before(async () => {
@@ -57,5 +61,46 @@ test('legacy databases gain privacy and follow tables without resetting existing
     assert.equal((await legacy.one('SELECT title FROM recipes WHERE recipe_id = 1')).title, 'Original recipe');
   } finally {
     await legacy.engine.close();
+  }
+});
+
+test('zz_014 adds schema_migrations, image_source_url, and indexes; runMigrations is transactional and idempotent', async () => {
+  const indexes = await db.any(`
+    SELECT indexname FROM pg_indexes
+    WHERE indexname IN (
+      'idx_recipes_created_at_id',
+      'idx_recipes_featured',
+      'idx_recipe_ingredients_ingredient_id',
+      'idx_follow_requests_requester_id'
+    )
+  `);
+  assert.equal(indexes.length, 4);
+
+  const columns = await db.any(
+    "SELECT column_name FROM information_schema.columns WHERE table_name = 'recipes' AND column_name = 'image_source_url'"
+  );
+  assert.equal(columns.length, 1);
+
+  const tables = await db.any(
+    "SELECT table_name FROM information_schema.tables WHERE table_name = 'schema_migrations'"
+  );
+  assert.equal(tables.length, 1);
+
+  const fresh = await createDatabase({ baseOnly: true });
+  try {
+    const migrationFiles = (await readdir(path.join(__dirname, '../src/init_data')))
+      .filter(name => /^zz_.*\.sql$/.test(name))
+      .sort();
+
+    const firstRun = await runMigrations(fresh);
+    assert.deepEqual(firstRun, migrationFiles);
+
+    const recorded = await fresh.any('SELECT filename FROM schema_migrations ORDER BY filename');
+    assert.deepEqual(recorded.map(row => row.filename), migrationFiles);
+
+    const secondRun = await runMigrations(fresh);
+    assert.deepEqual(secondRun, []);
+  } finally {
+    await fresh.engine.close();
   }
 });

@@ -1,10 +1,9 @@
-
-function validateRegistration({ username, password }) {
-  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+function validateRegistration({ username, password } = {}) {
+  if (typeof username !== 'string' || !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
     return 'Username must be 3-20 characters and only use letters, numbers, or underscores.';
   }
 
-  if (password.length < 8) {
+  if (typeof password !== 'string' || password.length < 8 || !password.trim()) {
     return 'Password must be at least 8 characters.';
   }
 

@@ -20,7 +20,7 @@
       <legend class="fs-6 fw-semibold">Profile photo</legend>
       <div class="profile-photo-dropzone" data-photo-dropzone>
         <div class="profile-photo-preview">
-          <img data-photo-preview {{#if profileUser.avatar_url}}src="{{profileUser.avatar_url}}"{{else}}hidden{{/if}} alt="Profile photo preview">
+          <img data-photo-preview {{#if profileUser.avatar_url}}src="{{profileUser.avatar_url}}"{{else}}hidden{{/if}} alt="Profile photo preview" referrerpolicy="no-referrer">
           <span data-photo-placeholder {{#if profileUser.avatar_url}}hidden{{/if}} aria-hidden="true">{{> icon person=true}}</span>
         </div>
         <div class="profile-photo-controls">
@@ -32,10 +32,17 @@
           <p id="photo-status" class="small mb-0 mt-2" role="status" aria-live="polite" data-photo-status>Changes are saved when you select Save profile.</p>
         </div>
       </div>
-      <label class="form-check mt-2">
-        <input type="checkbox" name="remove_photo" value="1" class="form-check-input" data-photo-remove{{#if removePhoto}} checked{{/if}}>
-        <span class="form-check-label">Remove photo when saved</span>
-      </label>
+      {{#if hasProfilePhoto}}
+        <label class="form-check mt-2">
+          <input type="checkbox" name="remove_photo" value="1" class="form-check-input" data-photo-remove{{#if removePhoto}} checked{{/if}}>
+          <span class="form-check-label">Remove photo when saved</span>
+        </label>
+      {{else if removePhoto}}
+        <label class="form-check mt-2">
+          <input type="checkbox" name="remove_photo" value="1" class="form-check-input" data-photo-remove checked>
+          <span class="form-check-label">Remove photo when saved</span>
+        </label>
+      {{/if}}
     </fieldset>
     <div class="mb-3">
       <label for="avatar_url" class="form-label">Or use a photo URL (optional)</label>
@@ -64,9 +71,9 @@
 
       <label class="form-check-label" for="public">
         <strong>Public Account</strong>
-        <p class="text-muted">
+        <span class="d-block text-muted">
           Anyone can follow you and see your public activity.
-        </p>
+        </span>
       </label>
     </div>
 
@@ -82,10 +89,10 @@
 
       <label class="form-check-label" for="private">
         <strong>Private Account</strong>
-        <p class="text-muted">
+        <span class="d-block text-muted">
           New followers require approval before viewing
           your recipes and activity.
-        </p>
+        </span>
       </label>
     </div>
 

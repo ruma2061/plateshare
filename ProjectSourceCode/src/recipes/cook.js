@@ -4,7 +4,7 @@ const amount = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFract
 
 async function renderCookMode(db, req, res) {
   const baseServings = req.recipe.servings;
-  const maxServings = Math.max(1000, baseServings);
+  const maxServings = Math.max(1000, baseServings || 0);
   const input = req.query.servings;
   const invalidServings = baseServings && input !== undefined &&
     (typeof input !== 'string' || !/^\d+$/.test(input) || Number(input) < 1 || Number(input) > maxServings);

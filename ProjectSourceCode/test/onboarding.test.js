@@ -139,3 +139,37 @@ test('returning to onboarding keeps a profile photo uploaded through settings', 
   assert.equal((await saveProfile(newcomer)).status, 303);
   assert.equal((await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url, avatar);
 });
+
+test('onboarding rejects loopback, private IP, HTTP, and credentialed avatar URLs while allowing uppercase HTTPS', async () => {
+  const newcomer = await site.client(1);
+  for (const badUrl of [
+    'https://127.0.0.1/avatar.jpg',
+    'https://localhost/avatar.jpg',
+    'https://10.0.0.5/avatar.jpg',
+    'https://192.168.1.10/avatar.jpg',
+    'https://[::1]/avatar.jpg',
+    'https://user:pass@example.com/avatar.jpg',
+    'http://example.com/avatar.jpg',
+  ]) {
+    const response = await saveProfile(newcomer, { avatar_url: badUrl });
+    assert.equal(response.status, 400, `${badUrl} should be rejected`);
+  }
+
+  const valid = await saveProfile(newcomer, { avatar_url: 'HTTPS://example.com/onboarding.jpg' });
+  assert.equal(valid.status, 303);
+  assert.equal(
+    (await db.one('SELECT avatar_url FROM users WHERE user_id = 1')).avatar_url,
+    'HTTPS://example.com/onboarding.jpg'
+  );
+});
+
+test('onboarding friends continue advances incomplete users and bypasses completed users', async () => {
+  const newcomer = await site.client(1);
+  const existing = await site.client(3);
+  const next = await newcomer.request('/onboarding/friends/continue', { _csrf: newcomer.token });
+  assert.equal(next.status, 303);
+  assert.equal(next.headers.get('location'), '/onboarding/taste');
+  const completed = await existing.request('/onboarding/friends/continue', { _csrf: existing.token });
+  assert.equal(completed.status, 303);
+  assert.equal(completed.headers.get('location'), '/recipes');
+});

@@ -42,7 +42,9 @@ test('invalid bodies are rejected without inserts and valid Unicode is accepted'
   for (const body of ['', ' \t\n ', 'x'.repeat(2001), 'bad\0text']) {
     const response = await alice.request('/recipes/1/comments', { _csrf: alice.token, body });
     assert.equal(response.status, 400);
-    assert.match(await response.text(), /Enter a comment between/);
+    const html = await response.text();
+    assert.match(html, /<title>Soup · PlateShare<\/title>/);
+    assert.match(html, /Enter a comment between/);
   }
   assert.equal((await alice.request('/recipes/1/comments', { _csrf: alice.token })).status, 400);
   assert.equal((await alice.request('/recipes/1/comments', { _csrf: alice.token, 'body[x]': 'text' })).status, 400);
@@ -73,7 +75,9 @@ test('missing recipes and private recipes hide comments and reject writes until 
   for (const id of ['0', '-1', '1oops', '9999999999999', '999', '2']) {
     const page = await alice.request(`/recipes/${id}`);
     assert.equal(page.status, 404);
-    assert.doesNotMatch(await page.text(), /Private discussion/);
+    const pageHtml = await page.text();
+    assert.match(pageHtml, /<title>Recipe not found · PlateShare<\/title>/);
+    assert.doesNotMatch(pageHtml, /Private discussion/);
     assert.equal((await alice.request(`/recipes/${id}/comments`, { _csrf: alice.token, body: 'hello' })).status, 404);
   }
   const bob = await site.client(2);

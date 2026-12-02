@@ -1,7 +1,7 @@
 <main class="container recipe-page recipe-detail py-4 py-md-5">
   <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
   <h1 class="my-3">Cook with what you have</h1>
-  <form action="/recipes/pantry" class="recipe-editor mb-4" role="search" aria-label="Find recipes by pantry ingredients">
+  <form action="/recipes/pantry" method="get" class="recipe-editor mb-4" role="search" aria-label="Find recipes by pantry ingredients">
     {{#if error}}<p class="text-danger" role="alert" id="pantry-error">{{error}}</p>{{/if}}
     <label class="form-label" for="pantry-ingredients">Ingredients you have</label>
     <p class="small text-secondary mb-2" id="pantry-help">Enter up to 8 ingredient names, separated by commas. Names match exactly, regardless of case.</p>
@@ -30,6 +30,16 @@
             </article>
           </div>
         {{/each}}
+      </div>
+    {{else if firstUrl}}
+      <div class="recipe-empty p-4">
+        <h2 class="h5">No more matching recipes</h2>
+        <a class="recipe-author" href="{{firstUrl}}">Back to the first page</a>
+      </div>
+    {{else if previousUrl}}
+      <div class="recipe-empty p-4">
+        <h2 class="h5">No more matching recipes</h2>
+        <a class="recipe-author" href="{{previousUrl}}">Back to previous page</a>
       </div>
     {{else}}
       <p class="recipe-empty p-4">No recipes match these ingredients.</p>
