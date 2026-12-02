@@ -69,7 +69,7 @@ test('normalization keeps distinct ingredient names when PostgreSQL distinguishe
 
 test('pantry rejects malformed ingredient lists and renders an empty result for unmatched names', async () => {
   const viewer = await site.client(1);
-  for (const query of ['have=rice&have=lemon', 'have=a,b,c,d,e,f,g,h,i', 'have=%00']) {
+  for (const query of ['have[a]=rice', 'have=a,b,c,d,e,f,g,h,i', 'have=%00']) {
     assert.equal((await viewer.request('/recipes/pantry?' + query)).status, 400);
   }
   const response = await viewer.request('/recipes/pantry?have=flour');
@@ -104,9 +104,20 @@ test('pagination keeps the ingredient search and does not repeat recipes', async
 test('pantry returns specific validation messages per error type and supports 8 distinct items', async () => {
   const viewer = await site.client(1);
 
-  const duplicateParam = await viewer.request('/recipes/pantry?have=rice&have=lemon');
-  assert.equal(duplicateParam.status, 400);
-  assert.match(await duplicateParam.text(), /single comma-separated list/);
+  // Repeated `have` fields come from the fridge-scan checkboxes and are joined into one list.
+  const repeatedParam = await viewer.request('/recipes/pantry?have=rice&have=lemon');
+  assert.equal(repeatedParam.status, 200);
+  const repeatedHtml = await repeatedParam.text();
+  assert.match(repeatedHtml, /value="rice, lemon"/);
+  assert.match(repeatedHtml, /One-pot rice/);
+
+  const nestedParam = await viewer.request('/recipes/pantry?have[a]=rice');
+  assert.equal(nestedParam.status, 400);
+  assert.match(await nestedParam.text(), /single comma-separated list/);
+
+  const tooManyRepeated = await viewer.request(`/recipes/pantry?${[...'abcdefghi'].map(name => `have=${name}`).join('&')}`);
+  assert.equal(tooManyRepeated.status, 400);
+  assert.match(await tooManyRepeated.text(), /up to 8 ingredient names/);
 
   const nullByte = await viewer.request('/recipes/pantry?have=rice%00');
   assert.equal(nullByte.status, 400);
