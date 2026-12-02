@@ -38,7 +38,8 @@ Git ignores your local `.env` file. The repository includes the example configur
 ### Database migrations
 
 Docker runs `src/init_data/*.sql` automatically only for a **new database**.
-On every container start, `docker-compose.yaml` runs `node src/db/migrate.js && npm start`.
+PlateShare applies pending database migrations before accepting requests when started with
+`npm start` or `node src/index.js`. This also backfills catalog photos on existing Render databases.
 The migration runner (`src/db/migrate.js`) tracks applied `src/init_data/zz_*.sql` files in the `schema_migrations` table and executes any pending migrations transactionally in sorted filename order.
 
 To apply pending migrations manually against an existing database from `ProjectSourceCode`:
@@ -59,7 +60,7 @@ Do not reset the Docker volume to apply upgrades. Future schema changes should b
 
 ### Sessions in production
 
-Run `npm run migrate` before deploying an updated server. Point every web process at the same PostgreSQL database and configure the same long, random `SESSION_SECRET` (at least 16 characters; example placeholders are rejected in production) across instances and restarts.
+The server applies pending migrations at startup. You can also run `npm run migrate` as a pre-deploy step. Point every web process at the same PostgreSQL database and configure the same long, random `SESSION_SECRET` (at least 16 characters; example placeholders are rejected in production) across instances and restarts.
 Sessions are stored in PostgreSQL (`app_sessions`) with sliding expiry updates (`touch()`) and expire after seven days.
 
 Run hosted instances with `NODE_ENV=production` and serve the site over HTTPS.
