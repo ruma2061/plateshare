@@ -104,3 +104,30 @@ test('zz_014 adds schema_migrations, image_source_url, and indexes; runMigration
     await fresh.engine.close();
   }
 });
+
+test('startup migrations backfill missing catalog photos on an existing database', async () => {
+  const legacy = await createDatabase({ baseOnly: true });
+  try {
+    const custom = 'https://example.com/custom-pork-photo.jpg';
+    await legacy.none(`
+      INSERT INTO recipes (recipe_id, title, description, directions, recipe_type, image_url)
+      VALUES
+        (1427, 'Boiled Turnip Greens Recipe',
+          'Source: cookeatshare.com/recipes/boiled-turnip-greens-57220',
+          'Simmer the greens until tender.', 'official', NULL),
+        (1426, 'Pork Tenderloin',
+          'Source: www.cookbooks.com/Recipe-Details.aspx?id=1065504',
+          'Cook and slice the pork.', 'official', $1)
+    `, [custom]);
+
+    const applied = await runMigrations(legacy);
+    assert.ok(applied.includes('zz_015_z_catalog_curated_photos.sql'));
+    const greens = await legacy.one('SELECT image_url, image_source_url FROM recipes WHERE recipe_id = 1427');
+    assert.match(greens.image_url, /^https:\/\/www\.thespruceeats\.com\/thmb\/.+southern-style-turnip-greens/);
+    assert.equal(greens.image_source_url, 'https://www.thespruceeats.com/southern-style-turnip-greens-3061923');
+    assert.equal((await legacy.one('SELECT image_url FROM recipes WHERE recipe_id = 1426')).image_url, custom);
+    assert.deepEqual(await runMigrations(legacy), []);
+  } finally {
+    await legacy.engine.close();
+  }
+});

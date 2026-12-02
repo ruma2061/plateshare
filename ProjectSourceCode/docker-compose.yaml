@@ -27,7 +27,7 @@ services:
     volumes:
       - ./:/home/node/app
       - plateshare-node-modules:/home/node/app/node_modules
-    command: ['sh', '-c', 'npm ci && node src/db/migrate.js && npm start']
+    command: ['sh', '-c', 'npm ci && npm start']
 # This defines our volume(s), which will persist throughout startups.
 # If you want to get rid of a hanging volume, e.g. to test your database init,
 # run `docker-compose rm -v`. Note that this will remove ALL of your data, so

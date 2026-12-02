@@ -1,5 +1,6 @@
 const pgp = require('pg-promise')();
 const { createApp } = require('./app');
+const { runMigrations } = require('./db/migrate');
 const { PostgresSessionStore, pruneExpiredSessionData } = require('./sessions');
 
 const PLACEHOLDER_SECRETS = new Set([
@@ -63,6 +64,8 @@ async function start() {
   const db = pgp(config.dbConfig);
 
   try {
+    const applied = await runMigrations(db);
+    if (applied.length) console.log(`Applied migrations: ${applied.join(', ')}`);
     await pruneExpiredSessionData(db);
   } catch (error) {
     pgp.end();
