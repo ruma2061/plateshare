@@ -10,6 +10,10 @@ const MAX_TIPS = 2;
 const MAX_TIP_WORDS = 20;
 const MAX_NAME_LENGTH = 40;
 const CONFIDENCE_RANK = { low: 0, medium: 1, high: 2 };
+// Gemini samples its answer, and without a seed each call picks a random one, so the same photo
+// could list "seasoning" one time and "nuts" the next. Gemini 3.5 models ignore temperature, topP
+// and topK, so a fixed seed is the remaining way to make repeat scans of a photo agree.
+const GENERATION_SEED = 7;
 
 // Exported so the docs and the PR can quote the exact text the model sees.
 // Naming examples are framed as conversions, not as a list: a first version that listed
@@ -298,7 +302,7 @@ async function detectIngredients(jpegBuffer, {
         { text: PROMPT },
       ],
     }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA },
+    generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, seed: GENERATION_SEED },
   });
 
   const controller = new AbortController();

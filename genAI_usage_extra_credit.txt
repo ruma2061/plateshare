@@ -63,6 +63,12 @@ Gemini's JSON mode is on: generationConfig.responseMimeType is
 high/medium/low, ingredients to 20 and tips to 2. The client still strips
 code fences and validates everything itself.
 
+generationConfig also sets a fixed "seed": 7 (added after the real call in
+section 3, which was sent without it). Gemini 3.5 models ignore temperature,
+topP and topK, and without a seed each call samples differently: the same
+test image gave 4 different lists in 4 calls (5 to 15 items). With the seed
+all 4 calls returned the same list.
+
 ======================================================================
 3. ONE REAL REQUEST AND RESPONSE (from Part A, API key redacted)
 ======================================================================
