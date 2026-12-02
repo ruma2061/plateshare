@@ -1,8 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { existsSync } = require('node:fs');
-const path = require('node:path');
-const { presentRecipe, recipeCopyForDisplay } = require('../src/recipes/presentation');
+const { presentRecipe, recipeCopyForDisplay, classifyRecipe } = require('../src/recipes/presentation');
 const { applySchema, createDatabase } = require('./helpers/database');
 
 test('recipe reading copy hides source metadata and raw URLs without altering useful text', () => {
@@ -15,11 +13,10 @@ test('recipe reading copy hides source metadata and raw URLs without altering us
   assert.equal(recipeCopyForDisplay('Read https://example.com/recipe for more.'), 'Read  for more.');
 });
 
-test('stored recipe photos take priority and missing or unsafe images use category photos', () => {
+test('stored recipe photos take priority and missing or unsafe images stay empty instead of reusing stock photos', () => {
   const title = 'Pasta for dinner';
   const imageUrl = 'https://example.com/dinner.jpg';
   assert.equal(presentRecipe({ title, image_url: imageUrl }).image_url, imageUrl);
-  assert.equal(presentRecipe({ title, image_url: imageUrl }).illustrativePhoto, false);
   for (const image_url of [
     undefined, '', 'javascript:alert(1)', 'data:image/svg+xml,test',
     'https://user:password@example.com/dinner.jpg',
@@ -29,114 +26,155 @@ test('stored recipe photos take priority and missing or unsafe images use catego
     'https://192.168.1.10/dinner.jpg',
   ]) {
     const recipe = presentRecipe({ title, image_url });
-    assert.equal(recipe.image_url, '/resources/images/recipes/pasta.jpg');
-    assert.equal(recipe.illustrativePhoto, true);
+    assert.equal(recipe.image_url, null);
     assert.equal(recipe.photoSource, null);
   }
-  assert.equal(presentRecipe({ title: 'Untitled feast' }).image_url, '/resources/images/recipes/kitchen.jpg');
+  assert.equal(presentRecipe({ title: 'Untitled feast' }).image_url, null);
 });
 
-test('curated catalog photos have a matching source and every other recipe gets a category photo', async () => {
+test('every seeded catalog recipe has its own real, unique, verified dish photograph', async () => {
   const db = await createDatabase({ seed: true });
   try {
     const recipes = await db.any('SELECT * FROM recipes');
-    assert.ok(recipes.length > 1000, 'Verify the complete imported catalog');
-    const pictured = recipes.filter(row => row.image_url);
-    assert.ok(pictured.length >= 347, 'Include the verified catalog photo batches');
+    assert.equal(recipes.length, 1427, 'Keep all 1,427 seeded catalog recipes with real photos');
+    assert.equal(recipes.filter(row => !row.image_url).length, 0, 'No official catalog recipe may lack a real photo');
+    assert.equal(new Set(recipes.map(row => row.image_url)).size, recipes.length, 'Every catalog recipe photo URL must be unique');
+
     assert.match(recipes.find(row => row.recipe_id === 722)?.image_url ?? '', /pretty-potato-ready-to-eat\.jpg/);
-    assert.equal(recipes.find(row => row.recipe_id === 1147)?.image_source_url,
-      'https://recipebook.co.za/recipe/all-american-barbecue-sandwiches');
-    assert.ok(pictured.some(row => row.title === 'Five-Alarm Lentil Soup'));
-    assert.ok(pictured.some(row => row.title === 'Pumpkin Cinnamon Cheesecake' && row.image_url.includes('/img/recipes/')));
-    assert.ok(pictured.some(row => row.title === 'Fusilli With Kale-Cashew Pesto' && row.image_url.startsWith('https://images.food52.com/')));
+    assert.ok(recipes.some(row => row.title === 'Five-Alarm Lentil Soup'));
+    assert.ok(recipes.some(row => row.title === 'Pumpkin Cinnamon Cheesecake' && row.image_url.includes('/img/recipes/')));
+    assert.ok(recipes.some(row => row.title === 'Fusilli With Kale-Cashew Pesto' && row.image_url.startsWith('https://images.food52.com/')));
+    assert.match(recipes.find(row => row.recipe_id === 558)?.image_url ?? '', /Cranberry-Apple-Stuffing/);
+    assert.match(recipes.find(row => row.recipe_id === 790)?.image_url ?? '', /img\.sndimg\.com/);
+    assert.match(recipes.find(row => row.recipe_id === 519)?.image_url ?? '', /heston\+pan\+seared\+cod/);
+    assert.match(recipes.find(row => row.recipe_id === 252)?.image_url ?? '', /coldrarebeef77099\.jpg/);
+    assert.match(recipes.find(row => row.recipe_id === 493)?.image_url ?? '', /Peppered-Sour-Cherry-and-Goat-Cheese-Tarts/);
+    assert.match(recipes.find(row => row.recipe_id === 578)?.image_url ?? '', /Rosemary-Crackers/);
+    assert.match(recipes.find(row => row.recipe_id === 956)?.image_url ?? '', /creamy-lemon-thyme-chicken\.jpg/);
+    assert.match(recipes.find(row => row.recipe_id === 1243)?.image_url ?? '', /chinese-spaghetti\.jpg/);
+    assert.match(recipes.find(row => row.recipe_id === 231)?.image_url ?? '', /\/master\/w_1600,c_limit\/turkey-shaped-cupcake-recipe-090617\.jpg$/);
+    assert.match(recipes.find(row => row.recipe_id === 371)?.image_url ?? '', /\/master\/w_1600,c_limit\/Dinner-1-2-3-Thai-Meatballs-recipe-14082017\.jpg$/);
+    assert.match(recipes.find(row => row.recipe_id === 387)?.image_url ?? '', /\/master\/pass\/237887\.jpg$/);
+    assert.match(recipes.find(row => row.recipe_id === 650)?.image_url ?? '', /\/master\/w_1600,c_limit\/anchovy-pasta-with-garlic-breadcrumbs-BA-101416\.jpg$/);
+    assert.match(recipes.find(row => row.recipe_id === 873)?.image_url ?? '', /\/master\/w_1600,c_limit\/soy-basted-thin-cut-pork-chops-with-jalapenos-BA-062017\.jpg$/);
+    assert.match(recipes.find(row => row.recipe_id === 1044)?.image_url ?? '', /\/master\/pass\/102136\.jpg$/);
+    assert.match(recipes.find(row => row.recipe_id === 1087)?.image_url ?? '', /\/master\/w_1600,c_limit\/51264510_salsa-de-chile-morita_1x1\.jpg$/);
+    assert.match(recipes.find(row => row.recipe_id === 1212)?.image_url ?? '', /\/master\/w_1600,c_limit\/How-to-Make-Chipotle-Rice-recipe-28082017\.jpg$/);
+    assert.equal(recipes.filter(row => /assets\.epicurious\.com\/.*\/16:9\//.test(row.image_url)).length, 0, 'No Epicurious dish photo may remain cropped to 16:9');
+    assert.equal(recipes.filter(row => /recipebook\.co\.za/.test(row.image_url)).length, 0, 'No AI-generated scraper photos may remain');
+    assert.equal(recipes.find(row => row.recipe_id === 19)?.image_source_url,
+      'https://www.allrecipes.com/recipe/236990/chef-johns-barbecue-chicken/');
+    for (const [id, oldBad] of [
+      [310, 'lemonsforlulu.com/wp-content/uploads/2013/11/Butterscotch-Marshmallow-Bites-3.jpg'],
+      [1113, 'navs-online.org/wp-content/uploads/2016/03/Edamame-Burger-min.jpg'],
+      [397, 'foodrepublic.com/img/gallery/elderflower-gin-fizz-cocktail-recipe/intro-import.jpg'],
+      [409, 'img-global.cpcdn.com/recipes/5136735925174272/1200x630cq80/photo.jpg'],
+      [505, 'tm1419_pasta.jpg'],
+      [1147, 'recipebook.co.za/img/all-american-barbecue-sandwiches.jpg'],
+      [1379, 'jalapeno-mac-cheese-070220-md-winner.jpg'],
+    ]) {
+      const rec = recipes.find(row => row.recipe_id === id);
+      assert.ok(rec?.image_url, `Recipe #${id} should have a verified replacement photo`);
+      assert.ok(!rec.image_url.includes(oldBad), `Recipe #${id} must not keep old bad photo`);
+    }
+
     const sorbet = presentRecipe(recipes.find(row => row.title === 'Watermelon And Vodka Sorbet'));
     assert.match(sorbet.image_url ?? '', /^https:\/\/api\.photon\.aremedia\.net\.au\//);
     assert.match(sorbet.photoSource, /^https:\/\/www\.nzwomansweeklyfood\.co\.nz\/recipe\//);
     const shortcake = presentRecipe(recipes.find(row => row.recipe_id === 148));
     assert.match(shortcake.image_url ?? '', /2290893\.jpg$/);
     assert.match(shortcake.photoSource, /^https:\/\/www\.allrecipes\.com\/recipe\/218005\//);
-    assert.equal(new Set(pictured.map(row => row.image_url)).size, pictured.length);
+
     for (const row of recipes) {
       const recipe = presentRecipe(row);
-      if (row.image_url) {
-        assert.match(recipe.photoSource, /^https:\/\//);
-        assert.equal(recipe.illustrativePhoto, false);
-      } else {
-        assert.match(recipe.image_url, /^\/resources\/images\/recipes\/[a-z]+\.jpg$/, row.title);
-        assert.equal(recipe.photoSource, null);
-        assert.equal(recipe.illustrativePhoto, true);
-      }
+      assert.match(recipe.image_url ?? '', /^https:\/\//, row.title);
+      assert.match(recipe.photoSource ?? '', /^https:\/\//, row.title);
       assert.equal(recipe.description, null, row.title);
     }
+
     await db.none("UPDATE recipes SET image_url = 'https://example.com/replacement.jpg' WHERE recipe_id IN (2, 148, 236)");
-    await db.none("UPDATE recipes SET description = 'Another source', image_url = NULL WHERE recipe_id = 737");
+    await db.none("INSERT INTO users (username, password_hash) VALUES ('keeper', 'hash')");
+    await db.none("INSERT INTO recipes (user_id, title, directions, recipe_type) VALUES (1, 'My Homemade Soup', 'Simmer.', 'user')");
     await applySchema(db.engine);
     const existing = await db.any('SELECT image_url FROM recipes WHERE recipe_id IN (2, 148, 236)');
     assert.deepEqual(existing.map(row => row.image_url), Array(3).fill('https://example.com/replacement.jpg'));
-    assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 737')).image_url, null);
+    assert.ok(await db.oneOrNone("SELECT recipe_id FROM recipes WHERE title = 'My Homemade Soup'"), 'User recipes without photos are preserved');
   } finally { await db.engine.close(); }
 });
 
-test('every local dish photo exists on disk, zz_015 replaces dead URLs, and compound titles pick the right dish photo', async () => {
-  const cases = [
-    ['Apple Pie', 'pie.jpg'],
-    ['Blueberry Pancakes', 'pancakes.jpg'],
-    ['Beef Tacos', 'tacos.jpg'],
-    ['Peppercorn Crusted Pork Tenderloin With Balsamic Cream Sauce', 'beef.jpg'],
-    ['Lime Bbq Chicken With Peach Salsa', 'chicken.jpg'],
-    ['Roasted Broccoli', 'vegetables.jpg'],
-    ['Fried Bean Cakes', 'vegetables.jpg'],
-    ['Crab Cakes With Fresh Lemon', 'seafood.jpg'],
-    ['Berry Smoothie', 'smoothie.jpg'],
-    ['Hot Chai Latte', 'coffee.jpg'],
-    ['Hummus Dip', 'dip.jpg'],
-    ['Black Friday Sandwich', 'sandwich.jpg'],
-    ['Edamame Burgers', 'burger.jpg'],
-    ['Chickenless Noodle Soup', 'soup.jpg'],
-    ['Mom\'s Quick Pasta Sauce', 'sauce.jpg'],
-    ['Butterscotch Marshmallow Bites', 'cookies.jpg'],
-    ['Non-Alcoholic Chicken Marsala', 'chicken.jpg'],
-    ['Champagne Honey Mustard', 'sauce.jpg'],
-    ['Cheese-Garlic Biscuits(Just Like Red Lobster\'s)', 'bread.jpg'],
-    ['Rib Eyes With Gravy And Vegetables', 'steak.jpg'],
-    ['Steak in Pizzaiola Sauce', 'steak.jpg'],
-    ['Fried Buffalo Wings W/ Blue Cheese Dip', 'chicken.jpg'],
-    ['Egg Salad and Green Bean Sandwiches', 'sandwich.jpg'],
-    ['Chipotle Raspberry Salad Dressing', 'sauce.jpg'],
-    ['Pumpkin Pie Cappuccino (#1 And #2)', 'coffee.jpg'],
-    ['Bacon Dbl Cheese Burger Dip', 'dip.jpg'],
-    ['Mini Cheeseburger Salad With Yellow Mustard Vinaigrette', 'salad.jpg'],
-    ['New Yorkshire Pudding', 'bread.jpg'],
-    ['Maple-Pumpkin Bread Pudding', 'dessert.jpg'],
-    ['Honey Mustard Pineapple Chicken Salad', 'salad.jpg'],
-    ['Randy\'s Egg Rolls', 'dip.jpg'],
-    ['Almost Mrs. Fields', 'cookies.jpg'],
-    ['Teisen Cymraeg(Ta\'Son Kim Rag)', 'cake.jpg'],
-    ['Whole Wheat Date and Nut', 'bread.jpg'],
-    ['Lebkuchengewurz', 'sauce.jpg'],
-    ['Ukrainian Chernihivskiy Borshch with Apples and Beans', 'soup.jpg'],
-    ['Four-Cheese Vegetable Calzoni', 'pizza.jpg'],
-  ];
-  for (const [title, file] of cases) {
-    const presented = presentRecipe({ title });
-    assert.equal(presented.image_url, `/resources/images/recipes/${file}`, title);
-    assert.equal(presented.fallbackImageUrl, `/resources/images/recipes/${file}`, title);
-    assert.ok(existsSync(path.join(__dirname, '../src', presented.fallbackImageUrl)), file);
-  }
-
-  const db = await createDatabase({ seed: true });
+test('zz_017 replaces inaccurate catalog photos while honoring custom replacements', async () => {
+  const { readFile } = require('node:fs/promises');
+  const path = require('node:path');
+  const db = await createDatabase({ baseOnly: true, seed: true });
   try {
-    const recipes = await db.any('SELECT * FROM recipes');
-    const pictured = recipes.filter(row => row.image_url);
-    assert.ok(pictured.length >= 352, 'Includes zz_015 newly verified catalog photos');
-    assert.equal(recipes.find(r => r.recipe_id === 310)?.image_url, null, 'Dead 403 URL cleared');
-    assert.equal(recipes.find(r => r.recipe_id === 1113)?.image_url, null, 'Dead 404 URL cleared');
-    assert.match(recipes.find(r => r.recipe_id === 558)?.image_url ?? '', /Cranberry-Apple-Stuffing/);
-    assert.match(recipes.find(r => r.recipe_id === 790)?.image_url ?? '', /img\.sndimg\.com/);
-    for (const row of recipes) {
-      const presented = presentRecipe(row);
-      const localAsset = path.join(__dirname, '../src', presented.fallbackImageUrl);
-      assert.ok(existsSync(localAsset), `Missing fallback image ${presented.fallbackImageUrl} for ${row.title}`);
+    const initDir = path.join(__dirname, '../src/init_data');
+    const pre017 = [
+      'zz_001_nutrition_and_saved_recipes.sql',
+      'zz_002_profile_privacy.sql',
+      'zz_003_rating_comparisons.sql',
+      'zz_004_recipe_comments.sql',
+      'zz_005_onboarding.sql',
+      'zz_006_persistent_sessions_and_rating_comparisons.sql',
+      'zz_007_recipe_photos.sql',
+      'zz_008_recipe_ingredient_order.sql',
+      'zz_009_catalog_photos.sql',
+      'zz_011_catalog_source_photos.sql',
+      'zz_012_catalog_photo_matches.sql',
+      'zz_013_catalog_photo_matches.sql',
+      'zz_014_schema_integrity_and_indexes.sql',
+      'zz_015_catalog_photo_fixes_and_matches.sql',
+      'zz_015_z_catalog_curated_photos.sql',
+      'zz_016_verified_real_photos_only.sql',
+    ];
+    for (const file of pre017) {
+      await db.engine.exec(await readFile(path.join(initDir, file), 'utf8'));
     }
-  } finally { await db.engine.close(); }
+    await db.none("UPDATE recipes SET image_url = 'https://example.com/custom-mac.jpg' WHERE recipe_id = 1379");
+    await db.none("UPDATE recipes SET image_url = 'https://example.com/custom-salsa.jpg' WHERE recipe_id = 1087");
+
+    await db.engine.exec(await readFile(path.join(initDir, 'zz_017_catalog_photo_accuracy_fixes.sql'), 'utf8'));
+
+    const fixed397 = await db.one('SELECT image_url, image_source_url FROM recipes WHERE recipe_id = 397');
+    assert.match(fixed397.image_url, /^https:\/\//);
+    assert.ok(!fixed397.image_url.includes('foodrepublic.com'), 'Bad illustration replaced with real cocktail photo');
+    const fixed1147 = await db.one('SELECT image_url, image_source_url FROM recipes WHERE recipe_id = 1147');
+    assert.match(fixed1147.image_url, /^https:\/\//);
+    assert.ok(!fixed1147.image_url.includes('recipebook.co.za'), 'AI-generated scraper photo replaced with real photo');
+    const fixed409 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 409');
+    assert.ok(!fixed409.image_url.includes('5136735925174272'), 'Sideways stovetop photo replaced');
+    const fixed505 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 505');
+    assert.ok(!fixed505.image_url.includes('tm1419_pasta'), 'Plain-pasta photo replaced');
+    const custom1379 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 1379');
+    assert.equal(custom1379.image_url, 'https://example.com/custom-mac.jpg', 'Custom replacement photo is preserved');
+    const custom1087 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 1087');
+    assert.equal(custom1087.image_url, 'https://example.com/custom-salsa.jpg', 'Custom photo is not overwritten by Epicurious upgrade');
+    const upgraded231 = await db.one('SELECT image_url FROM recipes WHERE recipe_id = 231');
+    assert.match(upgraded231.image_url, /\/master\/w_1600,c_limit\/turkey-shaped-cupcake-recipe-090617\.jpg$/);
+  } finally {
+    await db.engine.close();
+  }
+});
+
+test('classifyRecipe labels compound dish titles accurately without reusing stock photos', () => {
+  const cases = [
+    ['Apple Pie', 'Pies & tarts'],
+    ['Blueberry Pancakes', 'Sweet breakfast'],
+    ['Beef Tacos', 'Tacos & Mexican'],
+    ['Peppercorn Crusted Pork Tenderloin With Balsamic Cream Sauce', 'BBQ & pork'],
+    ['Lime Bbq Chicken With Peach Salsa', 'Poultry'],
+    ['Crab Cakes With Fresh Lemon', 'Seafood'],
+    ['Non-Alcoholic Chicken Marsala', 'Poultry'],
+    ['Champagne Honey Mustard', 'Sauces & dressings'],
+    ['Cheese-Garlic Biscuits(Just Like Red Lobster\'s)', 'Breads & baking'],
+    ['Rib Eyes With Gravy And Vegetables', 'Steaks & roasts'],
+    ['Egg Salad and Green Bean Sandwiches', 'Sandwiches & wraps'],
+    ['Mini Cheeseburger Salad With Yellow Mustard Vinaigrette', 'Fresh salads'],
+    ['Maple-Pumpkin Bread Pudding', 'Chilled desserts'],
+    ['Ukrainian Chernihivskiy Borshch with Apples and Beans', 'Soups & stews'],
+    ['Four-Cheese Vegetable Calzoni', 'Pizza'],
+  ];
+  for (const [title, expectedCategory] of cases) {
+    assert.equal(classifyRecipe({ title }), expectedCategory, title);
+    assert.equal(presentRecipe({ title }).image_url, null, `${title} must not reuse a stock photo`);
+  }
 });

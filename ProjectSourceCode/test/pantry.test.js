@@ -13,9 +13,9 @@ beforeEach(async () => {
   await db.engine.exec(`
     TRUNCATE users, recipes, ingredients RESTART IDENTITY CASCADE;
     INSERT INTO users (username, password_hash, is_private) VALUES ('viewer', 'hash', false), ('privatecook', 'hash', true);
-    INSERT INTO recipes (user_id, title, directions) VALUES
-      (1, 'One-pot rice', 'Cook'), (1, 'Lemon rice', 'Cook'),
-      (1, 'Carrot soup', 'Cook'), (2, 'Private paella', 'Cook');
+    INSERT INTO recipes (user_id, title, directions, image_url) VALUES
+      (1, 'One-pot rice', 'Cook', 'https://example.com/one-pot-rice.jpg'), (1, 'Lemon rice', 'Cook', NULL),
+      (1, 'Carrot soup', 'Cook', NULL), (2, 'Private paella', 'Cook', NULL);
     INSERT INTO ingredients (name) VALUES ('Rice'), ('Lemon'), ('Carrot');
     INSERT INTO recipe_ingredients (recipe_id, ingredient_id) VALUES (1, 1), (2, 1), (2, 2), (3, 3), (4, 1);
     INSERT INTO follow_requests (requester_id, recipient_id) VALUES (1, 2);
@@ -32,7 +32,8 @@ test('pantry matches ingredient names and lists missing items, with complete mat
   assert.ok(html.includes('One-pot rice'));
   assert.ok(html.indexOf('One-pot rice') < html.indexOf('Lemon rice'));
   assert.match(html, /Lemon rice[\s\S]*Missing[\s\S]*<li>Lemon<\/li>/);
-  assert.match(html, /src="\/resources\/images\/recipes\/rice\.jpg"/);
+  assert.match(html, /src="https:\/\/example\.com\/one-pot-rice\.jpg"/);
+  assert.doesNotMatch(html, /\/resources\/images\/recipes\//);
   assert.match(html, /data-recipe-photo/);
   assert.doesNotMatch(html, /Carrot soup|Private paella/);
 });
