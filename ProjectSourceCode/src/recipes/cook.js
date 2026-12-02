@@ -2,6 +2,32 @@ const { getIngredients } = require('./ingredients');
 
 const amount = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 5 });
 
+function buildServingPresets(baseServings, currentServings, maxServings, recipeId, checked) {
+  if (!baseServings) return [];
+  const candidates = [
+    ...(baseServings >= 2 ? [{ label: '½×', count: Math.max(1, Math.round(baseServings / 2)) }] : []),
+    { label: '1×', count: baseServings },
+    { label: '2×', count: Math.min(maxServings, baseServings * 2) },
+    { label: '3×', count: Math.min(maxServings, baseServings * 3) },
+  ];
+  const seen = new Set();
+  const checkedList = [...checked];
+  return candidates.filter(item => {
+    if (seen.has(item.count)) return false;
+    seen.add(item.count);
+    return true;
+  }).map(item => {
+    const params = new URLSearchParams({ servings: String(item.count) });
+    checkedList.forEach(id => params.append('checked', id));
+    return {
+      label: item.label,
+      count: item.count,
+      active: item.count === currentServings,
+      url: `/recipes/${recipeId}/cook?${params}#cook-ingredients`,
+    };
+  });
+}
+
 async function renderCookMode(db, req, res) {
   const baseServings = req.recipe.servings;
   const maxServings = Math.max(1000, baseServings || 0);
@@ -24,6 +50,8 @@ async function renderCookMode(db, req, res) {
     recipe: req.recipe,
     ingredients,
     baseServings, servings, maxServings,
+    servingsLabel: servings ? `${servings} ${servings === 1 ? 'serving' : 'servings'}` : null,
+    servingPresets: buildServingPresets(baseServings, servings, maxServings, req.recipeId, checked),
     servingError: invalidServings ? `Enter a serving count from 1 to ${maxServings}.` : null,
   });
 }

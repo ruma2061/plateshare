@@ -26,7 +26,7 @@
     </div>
 
     <nav class="recipe-section-links" aria-label="Recipe sections">
-      <a href="#ingredients-title">Ingredients</a><a href="#directions-title">Directions</a><a href="#nutrition">Nutrition</a><a href="#rating">Your rating</a>
+      <a href="#ingredients-title">Ingredients</a><a href="#directions-title">Directions</a><a href="#rating">Your rating</a><a href="#nutrition">Nutrition</a><a href="#comments">Comments ({{commentCount}})</a>
     </nav>
 
     <div class="recipe-cooking-layout mb-5">
@@ -96,5 +96,16 @@
     </section>
 
 {{> recipe-comments}}
+
+    {{#if isOwner}}
+      <details class="recipe-editor recipe-danger-zone mt-4">
+        <summary class="fw-semibold text-danger">Delete this recipe</summary>
+        <p class="small text-secondary mt-3 mb-3">Deleting a recipe permanently removes its ingredients, photo, saves, ratings, and comments. This cannot be undone.</p>
+        <form method="post" action="/recipes/{{recipe.recipe_id}}/delete">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <button type="submit" class="btn btn-outline-danger btn-sm">Permanently delete recipe</button>
+        </form>
+      </details>
+    {{/if}}
   </article>
 </main>

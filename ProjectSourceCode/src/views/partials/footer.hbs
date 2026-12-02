@@ -1,8 +1,18 @@
 <footer class="site-footer w-100 mt-auto">
-    <div class="container site-footer-inner">
-        <span class="site-footer-brand">PlateShare</span>
-        <p>Good food is better shared.</p>
+  <div class="container site-footer-inner">
+    <div>
+      <span class="site-footer-brand">PlateShare</span>
+      <p>Good food is better shared.</p>
     </div>
+    {{#if user}}
+      <nav class="site-footer-links" aria-label="Footer navigation">
+        <a href="/discover">Discover</a>
+        <a href="/recipes">Search recipes</a>
+        <a href="/recipes/pantry">Cook with what you have</a>
+        <a href="/discover/cooks">Find cooks</a>
+      </nav>
+    {{/if}}
+  </div>
 </footer>
 </body>
 </html>

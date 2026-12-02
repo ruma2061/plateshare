@@ -141,3 +141,34 @@ test('database failures return a helpful error without leaking comment text or S
     await db.none('ALTER TABLE unavailable_comments RENAME TO recipe_comments');
   }
 });
+
+test('comment authors and recipe owners can delete comments with CSRF while other users are forbidden', async () => {
+  await db.none("INSERT INTO users (username, password_hash) VALUES ('carol', 'hash')");
+  const alice = await site.client(1);
+  const bob = await site.client(2);
+  const carol = await site.client(3);
+
+  // Bob comments on Alice's recipe (id 1); Carol comments on Bob's recipe (id 2)
+  assert.equal((await bob.request('/recipes/1/comments', { _csrf: bob.token, body: 'Nice soup!' })).status, 303);
+  assert.equal((await carol.request('/recipes/1/comments', { _csrf: carol.token, body: 'Loved it!' })).status, 303);
+  const [{ comment_id: bobCommentId }, { comment_id: carolCommentId }] = await db.any(
+    'SELECT comment_id FROM recipe_comments WHERE recipe_id = 1 ORDER BY comment_id'
+  );
+
+  // Missing CSRF rejected
+  assert.equal((await bob.request(`/recipes/1/comments/${bobCommentId}/delete`, { _csrf: '' })).status, 403);
+  // Carol cannot delete Bob's comment on Alice's recipe
+  assert.equal((await carol.request(`/recipes/1/comments/${bobCommentId}/delete`, { _csrf: carol.token })).status, 403);
+  // Wrong recipe ID returns 404
+  assert.equal((await bob.request(`/recipes/2/comments/${bobCommentId}/delete`, { _csrf: bob.token })).status, 404);
+
+  // Comment author (Bob) deletes his own comment
+  const bobDeleted = await bob.request(`/recipes/1/comments/${bobCommentId}/delete`, { _csrf: bob.token });
+  assert.equal(bobDeleted.status, 303);
+  assert.equal(bobDeleted.headers.get('location'), '/recipes/1#comments');
+
+  // Recipe owner (Alice) deletes Carol's comment on Alice's recipe
+  const ownerDeleted = await alice.request(`/recipes/1/comments/${carolCommentId}/delete`, { _csrf: alice.token });
+  assert.equal(ownerDeleted.status, 303);
+  assert.equal((await db.one('SELECT COUNT(*)::int AS c FROM recipe_comments WHERE recipe_id = 1')).c, 0);
+});

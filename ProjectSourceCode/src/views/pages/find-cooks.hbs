@@ -11,7 +11,7 @@
   <div class="cook-list">
     {{#each profiles}}
       <a href="/profile/{{this.username}}" class="cook-card">
-        {{#if this.is_private}}{{> avatar}}{{else}}{{> avatar avatarUrl=this.avatar_url username=this.username}}{{/if}}
+        {{> avatar avatarUrl=this.avatar_url username=this.username}}
         <div class="cook-card-name">
           <strong>{{#if this.display_name}}{{this.display_name}}{{else}}@{{this.username}}{{/if}}</strong>
           {{#if this.is_private}}<span class="profile-status ms-2">Private</span>{{/if}}

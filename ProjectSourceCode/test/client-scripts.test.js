@@ -360,6 +360,48 @@ test('recipe-photos.js hides broken avatar photos and reveals fallback placehold
   assert.equal(lazyFallback.hidden, false);
 });
 
+test('recipe-photos.js swaps broken external recipe photos to data-fallback-src before hiding', () => {
+  const docTarget = createEventTarget();
+  const card = createElement({ tagName: 'ARTICLE', classNames: ['recipe-card'] });
+  const frame = createElement({ tagName: 'A', attrs: { 'data-recipe-photo-link': '' } });
+  const photo = createElement({
+    tagName: 'IMG',
+    attrs: {
+      src: 'https://broken.example/dish.jpg',
+      alt: 'Lemon Tart',
+      'data-recipe-photo': '',
+      'data-fallback-src': '/resources/images/recipes/pie.jpg',
+    },
+  });
+  photo.complete = false;
+  photo.naturalWidth = 0;
+  photo.matches = sel => sel === 'img[data-recipe-photo]';
+  photo.closest = sel => sel.includes('data-recipe-photo-link') ? frame : sel === '.recipe-card' ? card : null;
+
+  const document = {
+    addEventListener: docTarget.addEventListener,
+    querySelectorAll: () => [],
+  };
+
+  vm.runInNewContext(readJs('recipe-photos.js'), { document });
+
+  // First failure swaps to local dish fallback without hiding the frame.
+  const firstErr = new MockEvent('error');
+  firstErr.target = photo;
+  docTarget.dispatchEvent(firstErr);
+  assert.equal(photo.src, '/resources/images/recipes/pie.jpg');
+  assert.equal(photo.getAttribute('alt'), 'Illustrative food photo');
+  assert.equal(frame.hidden, false);
+  assert.equal(card.classList.contains('has-no-photo'), false);
+
+  // If the fallback itself fails, then hide the frame and mark card has-no-photo.
+  const secondErr = new MockEvent('error');
+  secondErr.target = photo;
+  docTarget.dispatchEvent(secondErr);
+  assert.equal(frame.hidden, true);
+  assert.equal(card.classList.contains('has-no-photo'), true);
+});
+
 test('ingredient-editor.js adds and removes ingredient rows up to the limit', () => {
   const focusOrder = [];
   function makeRow() {

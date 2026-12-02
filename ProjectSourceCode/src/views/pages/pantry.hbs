@@ -1,6 +1,11 @@
-<main class="container recipe-page recipe-detail py-4 py-md-5">
-  <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
-  <h1 class="my-3">Cook with what you have</h1>
+<main class="container recipe-page py-4 py-md-5">
+  <a class="recipe-title-link back-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
+  <div class="page-heading mt-3 mb-4">
+    <div>
+      <h1 class="mb-1">Cook with what you have</h1>
+      <p class="text-secondary mb-0">Tell us what’s in your kitchen and we’ll surface the closest recipes—complete matches first.</p>
+    </div>
+  </div>
   <form action="/recipes/pantry" method="get" class="recipe-editor mb-4" role="search" aria-label="Find recipes by pantry ingredients">
     {{#if error}}<p class="text-danger" role="alert" id="pantry-error">{{error}}</p>{{/if}}
     <label class="form-label" for="pantry-ingredients">Ingredients you have</label>
@@ -11,22 +16,41 @@
              aria-describedby="pantry-help{{#if error}} pantry-error{{/if}}" {{#if error}}aria-invalid="true"{{/if}}>
       <button class="btn btn-success" type="submit">Find recipes</button>
     </div>
+    {{#if pantrySuggestions.length}}
+      <div class="pantry-suggestions mt-3" aria-label="Try common ingredient combinations">
+        <span class="small text-secondary">Try:</span>
+        {{#each pantrySuggestions}}
+          <a class="pantry-chip" href="{{url}}">{{label}}</a>
+        {{/each}}
+      </div>
+    {{/if}}
   </form>
   {{#if searched}}
-    <h2 class="h4">Matching recipes</h2>
+    <div class="recipe-results-heading">
+      <h2 class="h4 mb-0">Matching recipes</h2>
+      <p class="text-secondary mb-0" role="status">{{recipeCount total}}{{#if pageCount}} · Page {{page}} of {{pageCount}}{{/if}}</p>
+    </div>
     {{#if recipes.length}}
-      <div class="row row-cols-1 row-cols-sm-2 g-3 mt-1">
+      <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
         {{#each recipes}}
           <div class="col">
-            <article class="recipe-editor h-100">
-              <h3 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe_id}}">{{title}}</a></h3>
-              {{#if missing.length}}
-                <p class="text-secondary mb-1">{{matched}} on hand · {{missing.length}} missing</p>
-                <p class="small fw-semibold mb-1">Missing</p>
-                <ul class="small mb-0 ps-3">{{#each missing}}<li>{{this}}</li>{{/each}}</ul>
-              {{else}}
-                <p class="mb-0 text-success fw-semibold">You have all the ingredients</p>
+            <article class="recipe-card pantry-card h-100">
+              {{#if image_url}}
+                <a class="recipe-card-photo" href="/recipes/{{recipe_id}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link>
+                  {{> recipe-photo recipe=this}}
+                </a>
               {{/if}}
+              <div class="recipe-card-body">
+                <p class="recipe-category">{{#if cuisine}}{{cuisine}}{{else}}{{categoryName}}{{/if}}{{#if hasTotalTime}}<span>{{totalMinutes}} min</span>{{/if}}</p>
+                <h3 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe_id}}">{{title}}</a></h3>
+                {{#if missing.length}}
+                  <p class="small text-secondary mb-2">{{matched}} on hand · {{missing.length}} missing</p>
+                  <p class="small fw-semibold mb-1">Missing</p>
+                  <ul class="pantry-missing-list small mb-0">{{#each missing}}<li>{{this}}</li>{{/each}}</ul>
+                {{else}}
+                  <p class="pantry-complete-badge mb-0 text-success fw-semibold">You have all the ingredients</p>
+                {{/if}}
+              </div>
             </article>
           </div>
         {{/each}}
@@ -42,9 +66,12 @@
         <a class="recipe-author" href="{{previousUrl}}">Back to previous page</a>
       </div>
     {{else}}
-      <p class="recipe-empty p-4">No recipes match these ingredients.</p>
+      <div class="recipe-empty text-center p-4 p-md-5">
+        <h2 class="h5">No recipes match these ingredients.</h2>
+        <p class="text-secondary mb-0">Try simpler singular or plural ingredient names like “egg” or “eggs”, or browse the full catalog.</p>
+      </div>
     {{/if}}
-    {{#if previousUrl}}<a class="btn btn-outline-success mt-4" href="{{previousUrl}}" rel="prev">Previous results</a>{{/if}}
+    {{#if previousUrl}}<a class="btn btn-outline-success mt-4 me-2" href="{{previousUrl}}" rel="prev">Previous results</a>{{/if}}
     {{#if nextUrl}}<a class="btn btn-outline-success mt-4" href="{{nextUrl}}" rel="next">More results</a>{{/if}}
   {{/if}}
 </main>

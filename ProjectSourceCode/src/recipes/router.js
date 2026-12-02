@@ -2,6 +2,7 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const { verifyCsrf } = require('../middleware/csrf');
 const { asyncRoute, parsePositiveInt32, wantsJson, renderError } = require('../lib/http');
+const { safeAvatarUrl } = require('../lib/urls');
 const { parseNutrition } = require('./nutrition');
 const { registerPantryRoute } = require('./pantry');
 const { presentRecipe } = require('./presentation');
@@ -46,7 +47,7 @@ function createRecipeRouter(db, { renderCookDirectory } = {}) {
     return auth(req, res, next);
   }, (req, res, next) => {
     res.locals.libraryActive = req.originalUrl.split('?')[0].startsWith('/my-recipes');
-    res.locals.discoverActive = !res.locals.libraryActive;
+    res.locals.recipesActive = !res.locals.libraryActive;
     next();
   });
 
@@ -74,11 +75,15 @@ function createRecipeRouter(db, { renderCookDirectory } = {}) {
 
   async function renderDetail(req, res, extra = {}) {
     const ingredients = await getIngredients(db, req.recipeId);
+    const viewerId = req.session.user.user_id;
     return res.render('pages/recipe', {
       title: req.recipe.title,
       recipe: req.recipe, ingredients,
-      ...await loadComments(db, req.recipeId, req.query),
-      isOwner: req.recipe.user_id === req.session.user.user_id,
+      ...await loadComments(db, req.recipeId, req.query, {
+        viewerId,
+        recipeOwnerId: req.recipe.user_id,
+      }),
+      isOwner: req.recipe.user_id === viewerId,
       nutritionInputs: req.recipe.nutrients,
       rating: ratingForDisplay(req.recipe),
       returnTo: `/recipes/${req.recipeId}`, ...extra,
@@ -119,6 +124,9 @@ function createRecipeRouter(db, { renderCookDirectory } = {}) {
       params,
     });
     const stats = isLibrary ? await db.one(buildLibraryStatsQuery(), [userId]) : null;
+    const viewerProfile = isLibrary
+      ? await db.oneOrNone('SELECT avatar_url, display_name FROM users WHERE user_id = $1', [userId])
+      : null;
     const base = isLibrary ? '/my-recipes' : '/recipes';
     const link = (newPage, newView = view) => {
       const searchParams = new URLSearchParams({ ...(isLibrary ? { view: newView } : {}), q, sort, page: String(newPage) });
@@ -129,11 +137,26 @@ function createRecipeRouter(db, { renderCookDirectory } = {}) {
       title: isLibrary ? 'My Recipes' : 'Recipes',
       recipes: rows.map((row, index) => ({ ...presentRecipe(row), position: (page - 1) * PAGE_SIZE + index + 1 })), stats, q, sort, view, base,
       userInitial: req.session.user.username.slice(0, 1).toUpperCase(),
+      userAvatarUrl: safeAvatarUrl(viewerProfile?.avatar_url),
+      userDisplayName: viewerProfile?.display_name || req.session.user.username,
       recentSort: sort === 'recent', titleSort: sort === 'title', ratingSort: sort === 'rating',
       hasSearch: Boolean(q), total, page, pageCount,
-      topics: [['', 'All recipes'], ['pasta', 'Pasta'], ['chicken', 'Chicken'], ['salad', 'Salads'], ['soup', 'Soups'], ['chocolate', 'Something sweet']]
-        .map(([query, label]) => ({ label, active: q.toLowerCase() === query,
-          url: `/recipes?${new URLSearchParams({ q: query, sort })}` })),
+      topics: [
+        ['', 'All recipes'],
+        ['pasta', 'Pasta'],
+        ['chicken', 'Chicken'],
+        ['salmon', 'Seafood'],
+        ['salad', 'Salads'],
+        ['soup', 'Soups'],
+        ['taco', 'Tacos'],
+        ['pancake', 'Breakfast'],
+        ['bread', 'Bread'],
+        ['chocolate', 'Something sweet'],
+      ].map(([query, label]) => ({
+        label,
+        active: q.toLowerCase() === query,
+        url: `/recipes?${new URLSearchParams({ q: query, sort })}`,
+      })),
       previousUrl: page > 1 ? link(page - 1) : null,
       nextUrl: page < pageCount ? link(page + 1) : null,
       savedUrl: link(1, 'saved'), ratedUrl: link(1, 'rated'),

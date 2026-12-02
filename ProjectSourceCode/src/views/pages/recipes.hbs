@@ -15,8 +15,8 @@
 
   {{#if isLibrary}}
     <div class="profile-identity library-identity mb-4">
-      <a href="/profile" class="text-decoration-none" aria-label="Your profile">{{> avatar initial=userInitial}}</a>
-      <div><h2 class="h4 mb-1">{{user.username}}’s Recipe Book</h2><p class="text-secondary mb-0">Your favorites, and the dishes you’ll make next.</p></div>
+      <a href="/profile" class="text-decoration-none" aria-label="Your profile">{{> avatar avatarUrl=userAvatarUrl initial=userInitial username=user.username}}</a>
+      <div><h2 class="h4 mb-1">{{userDisplayName}}’s Recipe Book</h2><p class="text-secondary mb-0">Your favorites, and the dishes you’ll make next.</p></div>
     </div>
     <div class="recipe-stats mb-4" aria-label="Your recipe collection">
       <div><strong>{{stats.rated}}</strong><span>Recipes rated</span></div>

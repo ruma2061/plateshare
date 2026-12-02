@@ -1,5 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { existsSync } = require('node:fs');
+const path = require('node:path');
 const { presentRecipe, recipeCopyForDisplay } = require('../src/recipes/presentation');
 const { applySchema, createDatabase } = require('./helpers/database');
 
@@ -72,5 +74,48 @@ test('curated catalog photos have a matching source and every other recipe gets 
     const existing = await db.any('SELECT image_url FROM recipes WHERE recipe_id IN (2, 148, 236)');
     assert.deepEqual(existing.map(row => row.image_url), Array(3).fill('https://example.com/replacement.jpg'));
     assert.equal((await db.one('SELECT image_url FROM recipes WHERE recipe_id = 737')).image_url, null);
+  } finally { await db.engine.close(); }
+});
+
+test('every local dish photo exists on disk, zz_015 replaces dead URLs, and compound titles pick the right dish photo', async () => {
+  const cases = [
+    ['Apple Pie', 'pie.jpg'],
+    ['Blueberry Pancakes', 'pancakes.jpg'],
+    ['Beef Tacos', 'tacos.jpg'],
+    ['Peppercorn Crusted Pork Tenderloin With Balsamic Cream Sauce', 'beef.jpg'],
+    ['Lime Bbq Chicken With Peach Salsa', 'chicken.jpg'],
+    ['Roasted Broccoli', 'vegetables.jpg'],
+    ['Fried Bean Cakes', 'vegetables.jpg'],
+    ['Crab Cakes With Fresh Lemon', 'seafood.jpg'],
+    ['Berry Smoothie', 'smoothie.jpg'],
+    ['Hot Chai Latte', 'coffee.jpg'],
+    ['Hummus Dip', 'dip.jpg'],
+    ['Black Friday Sandwich', 'sandwich.jpg'],
+    ['Edamame Burgers', 'burger.jpg'],
+    ['Chickenless Noodle Soup', 'soup.jpg'],
+    ['Mom\'s Quick Pasta Sauce', 'sauce.jpg'],
+    ['Butterscotch Marshmallow Bites', 'cookies.jpg'],
+  ];
+  for (const [title, file] of cases) {
+    const presented = presentRecipe({ title });
+    assert.equal(presented.image_url, `/resources/images/recipes/${file}`, title);
+    assert.equal(presented.fallbackImageUrl, `/resources/images/recipes/${file}`, title);
+    assert.ok(existsSync(path.join(__dirname, '../src', presented.fallbackImageUrl)), file);
+  }
+
+  const db = await createDatabase({ seed: true });
+  try {
+    const recipes = await db.any('SELECT * FROM recipes');
+    const pictured = recipes.filter(row => row.image_url);
+    assert.ok(pictured.length >= 352, 'Includes zz_015 newly verified catalog photos');
+    assert.equal(recipes.find(r => r.recipe_id === 310)?.image_url, null, 'Dead 403 URL cleared');
+    assert.equal(recipes.find(r => r.recipe_id === 1113)?.image_url, null, 'Dead 404 URL cleared');
+    assert.match(recipes.find(r => r.recipe_id === 558)?.image_url ?? '', /Cranberry-Apple-Stuffing/);
+    assert.match(recipes.find(r => r.recipe_id === 790)?.image_url ?? '', /img\.sndimg\.com/);
+    for (const row of recipes) {
+      const presented = presentRecipe(row);
+      const localAsset = path.join(__dirname, '../src', presented.fallbackImageUrl);
+      assert.ok(existsSync(localAsset), `Missing fallback image ${presented.fallbackImageUrl} for ${row.title}`);
+    }
   } finally { await db.engine.close(); }
 });
