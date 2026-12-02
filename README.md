@@ -9,6 +9,16 @@ PlateShare is a web app for finding, saving, cooking, and sharing recipes with f
 - Save recipes, comment, and rank dishes you have tried.
 - Scroll the Discover and Following feeds, or search recipe titles, ingredients, and cuisines in the catalog, My Recipes, and profiles.
 - Choose System, Light, or Dark from the header. System follows your device appearance.
+- Scan a photo of your fridge to find recipes for what you already have (see [AI fridge scan](#ai-fridge-scan)).
+
+## Tech stack
+
+- Node.js 24 and Express 4, with Handlebars server-rendered pages and Bootstrap 5.3
+- PostgreSQL 17 through pg-promise, with sessions stored in PostgreSQL
+- Multer and sharp for photo uploads and re-encoding
+- Google Gemini API (gemini-3.5-flash-lite) for the AI fridge scan
+- node:test with PGlite, plus Mocha and Chai, for tests
+- Docker Compose for local development
 
 ## Running it locally
 
@@ -105,6 +115,65 @@ progress per account.
 - **HTTP security headers & uploads**: `X-Powered-By` is disabled and strict headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`) are applied globally. External image/avatar URLs must be public `https://` URLs (blocking credentials, `localhost`, `.local`/`.internal`, and private/loopback/link-local IP literals). Uploaded images are validated and re-encoded as stripped JPEGs with `sharp`.
 - **Private accounts**: Private accounts' metadata (display name, bio, avatar, member-since date, follower/following counts), recipes, and activity are visible only to their owners and established followers. Pending follow requests do not grant access. Saved collections are always account-only. Removing a bookmark via `/unsave` works for the current user's own saved entry even after an author turns private, and **Manage unavailable bookmarks** clears inaccessible bookmarks without revealing hidden recipe details.
 
+## AI fridge scan
+
+**What it does.** On **Cook with what you have** (`/recipes/pantry`), **📷 Scan my fridge** takes a photo of
+your fridge, pantry or counter. Google Gemini lists the food it can see, and PlateShare matches each name
+to its ingredients catalog. Matched ingredients appear as checkboxes, the most confident first, and up to
+eight are checked for you. Ingredients we don't have in the catalog appear greyed out as
+"not in our catalog". Gemini also adds one or two short cooking ideas under "Suggested by AI". Nothing is
+searched until you choose **Find recipes**, which runs the existing pantry search with the ingredients you
+left checked.
+
+**Get a key.** Open [Google AI Studio](https://aistudio.google.com/), create a **new project with no billing
+account attached**, then choose **Get API key**. Use a free-tier project: a project with billing attached
+but no credits answers every request with HTTP 402.
+
+**Configure it.** Add these to `ProjectSourceCode/.env` (see `.env.example`). Docker Compose already loads
+`.env` into the web container.
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `AI_API_KEY` | your AI Studio key | Sent only in the `x-goog-api-key` header. Never logged. |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | Model tried first. |
+| `AI_FALLBACK_MODEL` | `gemini-3.5-flash` | Model tried once if the first one is unavailable. |
+
+Without a key the rest of the site works normally, and the scanner shows its "busy" message.
+
+**Render.** In the Render dashboard, open the web service, go to **Environment**, add all three variables
+and save. Render redeploys with them.
+
+**When Gemini is unavailable.** A busy answer (HTTP 429 or 503) is retried once after about 1.5 s. If it
+still fails, the fallback model is tried once. If that fails too, or the whole call takes more than 15 s,
+the page says *"The scanner is busy right now. Add ingredients by hand or try again in a minute."* and the
+manual ingredient form keeps working. A bad key or unknown model fails at once without retrying. Each
+account can scan once every 10 seconds.
+
+**Privacy.**
+
+- The photo is kept in memory only. It is re-encoded to a JPEG of at most 1024 px, which strips EXIF data
+  such as GPS location, and it is never written to disk or the database.
+- Only the re-encoded photo and a fixed prompt are sent to Gemini: no username, email or account ID.
+- Gemini free-tier requests may be used by Google to improve its products. The scan form says so, and
+  people shouldn't scan anything they wouldn't want Google to see.
+
+**30-second demo.**
+
+1. Sign in and open **Cook with what you have**.
+2. Under **📷 Scan my fridge**, take or choose a photo of a fridge and select **Scan photo**. The button
+   changes to "Scanning…".
+3. A few seconds later, **Fridge scan results** lists what Gemini spotted. Matched ingredients are checked,
+   unknown ones are greyed out, and two cooking ideas appear under "Suggested by AI".
+4. Uncheck one ingredient and select **Find recipes**. The pantry search lists recipes, complete matches
+   first.
+5. To show the fallback, remove `AI_API_KEY`, restart, and scan again: you get the friendly "busy" message
+   and can still type ingredients by hand.
+
+**Code.** `src/ai/fridgeScan.js` (Gemini client and prompt), `src/recipes/pantryScan.js` (route and upload
+handling), `src/recipes/ingredientMatch.js` (catalog matching and the view model),
+`src/views/partials/pantry-scan-results.hbs` and `src/resources/js/fridge-scan.js` (results UI). Run
+`npm run test:ai` for its tests, which use a stubbed scanner and never call Gemini.
+
 ## Testing
 
 With Node.js 22.23.5+ (or Node.js 24), install dependencies and run the Node test suite:
@@ -125,6 +194,7 @@ Targeted test scripts:
 - `npm run test:onboarding` — multi-step onboarding flows
 - `npm run test:discover` — Discover and Following feeds and cook search
 - `npm run test:theme` — theme preference persistence
+- `npm run test:ai` — AI fridge scan: Gemini client, scan route and catalog matching, and the results UI
 
 Full integration suite:
 
