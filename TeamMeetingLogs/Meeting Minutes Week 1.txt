@@ -1,0 +1,37 @@
+Plateshare Project Group Meeting (Section 014 Team-01) - 10/29/2026
+
+Attendees:
+- Russell Mazeika
+- Justin Rhee
+- Hamza Hmimy
+- Jeremiah Mendoza
+- Yabe Beneberu
+- Yonas Hiluf
+- Zhihao Lyu (TA) section 014
+
+Summary:
+We introduced the concept of Plateshare to the TA and our plan to implement the different features of Plateshare. We established that we would be meeting as a group with our TA during lab time on Thursdays between 3:15 PM - 4:50 PM.
+
+Plateshare is a recipe sharing and social media page for cooks of all nationalities to share their recipes online. Plateshare is free to view recipes and user profiles, but requires an account to interact with recipes and users. Creating an account allows users to leave reviews on recipes and upload their own recipes.
+
+Russell initialized the GitHub repo https://gitHub.com/ruma2061/plateshare and added all group members as collaborators to the repo.
+
+Justin pushed the completed code from Lab 7 to the repo adjusting the database to accommodate recipes instead of Ticketmaster events. This code was pushed to the plateshare repo to act as a template for us to build the structure of the plateshare website around.
+
+Russell could not create an MSTeams channel for the group to communicate for this project. Instead Russell initialized a Slack channel and invited all group members to it as owners.
+
+Yonas configured the slack channel to organize our chats and shared files for the duration of the group project. A Kanban board was unable to be implemented into the slack channel so Yonas began looking into GitHub projects.
+
+Hamza and Jeremiah began wireframing the style of the website, the color schemes, features available on the essential pages and font styling for a usable app. This included homepage, recipe page, 
+
+Yabe began brainstorming features to be implemented on the Lab 11 template for the website. These included the following: login, register, user profile, recipes, recipe feed/browser, recipe search, user search.
+
+Justin began brainstorming features to be implemented into plateshare. These included: profile privacy, user privacy implementation, database requirements for a large set of recipes. Adding recipes to the database.
+
+Hamza began brainstorming features to be implemented into plateshare. These included: recipe ratings and recipe suggestion algorithm based on user ratings on previous recipes.
+
+Jeremiah began brainstorming features to be implemented into plateshare. These included: creating a singular recipe database that each recipe can reference, allowing search filters for recipes.
+
+Russell began brainstorming features to be implemented into plateshare. These included: recipe comments next to user ratings, a meal planning calendar to add recipes to, page resizing for different device screen sizes.
+
+Yonas began brainstorming features to be implemented into plateshare. These included: locating an ingredient database and recipe database for reference recipe data to be implemented into this website.
