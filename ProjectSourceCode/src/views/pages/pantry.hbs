@@ -59,13 +59,13 @@
           <div class="col">
             <article class="recipe-card pantry-card h-100">
               {{#if image_url}}
-                <a class="recipe-card-photo" href="/recipes/{{recipe_id}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link>
+                <a class="recipe-card-photo" href="/recipes/{{recipe_id}}?{{@root.pantryQuery}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link>
                   {{> recipe-photo recipe=this}}
                 </a>
               {{/if}}
               <div class="recipe-card-body">
                 <p class="recipe-category">{{#if cuisine}}{{cuisine}}{{else}}{{categoryName}}{{/if}}{{#if hasTotalTime}}<span>{{totalMinutes}} min</span>{{/if}}</p>
-                <h3 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe_id}}">{{title}}</a></h3>
+                <h3 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe_id}}?{{@root.pantryQuery}}">{{title}}</a></h3>
                 {{#if missing.length}}
                   <p class="small text-secondary mb-2">{{matched}} on hand · {{missing.length}} missing</p>
                   <p class="small fw-semibold mb-1">Missing</p>

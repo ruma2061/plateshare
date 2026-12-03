@@ -1,0 +1,14 @@
+<main class="container recipe-page py-4 py-md-5">
+  <a href="/cart" class="recipe-title-link">{{> icon arrow=true}} Back to cart</a>
+  <h1 class="mt-4">Review your ingredients</h1>
+  <section class="recipe-editor">
+    {{#if error}}<p class="alert alert-warning" role="alert">{{error}}</p>{{/if}}
+    <ul>{{#each items}}<li>{{display_text}}{{#unless line_item_measurements}} <span class="small text-secondary">· Verify this amount when choosing a product.</span>{{/unless}}</li>{{/each}}</ul>
+    <p>Send these ingredients to Instacart? Choose your store, review available products, and sign in there to check out.</p>
+    <form method="post" action="/cart/checkout" class="d-flex flex-wrap align-items-center gap-3">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <button class="instacart-cta" name="confirm" value="{{fingerprint}}"><img src="/resources/images/instacart-carrot.svg" width="22" height="22" alt="">Confirm and continue</button>
+      <a class="recipe-author" href="/cart">Keep editing</a>
+    </form>
+  </section>
+</main>

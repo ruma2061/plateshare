@@ -23,6 +23,9 @@
         {{#if user}}<a class="btn btn-sm btn-success" id="schedule-recipe" href="/recipes/{{recipe.recipe_id}}/schedule{{#if scheduleParams}}?{{scheduleParams}}{{/if}}">{{> icon calendar=true}} Add to meal planner</a>{{/if}}
         {{> recipe-save recipe=recipe csrfToken=csrfToken returnTo=returnTo}}
         {{#if isOwner}}<a class="btn btn-sm btn-outline-secondary" href="/recipes/{{recipe.recipe_id}}/edit">Edit recipe</a>{{/if}}
+        {{#if user}}
+          {{#if ingredients.length}}<a class="btn btn-sm btn-outline-success" href="#cart-picker">{{> icon cart=true}} Add ingredients to cart</a>{{/if}}
+        {{/if}}
       </div>
     </div>
 
@@ -44,6 +47,23 @@
         {{#if ingredients.length}}
           <p class="small text-secondary">Check things off as you cook.</p>
           {{> ingredient-list ingredients=ingredients}}
+          <details class="mt-3 cart-picker">
+            <summary class="fw-semibold">Shop these ingredients</summary>
+            <form method="post" action="/cart/recipes/{{recipe.recipe_id}}/add" class="mt-3" id="cart-picker" tabindex="-1">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <label class="form-label">Servings
+                <input class="form-control" type="number" name="servings" min="1" max="2147483647" value="{{#if recipe.servings}}{{recipe.servings}}{{else}}1{{/if}}" required>
+              </label>
+              <fieldset>
+                <legend class="h6">Choose ingredients</legend>
+                {{#each ingredients}}
+                  <label class="d-block py-1"><input type="checkbox" name="ingredient" value="{{ingredient_id}}" {{#unless onHand}}checked{{/unless}}>
+                    {{name}}{{#if onHand}} · Already have{{/if}}</label>
+                {{/each}}
+              </fieldset>
+              <button class="btn btn-success mt-3">Add selected ingredients</button>
+            </form>
+          </details>
         {{else}}<p class="text-secondary">Ingredients have not been listed yet.</p>{{/if}}
       </section>
       <section class="direction-panel" aria-labelledby="directions-title">

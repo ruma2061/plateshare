@@ -65,7 +65,7 @@
   });
   grid.addEventListener('contextmenu', openMenu);
   grid.addEventListener('click', event => {
-    if (!event.target.closest('a,button,details,form')) openMenu(event);
+    if (!event.target.closest('a,button,details,form,input,label')) openMenu(event);
   });
   grid.addEventListener('keydown', event => {
     if (event.target.matches('[data-slot], [data-date]') &&
