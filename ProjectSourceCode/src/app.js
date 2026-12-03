@@ -25,6 +25,7 @@ function createApp(db, {
   detectIngredients,
   scanCooldownMs,
   instacart,
+  kroger,
   readVideoRecipe,
   setupRoutes,
 } = {}) {
@@ -94,7 +95,7 @@ function createApp(db, {
     scanCooldownMs,
     readVideoRecipe,
   }));
-  app.use('/cart', createCartRouter(db, { instacart }));
+  app.use('/cart', createCartRouter(db, { instacart, kroger }));
   app.use('/planner', createPlannerRouter(db));
   app.use(createOnboardingRouter(db));
   app.use(createProfileRouter(db));

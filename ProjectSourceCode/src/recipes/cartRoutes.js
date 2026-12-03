@@ -1,4 +1,5 @@
 const express = require('express');
+const { registerKroger } = require('./kroger');
 const { createHash } = require('node:crypto');
 const auth = require('../middleware/auth');
 const { verifyCsrf } = require('../middleware/csrf');
@@ -13,7 +14,7 @@ function selectedIds(raw) {
   return ids.includes(null) ? [] : ids;
 }
 
-function createCartRouter(db, { instacart } = {}) {
+function createCartRouter(db, { instacart, kroger } = {}) {
   const router = express.Router();
   router.use(auth);
   router.use((req, res, next) => req.method === 'POST' ? verifyCsrf(req, res, next) : next());
@@ -30,6 +31,8 @@ function createCartRouter(db, { instacart } = {}) {
     const all = await getCart(db, owner(req));
     const needed = all.filter(item => !item.already_have);
     const filtered = req.query.view === 'needed';
+    res.set('Content-Security-Policy', CSP_HEADER.replace("form-action 'self'",
+      "form-action 'self' https://kroger.com https://*.kroger.com"));
     res.render('pages/cart', { title: 'Shopping cart', filtered, total: all.length, remaining: needed.length, cartCount: needed.length,
       items: (filtered ? needed : all).map(item => ({ ...item, canDecrease: Number(item.quantity) > 1,
         storeUrl: 'https://www.amazon.com/s?' + new URLSearchParams({ i: 'amazonfresh', k: item.name }) })) });
@@ -104,6 +107,7 @@ function createCartRouter(db, { instacart } = {}) {
   }
   router.get('/checkout', asyncRoute(checkout));
   router.post('/checkout', asyncRoute(checkout));
+  registerKroger(router, db, problem, kroger);
   return router;
 }
 

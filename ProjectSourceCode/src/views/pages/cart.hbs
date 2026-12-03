@@ -41,6 +41,13 @@
         <h2 class="h4">Checkout</h2>
         <p>{{remaining}} {{#if (eq remaining 1)}}ingredient{{else}}ingredients{{/if}} still needed</p>
         {{#if remaining}}<a class="instacart-cta" href="/cart/checkout"><img src="/resources/images/instacart-carrot.svg" width="22" height="22" alt="">Order with Instacart</a>{{/if}}
+        {{#if remaining}}
+          <form action="/cart/checkout/kroger" method="post" class="mt-3">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <button class="btn btn-outline-primary">Order with Kroger</button>
+            <p class="small mt-2">Sign in at Kroger to add matching products. Review products and package counts in your Kroger cart before paying.</p>
+          </form>
+        {{/if}}
         <a class="recipe-author d-block mt-3" href="/recipes/pantry">Check what’s in my fridge</a>
       </aside>
     </div>
