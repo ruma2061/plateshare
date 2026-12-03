@@ -1,12 +1,12 @@
 <article class="recipe-card h-100{{#unless recipe.image_url}} has-no-photo{{/unless}}">
   {{#if recipe.image_url}}
-    <a class="recipe-card-photo" href="/recipes/{{recipe.recipe_id}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link>
+    <a class="recipe-card-photo" href="/recipes/{{recipe.recipe_id}}{{#if @root.scheduleQuery}}?{{@root.scheduleQuery}}{{/if}}" tabindex="-1" aria-hidden="true" data-recipe-photo-link>
       {{> recipe-photo recipe=recipe}}
     </a>
   {{/if}}
   <div class="recipe-card-body">
     <p class="recipe-category">{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}{{#if recipe.hasTotalTime}}<span>{{recipe.totalMinutes}} min</span>{{/if}}</p>
-    <h2 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}">{{recipe.title}}</a></h2>
+    <h2 class="h5"><a class="recipe-title-link" href="/recipes/{{recipe.recipe_id}}{{#if @root.scheduleQuery}}?{{@root.scheduleQuery}}{{/if}}">{{recipe.title}}</a></h2>
     <p class="recipe-card-meta">By {{#if recipe.authorUrl}}<a class="recipe-author" href="{{recipe.authorUrl}}">{{recipe.author}}</a>{{else}}{{recipe.author}}{{/if}}</p>
     {{#if recipe.description}}<p class="recipe-description">{{recipe.description}}</p>{{/if}}
     {{#if recipe.user_score}}<p class="recipe-card-rating">Your score: {{recipe.user_score}} / 10</p>{{else if recipe.user_rating}}<p class="recipe-card-rating">Your rating: {{recipe.user_rating}} / 5</p>{{/if}}

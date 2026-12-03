@@ -18,6 +18,14 @@ const { getIngredients } = require('./ingredients');
 const { renderCookMode } = require('./cook');
 const { sendRecipePhoto } = require('./photo');
 
+const { validDate, slots, period } = require('../planner/calendar');
+const { mealsBetween } = require('../planner/store');
+
+function plannerDestination(query) {
+  if (!validDate(query.date)) return {};
+  return slots.includes(query.slot) ? { date: query.date, slot: query.slot } : { date: query.date };
+}
+
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
 
@@ -79,6 +87,7 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
     return res.render('pages/recipe', {
       title: req.recipe.title,
       recipe: req.recipe, ingredients,
+      scheduleParams: new URLSearchParams(plannerDestination(req.query)).toString(),
       ...await loadComments(db, req.recipeId, req.query, {
         viewerId,
         recipeOwnerId: req.recipe.user_id,
@@ -127,13 +136,15 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
     const viewerProfile = isLibrary
       ? await db.oneOrNone('SELECT avatar_url, display_name FROM users WHERE user_id = $1', [userId])
       : null;
+    const destination = isLibrary ? {} : plannerDestination(req.query);
+    const scheduleQuery = new URLSearchParams(destination).toString();
     const base = isLibrary ? '/my-recipes' : '/recipes';
     const link = (newPage, newView = view) => {
-      const searchParams = new URLSearchParams({ ...(isLibrary ? { view: newView } : {}), q, sort, page: String(newPage) });
+      const searchParams = new URLSearchParams({ ...(isLibrary ? { view: newView } : {}), q, sort, ...destination, page: String(newPage) });
       return `${base}?${searchParams}`;
     };
     res.render('pages/recipes', {
-      isLibrary, isRated: isLibrary && view === 'rated', isSaved: isLibrary && view === 'saved',
+      destination, scheduleQuery, isLibrary, isRated: isLibrary && view === 'rated', isSaved: isLibrary && view === 'saved',
       title: isLibrary ? 'My Recipes' : 'Recipes',
       recipes: rows.map((row, index) => ({ ...presentRecipe(row), position: (page - 1) * PAGE_SIZE + index + 1 })), stats, q, sort, view, base,
       userInitial: req.session.user.username.slice(0, 1).toUpperCase(),
@@ -155,7 +166,7 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
       ].map(([query, label]) => ({
         label,
         active: q.toLowerCase() === query,
-        url: `/recipes?${new URLSearchParams({ q: query, sort })}`,
+        url: `/recipes?${new URLSearchParams({ q: query, sort, ...destination })}`,
       })),
       previousUrl: page > 1 ? link(page - 1) : null,
       nextUrl: page < pageCount ? link(page + 1) : null,
@@ -176,6 +187,18 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
 
   registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute });
   router.get('/recipes/:recipeId/photo', asyncRoute((req, res) => sendRecipePhoto(db, req, res)));
+  router.get('/recipes/:recipeId/schedule', loadRecipe, asyncRoute(async (req, res) => {
+    const destination = plannerDestination(req.query);
+    const date = destination.date || new Date().toLocaleDateString('en-CA');
+    const range = period(date, 'month');
+    const meals = await mealsBetween(db, req.session.user.user_id, date, date);
+    const fragment = req.query.fragment === '1';
+    res.render('pages/schedule-recipe', {
+      ...(fragment && { layout: false }), fragment, title: 'Schedule recipe', recipe: req.recipe,
+      ...range, date, selectedSlot: destination.slot,
+      slots: slots.map(slot => ({ slot, meal: meals.find(meal => meal.slot === slot) })),
+    });
+  }));
   router.get('/recipes/:recipeId/cook', loadRecipe, asyncRoute((req, res) => renderCookMode(db, req, res)));
 
   registerPantryRoute(router, { db, verifyCsrf, detectIngredients, scanCooldownMs });

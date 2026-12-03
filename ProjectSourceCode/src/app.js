@@ -7,6 +7,7 @@ const { prepareCsrf, checkSameOrigin } = require('./middleware/csrf');
 const { privateNoStore, renderError } = require('./lib/http');
 const { sessionLifetime } = require('./sessions');
 const { createAuthRouter } = require('./routes/auth');
+const { createPlannerRouter } = require('./planner/router');
 const { createRecipeRouter } = require('./recipes/router');
 const { createOnboardingRouter } = require('./onboarding/router');
 const { createProfileRouter, createCookDirectoryHandler } = require('./profiles/router');
@@ -61,6 +62,7 @@ function createApp(db, {
   app.use((req, res, next) => {
     res.locals.user = req.session?.user;
     res.locals.recipeStyles = true;
+    res.locals.plannerActive = req.path === '/planner' || req.path === '/planner/';
     res.locals.profileActive = req.path === '/settings/profile' || req.path.startsWith('/profile') || req.path.startsWith('/follow');
     next();
   });
@@ -75,6 +77,7 @@ function createApp(db, {
     detectIngredients,
     scanCooldownMs,
   }));
+  app.use('/planner', createPlannerRouter(db));
   app.use(createOnboardingRouter(db));
   app.use(createProfileRouter(db));
 

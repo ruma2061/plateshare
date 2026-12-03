@@ -320,7 +320,7 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
     scroll-padding-bottom: var(--ps-mobile-nav-clearance);
   }
   .signed-in { padding-bottom: var(--ps-mobile-nav-clearance); }
-  .mobile-navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; z-index: 1030; bottom: 0; left: 0; right: 0; background: var(--ps-paper); border-top: 1px solid var(--ps-line); padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); }
+  .mobile-navigation { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; z-index: 1030; bottom: 0; left: 0; right: 0; background: var(--ps-paper); border-top: 1px solid var(--ps-line); padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); }
   .mobile-navigation a { min-width: 0; min-height: 54px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .15rem; color: var(--ps-muted); text-decoration: none; font-size: .75rem; line-height: 1.15; text-align: center; }
   .mobile-navigation a[aria-current] { color: var(--ps-ink); font-weight: 600; }
   .mobile-navigation a[aria-current] .ps-icon { color: var(--ps-accent); }
@@ -624,3 +624,77 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
   .feed-photo-link .recipe-image img { transition: transform .6s cubic-bezier(.16, 1, .3, 1); }
   .feed-post:hover .feed-photo-link .recipe-image img { transform: scale(1.03); }
 }
+
+/* Meal planner */
+.planner-page { max-width: 1400px; }
+.planner-view { position: relative; }
+.planner-view summary { list-style: none; }
+.planner-view summary::-webkit-details-marker { display: none; }
+.planner-view nav { position: absolute; right: 0; z-index: 2; min-width: 9rem; padding: .35rem; background: var(--ps-surface); border: 1px solid var(--ps-line); border-radius: .5rem; box-shadow: var(--ps-shadow); }
+.planner-view nav a { display: block; padding: .45rem .75rem; text-decoration: none; border-radius: .25rem; }
+.planner-view nav a:hover, .planner-view nav a[aria-current] { background: var(--ps-soft); }
+.planner-sheet { overflow: hidden; border: 1px solid var(--ps-line); border-radius: .75rem; background: var(--ps-surface); box-shadow: var(--ps-shadow); }
+.planner-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; padding: 1rem; background: var(--ps-soft); }
+.planner-scroll { overflow-x: auto; }
+.planner-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; padding-top: 1px; background: var(--ps-line); }
+.planner-grid-day { grid-template-columns: 1fr; }
+.planner-grid-week, .planner-grid-month { min-width: 48rem; }
+.planner-column { background: var(--ps-paper); color: var(--ps-muted); text-align: center; padding: .45rem; font-size: .8rem; font-weight: 600; }
+.planner-padding { background: var(--ps-paper); }
+.planner-tile { min-width: 0; min-height: 8rem; padding: .65rem; background: var(--ps-surface); overflow-wrap: anywhere; }
+.planner-grid-week .planner-tile, .planner-grid-day .planner-tile { min-height: clamp(25rem, 52vh, 32rem); }
+.planner-date { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem; margin: 0; font-size: 1.25rem; }
+.planner-date a { color: inherit; text-decoration: none; }
+.planner-date a:hover { text-decoration: underline; }
+.planner-date span { font: 600 .8rem var(--ps-body); color: var(--ps-muted); }
+.planner-meals { margin-top: .6rem; }
+.planner-slot { padding: .65rem 0; border-bottom: 1px solid var(--ps-line); font-size: 1rem; }
+.planner-slot-label { font: 600 .85rem var(--ps-body); text-transform: capitalize; color: var(--ps-green); margin: 0 0 .2rem; }
+.planner-manage { display: inline-block; font-size: .75rem; margin-top: .4rem; }
+.planner-grid-week .planner-slot, .planner-grid-day .planner-slot { min-height: 6rem; padding: .85rem 0; font-size: 1.0625rem; }
+.planner-slot[data-meal]:not([data-meal=""]) .recipe-title-link { font-weight: 600; }
+
+.planner-menu, .planner-dialog { color: var(--ps-ink); background: var(--ps-surface); border: 1px solid var(--ps-line); border-radius: .6rem; box-shadow: var(--ps-shadow); }
+.planner-menu { position: fixed; inset: auto; margin: 0; padding: .35rem; min-width: 10rem; }
+.planner-menu a, .planner-menu button { display: block; width: 100%; border: 0; background: transparent; color: inherit; text-align: left; padding: .4rem .65rem; border-radius: .3rem; text-decoration: none; }
+.planner-menu [hidden] { display: none; }
+.planner-menu :is(a, button):is(:hover, :focus-visible) { background: var(--ps-soft); }
+.planner-dialog { width: min(28rem, calc(100% - 2rem)); max-height: 90dvh; padding: 1.25rem; }
+.planner-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.planner-picker-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--ps-line); background: var(--ps-line); text-align: center; }
+.planner-picker-grid a { padding: .45rem .1rem; color: var(--ps-ink); background: var(--ps-surface); text-decoration: none; }
+.planner-picker-grid a:hover { background: var(--ps-soft); }
+.planner-picker-grid a[aria-current] { background: var(--ps-action); color: var(--ps-on-action); }
+.schedule-page { max-width: 28rem; }
+
+.planner-tile { position: relative; }
+.planner-meals { display: grid; gap: .4rem; }
+.planner-slot[data-meal]:not([data-meal=""]) {
+  position: relative;
+  padding: .65rem .75rem;
+  border: 1px solid var(--ps-line);
+  border-inline-start: .25rem solid var(--ps-green);
+  border-radius: .5rem;
+  background: var(--ps-soft);
+}
+.planner-slot[draggable="true"] { cursor: grab; }
+.planner-slot[draggable="true"]::after {
+  content: '⠿';
+  position: absolute;
+  inset: .35rem .4rem auto auto;
+  color: var(--ps-muted);
+  pointer-events: none;
+}
+.planner-slot[draggable="true"] .planner-slot-label { padding-inline-end: .8rem; }
+.planner-empty-targets { display: none; }
+.planner-dragging .planner-empty-targets {
+  position: absolute;
+  inset: 2.25rem .5rem .4rem;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: .2rem;
+}
+.planner-drop-slot { display: flex; align-items: center; padding-inline: .35rem; font-size: .8rem; text-transform: capitalize; }
+.planner-dragging [data-slot] { outline: 1px dashed var(--ps-control-border); outline-offset: -1px; border-radius: .4rem; }
+.planner-dragging .planner-drop-active { outline: 2px solid var(--ps-green); outline-offset: -2px; background: var(--ps-avatar); }
+.planner-drag-source { opacity: .6; }

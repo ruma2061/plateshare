@@ -1,0 +1,20 @@
+<main class="container recipe-page profile-page py-4 py-md-5">
+  <h1>Replace planned meals?</h1>
+  <p>These slots already have a meal. Review each replacement before saving.</p>
+  <ul class="list-unstyled">
+    {{#each collisions}}
+      <li class="recipe-editor mb-2">
+        <h2 class="h6 text-capitalize">{{meal.date}} · {{meal.slot}}</h2>
+        Replace <strong>{{occupied.title}}</strong> (serves {{occupied.servings}}) with <strong>{{meal.title}}</strong> (serves {{meal.servings}}).
+      </li>
+    {{/each}}
+  </ul>
+  <form method="post" action="/planner" class="profile-actions">
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    {{#each fields}}<input type="hidden" name="{{@key}}" value="{{this}}">{{/each}}
+    {{#if view}}<input type="hidden" name="view" value="{{view}}">{{/if}}
+    <input type="hidden" name="confirmation" value="{{confirmation}}">
+    <button class="btn btn-success">Confirm replacement</button>
+    <a class="btn btn-outline-secondary" href="/planner?date={{date}}{{#if view}}&amp;view={{view}}{{/if}}">Cancel</a>
+  </form>
+</main>

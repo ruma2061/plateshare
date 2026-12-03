@@ -1,0 +1,9 @@
+<label>Date <input class="form-control" type="date" name="date" value="{{date}}" required></label>
+<label>Meal slot
+  <select class="form-select" name="slot" required>
+    <option value="">Choose a meal</option>
+    <option value="breakfast" {{#if (eq slot "breakfast")}}selected{{/if}}>Breakfast</option>
+    <option value="lunch" {{#if (eq slot "lunch")}}selected{{/if}}>Lunch</option>
+    <option value="dinner" {{#if (eq slot "dinner")}}selected{{/if}}>Dinner</option>
+  </select>
+</label>

@@ -55,7 +55,7 @@
     {{#if hasSearch}}
       <h2 class="h4">No matching recipes</h2>
       <p class="text-secondary">Try another recipe name, ingredient, or cuisine.</p>
-      <a class="btn btn-outline-success" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}">Clear search</a>
+      <a class="btn btn-outline-success" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}{{#if scheduleQuery}}&amp;{{scheduleQuery}}{{/if}}">Clear search</a>
     {{else if isLibrary}}
       <h2 class="h4">{{#if isRated}}No rated recipes yet{{else}}No saved recipes yet{{/if}}</h2>
       <p class="text-secondary">{{#if isRated}}Recipes you rate will appear here, even if you have not saved them.{{else}}Save a recipe to start your personal collection.{{/if}}</p>

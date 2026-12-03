@@ -1,0 +1,121 @@
+<main class="container recipe-page planner-page py-4 py-md-5">
+  <header class="d-flex align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="mb-0">Meal planner</h1>
+    <details class="planner-view">
+      <summary class="btn btn-outline-success text-capitalize" aria-label="Calendar view, {{view}} selected">{{view}} ▾</summary>
+      <nav aria-label="Calendar view">
+        {{#each views}}
+          <a class="text-capitalize" href="/planner?view={{this}}&amp;date={{../date}}" {{#if (eq this ../view)}}aria-current="true"{{/if}}>{{this}}</a>
+        {{/each}}
+      </nav>
+    </details>
+  </header>
+  <section class="planner-sheet mb-4" aria-labelledby="calendar-period">
+    <header class="planner-toolbar">
+      <div class="d-flex align-items-center flex-wrap gap-3">
+        <h2 id="calendar-period" class="h4 mb-0">{{label}}</h2>
+        <a class="btn btn-sm btn-success" href="/recipes">Add Recipe</a>
+      </div>
+      <form method="get" action="/planner" aria-label="Calendar dates">
+        <input type="hidden" name="view" value="{{view}}">
+        <span class="btn-group"><button class="btn btn-sm btn-outline-success" name="date" value="{{previous}}" {{#unless previous}}disabled{{/unless}}>Previous</button>
+        <button class="btn btn-sm btn-outline-success" name="date" value="{{next}}" {{#unless next}}disabled{{/unless}}>Next</button></span>
+      </form>
+    </header>
+    <div class="planner-scroll" tabindex="0" role="region" aria-label="{{view}} calendar">
+      <div class="planner-grid planner-grid-{{view}}">
+        {{#if (eq view "month")}}
+          {{#each weekdays}}<span class="planner-column">{{this}}</span>{{/each}}
+          {{#each leading}}<div class="planner-padding" aria-hidden="true"></div>{{/each}}
+        {{/if}}
+        {{#each days}}
+          <section class="planner-tile" tabindex="0" data-date="{{date}}" aria-label="{{weekday}}, {{date}}">
+            <h3 class="planner-date">
+              <time datetime="{{date}}">{{#if (eq @root.view "day")}}{{number}}{{else}}<a href="/planner?view=day&amp;date={{date}}" aria-label="Open {{weekday}}, {{date}}">{{number}}</a>{{/if}}</time>
+              {{#unless (eq @root.view "month")}}<span>{{weekday}}</span>{{/unless}}
+            </h3>
+            {{#if slots.length}}
+              <div class="planner-meals">
+                {{#each slots}}
+                  <div class="planner-slot" tabindex="0" data-slot="{{slot}}" data-meal="{{meal.meal_id}}" data-servings="{{meal.servings}}" data-recipe="{{meal.recipe_id}}" {{#if meal.recipe_id}}draggable="true"{{/if}}>
+                    <h4 class="planner-slot-label">{{slot}}</h4>
+                    {{#with meal}}
+                      {{#if recipe_id}}<a class="recipe-title-link" href="/recipes/{{recipe_id}}" draggable="false">{{title}}</a>{{else}}{{title}}{{/if}}
+                      <span class="small text-secondary d-block">{{servings}} {{#if (eq servings 1)}}serving{{else}}servings{{/if}}</span>
+                      {{#if (eq @root.view "day")}}
+                        <details class="mt-1">
+                          <summary>Manage meal</summary>
+                          {{#if recipe_id}}
+                            <form method="post" action="/planner" class="d-flex flex-wrap align-items-end gap-2 my-2">
+                              <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+                              <input type="hidden" name="meal" value="{{meal_id}}">
+                              {{> planner-destination}}
+                              <button name="action" value="move" class="btn btn-sm btn-outline-success">Move</button>
+                              <button name="action" value="duplicate" class="btn btn-sm btn-outline-success">Duplicate</button>
+                            </form>
+                          {{/if}}
+                          <form method="post" action="/planner">
+                            <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+                            <input type="hidden" name="meal" value="{{meal_id}}">
+                            <button name="action" value="remove" class="btn btn-sm btn-outline-danger">Remove meal</button>
+                          </form>
+                        </details>
+                      {{/if}}
+                    {{/with}}
+                  </div>
+                {{/each}}
+              </div>
+              {{#unless (eq @root.view "day")}}<a class="planner-manage" href="/planner?view=day&amp;date={{date}}">Manage meals</a>{{/unless}}
+            {{else}}
+              <div class="planner-empty-targets">
+                {{#each @root.slotNames}}<div data-slot="{{this}}" class="planner-drop-slot">{{this}}</div>{{/each}}
+              </div>
+            {{/if}}
+          </section>
+        {{/each}}
+        {{#each trailing}}<div class="planner-padding" aria-hidden="true"></div>{{/each}}
+      </div>
+    </div>
+  </section>
+  {{#if empty}}<p>Choose a recipe and select “Schedule this recipe” to add it to your meal planner.</p>{{/if}}
+  <form id="planner-drop" method="post" action="/planner" hidden>
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <input type="hidden" name="action" value="move">
+    <input type="hidden" name="view" value="{{view}}">
+    <input type="hidden" name="meal">
+    <input type="hidden" name="date">
+    <input type="hidden" name="slot">
+  </form>
+  <div id="planner-actions" popover="manual" class="planner-menu" aria-label="Calendar actions">
+    <a data-add href="/recipes">Add meal</a>
+    <a data-open>Open recipe</a>
+    <button type="button" data-action="edit-servings">Edit servings…</button>
+    <button type="button" data-action="duplicate">Copy meal…</button>
+    <button type="button" data-action="move">Move meal…</button>
+    <button type="button" data-action="remove">Delete meal…</button>
+    <button type="button" data-action="copy-week">Copy this week…</button>
+  </div>
+  <dialog id="planner-change" class="planner-dialog" aria-labelledby="change-title">
+    <form method="post" action="/planner">
+      <h2 id="change-title" class="h4"></h2>
+      <p data-description></p>
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <input type="hidden" name="action">
+      <input type="hidden" name="source">
+      <input type="hidden" name="meal">
+      <fieldset data-destination class="d-flex flex-wrap gap-2 mb-3">
+        <label>Destination date <input class="form-control" type="date" name="date" required></label>
+        <label>Meal slot <select name="slot" class="form-select">
+          <option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option>
+        </select></label>
+      </fieldset>
+      <label class="mb-3" data-serving-count hidden>Servings
+        <input class="form-control" type="number" name="servings" min="1" max="2147483647" step="1" required disabled>
+      </label>
+      <button type="submit" class="btn btn-success" data-submit></button>
+      <button type="button" data-close class="btn btn-outline-secondary">Cancel</button>
+    </form>
+  </dialog>
+  <script src="/resources/js/planner-drag.js" defer></script>
+  <script src="/resources/js/planner-actions.js" defer></script>
+</main>

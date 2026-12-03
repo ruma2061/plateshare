@@ -1,0 +1,35 @@
+{{#unless fragment}}<main class="container recipe-page py-4"><div class="recipe-editor mx-auto schedule-page">{{/unless}}
+<h2 class="h5">Schedule {{recipe.title}}</h2>
+<div class="d-flex align-items-center justify-content-between my-3">
+  <h3 class="h6 mb-0">{{label}}</h3>
+  <nav class="btn-group" aria-label="Choose month">
+    {{#if previous}}<a class="btn btn-sm btn-outline-success" data-picker-date href="?date={{previous}}{{#if selectedSlot}}&amp;slot={{selectedSlot}}{{/if}}">Previous</a>{{/if}}
+    {{#if next}}<a class="btn btn-sm btn-outline-success" data-picker-date href="?date={{next}}{{#if selectedSlot}}&amp;slot={{selectedSlot}}{{/if}}">Next</a>{{/if}}
+  </nav>
+</div>
+<div class="planner-picker-grid">
+  <span class="planner-column">Mo</span><span class="planner-column">Tu</span><span class="planner-column">We</span><span class="planner-column">Th</span><span class="planner-column">Fr</span><span class="planner-column">Sa</span><span class="planner-column">Su</span>
+  {{#each leading}}<span aria-hidden="true"></span>{{/each}}
+  {{#each days}}<a data-picker-date href="?date={{date}}{{#if ../selectedSlot}}&amp;slot={{../selectedSlot}}{{/if}}" aria-label="{{weekday}}, {{date}}" {{#if (eq date ../date)}}aria-current="date"{{/if}}>{{number}}</a>{{/each}}
+  {{#each trailing}}<span aria-hidden="true"></span>{{/each}}
+</div>
+<form method="post" action="/planner" class="mt-3">
+  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+  <input type="hidden" name="action" value="schedule">
+  <input type="hidden" name="recipe" value="{{recipe.recipe_id}}">
+  <input type="hidden" name="date" value="{{date}}">
+  <fieldset>
+    <legend class="h6">Meal for {{date}}</legend>
+    {{#each slots}}
+      <label class="d-flex align-items-baseline gap-2 py-1">
+        <input type="radio" name="slot" value="{{slot}}" {{#if (eq slot ../selectedSlot)}}checked{{/if}} required>
+        <span class="text-capitalize">{{slot}}</span>{{#if meal}}<span class="small text-secondary">{{meal.title}}</span>{{/if}}
+      </label>
+    {{/each}}
+  </fieldset>
+  <div class="d-flex align-items-end gap-2 mt-2">
+    <label>Servings <input class="form-control" type="number" name="servings" min="1" max="2147483647" value="{{#if recipe.servings}}{{recipe.servings}}{{else}}1{{/if}}" required></label>
+    <button class="btn btn-success flex-shrink-0">Add to planner</button>
+  </div>
+</form>
+{{#unless fragment}}</div></main>{{/unless}}
