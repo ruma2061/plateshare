@@ -1,13 +1,9 @@
-// Difficulty votes for user-posted recipes. The author picks a level when posting, but that's
-// only a guess: once enough people who actually made it vote, their average decides.
-// Built-in PlateShare recipes keep their set level and don't take votes.
 const { SKILL_LEVELS, skillLabel } = require('./kitchen');
 
 const VOTES_NEEDED = 3;
 const LEVEL_NUMBER = { beginner: 1, intermediate: 2, advanced: 3 };
 const NUMBER_LEVEL = { 1: 'beginner', 2: 'intermediate', 3: 'advanced' };
 
-// What the recipe page shows under "Made it?". recipe: the row from loadRecipe.
 async function loadDifficultyPanel(db, viewerId, recipe, timesCooked) {
   if (recipe.user_id == null) return null;
   const summary = await db.one(`SELECT COUNT(*)::int AS votes,

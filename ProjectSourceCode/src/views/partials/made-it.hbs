@@ -5,13 +5,13 @@
       {{#if cookPanel.timesCooked}}
         <p class="small text-secondary mb-0">
           You’ve made this {{cookPanel.timesCookedLabel}}.
-          {{#if cookPanel.streakText}}<span class="streak-chip"><span aria-hidden="true">🔥</span> {{cookPanel.streakText}}</span>{{/if}}
+          {{#if cookPanel.streakText}}<span class="streak-chip">{{cookPanel.streakText}}</span>{{/if}}
         </p>
       {{/if}}
     </div>
     {{#if cookPanel.cookedThisToday}}
       <div class="made-it-done-row">
-        <span class="made-it-done"><span aria-hidden="true">✓</span> Made today</span>
+        <span class="made-it-done">Made today</span>
         <form method="post" action="/recipes/{{recipe.recipe_id}}/cooked/undo">
           <input type="hidden" name="_csrf" value="{{csrfToken}}">
           {{#if cookPanelFrom}}<input type="hidden" name="from" value="{{cookPanelFrom}}">{{/if}}
@@ -31,7 +31,6 @@
   {{/if}}
   {{#each cookPanel.newBadges}}
     <div class="badge-unlock" role="status">
-      <span class="badge-medal" aria-hidden="true">{{icon}}</span>
       <div><strong>New badge: {{name}}</strong><small class="d-block">{{how}}</small></div>
     </div>
   {{/each}}

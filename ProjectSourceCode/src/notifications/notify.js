@@ -1,6 +1,3 @@
-// Create a notification for someone. Never notifies you about your own actions, and keeps one
-// notification per person + action + recipe, so saving and unsaving repeatedly doesn't spam.
-// A failed notification is logged and never breaks the action that caused it.
 async function notify(db, { userId, actorId, kind, recipeId = null }) {
   if (!userId || !actorId || Number(userId) === Number(actorId)) return;
   try {
@@ -17,7 +14,6 @@ async function notify(db, { userId, actorId, kind, recipeId = null }) {
   }
 }
 
-// Remove a notification that no longer makes sense, such as a cancelled follow request.
 async function withdraw(db, { userId, actorId, kind }) {
   try {
     await db.none('DELETE FROM notifications WHERE user_id = $1 AND actor_id = $2 AND kind = $3',

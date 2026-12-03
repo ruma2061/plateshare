@@ -1,4 +1,3 @@
-// Skill level tags and kitchen tools: shared helpers, the list filters, and the "My kitchen" page.
 const SKILL_LEVELS = [
   { value: 'beginner', label: 'Beginner' },
   { value: 'intermediate', label: 'Intermediate' },
@@ -8,7 +7,6 @@ const SKILL_VALUES = new Set(SKILL_LEVELS.map(level => level.value));
 
 const skillLabel = value => SKILL_LEVELS.find(level => level.value === value)?.label || null;
 
-// Returns '' for "not set", the level for a valid choice, or null when the value is not allowed.
 function readSkillLevel(raw) {
   if (raw === undefined || raw === '') return '';
   return typeof raw === 'string' && SKILL_VALUES.has(raw) ? raw : null;
@@ -36,7 +34,6 @@ async function saveRecipeTools(t, recipeId, toolIds) {
   }
 }
 
-// Filters for recipe lists. Both use only allowlisted values and the viewer as $1, so they need no new params.
 function listFilters(query) {
   const level = typeof query.level === 'string' && SKILL_VALUES.has(query.level) ? query.level : '';
   const myTools = query.tools === 'mine';

@@ -1,15 +1,10 @@
--- Ingredient swaps (built-in + suggested by cooks) and "I cooked this" logs for streaks and badges.
--- Safe to apply to an existing database.
 BEGIN;
 
--- A swap belongs to an ingredient term like 'buttermilk', not one ingredient row, because the
--- same ingredient shows up under lots of names ("buttermilk", "low-fat buttermilk", ...).
 CREATE TABLE IF NOT EXISTS ingredient_swaps (
     swap_id SERIAL PRIMARY KEY,
     term VARCHAR(60) NOT NULL CHECK (term ~ '^[a-z0-9][a-z0-9 &''-]*$'),
     swap VARCHAR(100) NOT NULL CHECK (swap ~ '[^[:space:]]'),
     note VARCHAR(200),
-    -- NULL means it's one of PlateShare's built-in swaps.
     submitted_by INT REFERENCES users(user_id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -127,7 +122,6 @@ INSERT INTO ingredient_swaps (term, swap, note) VALUES
     ('pumpkin pie spice', '1/2 tsp cinnamon + 1/4 tsp ginger + 1/8 tsp nutmeg + 1/8 tsp cloves', 'Per 1 tsp.')
 ON CONFLICT DO NOTHING;
 
--- "I cooked this" log. One row per person, recipe, and day.
 CREATE TABLE IF NOT EXISTS cook_logs (
     cook_log_id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,

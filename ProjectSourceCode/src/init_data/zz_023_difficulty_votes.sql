@@ -1,12 +1,8 @@
--- Cooks vote on how hard a user-posted recipe really was. Once 3 people who made it have
--- voted, the average becomes the recipe's level (voted_level). The author's own pick stays
--- in skill_level as a first guess. Safe to apply to an existing database.
 BEGIN;
 
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS voted_level VARCHAR(12)
     CHECK (voted_level IN ('beginner', 'intermediate', 'advanced'));
 
--- level: 1 beginner, 2 intermediate, 3 advanced
 CREATE TABLE IF NOT EXISTS difficulty_votes (
     recipe_id INT NOT NULL REFERENCES recipes(recipe_id) ON DELETE CASCADE,
     user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -15,7 +11,6 @@ CREATE TABLE IF NOT EXISTS difficulty_votes (
     PRIMARY KEY (recipe_id, user_id)
 );
 
--- Keeps recipes.voted_level in step with the votes, including when a voter's account is deleted.
 CREATE OR REPLACE FUNCTION refresh_voted_level() RETURNS trigger AS $$
 DECLARE
     target INT;

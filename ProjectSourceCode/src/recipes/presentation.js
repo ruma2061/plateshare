@@ -108,7 +108,6 @@ function presentRecipe(recipe) {
     author: recipe.author || 'PlateShare',
     authorUrl: recipe.author ? `/profile/${encodeURIComponent(recipe.author)}` : null,
     hasTotalTime,
-    // Cooks' vote wins over the author's pick once there are enough votes.
     skill_level: recipe.voted_level || recipe.skill_level,
     skillLabel: skillLabel(recipe.voted_level || recipe.skill_level),
     totalMinutes: hasTotalTime ? Number(recipe.prep_time || 0) + Number(recipe.cook_time || 0) : null,

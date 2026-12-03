@@ -28,7 +28,7 @@
                 <form method="post" action="/recipes/{{@root.recipe.recipe_id}}/swaps/{{swap_id}}/helpful">
                   <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
                   <button class="btn btn-sm {{#if voted}}btn-success{{else}}btn-outline-success{{/if}}" type="submit" aria-pressed="{{#if voted}}true{{else}}false{{/if}}">
-                    <span aria-hidden="true">👍</span> {{votesLabel}}<span class="visually-hidden"> for {{swap}}</span>
+                    {{votesLabel}}<span class="visually-hidden"> for {{swap}}</span>
                   </button>
                 </form>
               {{/if}}

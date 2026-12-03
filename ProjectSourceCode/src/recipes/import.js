@@ -1,14 +1,8 @@
-// Import a recipe from a YouTube video (Shorts or regular). Gemini watches the video and we fill
-// in the normal "Post a recipe" form. Nothing is saved until the cook reviews it and presses Post.
-// Only YouTube works: Google lets Gemini open YouTube links directly, while TikTok and Instagram
-// don't let other apps read their videos.
 const { loadTools } = require('./kitchen');
 
 const MAX_INGREDIENTS = 40;
 const COOLDOWN_MS = 5000;
 const ONLY_YOUTUBE = 'Only YouTube links work right now. Paste a YouTube Shorts or video link.';
-
-// ---------- Cleaning text ----------
 
 const NAMED_ENTITIES = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…',
@@ -26,7 +20,6 @@ function decodeEntities(value) {
   });
 }
 
-// Plain text from a JSON-LD value: no tags, entities decoded, whitespace tidied, no NULs.
 function cleanText(value, { keepLines = false } = {}) {
   if (typeof value !== 'string') return '';
   let text = value.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]*>/g, ' ');
@@ -39,10 +32,6 @@ function cleanText(value, { keepLines = false } = {}) {
 
 const truncate = (value, limit) => ([...value].length > limit ? [...value].slice(0, limit).join('').trimEnd() : value);
 
-// ---------- YouTube links ----------
-
-// The video's 11-character id, from youtube.com/shorts/ID, /watch?v=ID, /embed/ID, /live/ID, or
-// youtu.be/ID. Anything else, including TikTok, Reels, and recipe websites, gives null.
 function youtubeVideo(raw) {
   const withScheme = raw && !/^[a-z][a-z0-9+.-]*:/i.test(raw) ? `https://${raw}` : raw;
   let parsed;
@@ -58,8 +47,6 @@ function youtubeVideo(raw) {
   }
   return id ? { id, videoUrl: `https://www.youtube.com/watch?v=${id}` } : null;
 }
-
-// ---------- Ingredient lines → quantity / unit / name / notes ----------
 
 const UNICODE_FRACTIONS = {
   '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5',
@@ -130,7 +117,6 @@ function ingredientRows(list) {
     if (!row) continue;
     const key = row.name.toLowerCase();
     if (byName.has(key)) {
-      // The form doesn't allow the same ingredient twice, so fold repeats into the first row's notes.
       const first = byName.get(key);
       first.notes = truncate([first.notes, `also ${cleanText(line)}`].filter(Boolean).join('; '), 500);
       continue;
@@ -141,8 +127,6 @@ function ingredientRows(list) {
   }
   return rows;
 }
-
-// ---------- Guesses the cook can change before posting ----------
 
 const TOOL_HINTS = {
   oven: /\b(bake|baking|oven|roast|broil|preheat)/i,
@@ -185,10 +169,7 @@ function formFromVideoRecipe(recipe, { sourceUrl = '', imageUrl = '' } = {}) {
   };
 }
 
-// ---------- Routes ----------
-
 function registerImportRoutes(router, { db, verifyCsrf, asyncRoute, readVideo }) {
-  // Lazy-required so compose.js and this file can share helpers without a load-order loop.
   const { renderRecipeForm } = require('./compose');
   const { recipeFromVideo } = require('../ai/videoRecipe');
   const readVideoRecipe = readVideo || recipeFromVideo;

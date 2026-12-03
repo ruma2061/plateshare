@@ -1,4 +1,3 @@
-// Skill level tags, kitchen tools filter, YouTube import, notifications, ingredient swaps, and cooking streaks.
 const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createDatabase } = require('./helpers/database');
@@ -7,7 +6,6 @@ const { parseIngredientLine, youtubeVideo } = require('../src/recipes/import');
 const { recipeFromVideo, parseRecipe } = require('../src/ai/videoRecipe');
 
 let db, site;
-// YouTube import fakes: what "Gemini" answers, plus a log of what it was asked to watch.
 let fakeVideo = () => ({ found: false, title: '', ingredients: [], steps: [] });
 let videoCalls = [];
 
@@ -34,8 +32,6 @@ beforeEach(async () => {
 const toolId = async slug => (await db.one('SELECT tool_id FROM kitchen_tools WHERE slug = $1', [slug])).tool_id;
 const notifications = userId => db.any(
   'SELECT actor_id, kind, recipe_id, read_at FROM notifications WHERE user_id = $1 ORDER BY notification_id', [userId]);
-
-// ---------- Skill levels and kitchen tools ----------
 
 test('posting and editing a recipe saves its skill level and tools, and the page shows them', async () => {
   const alice = await site.client(1);
@@ -82,10 +78,8 @@ test('the skill filter and "only recipes I can make" filter narrow search result
   assert.match(beginner, /Official smoothie/);
   assert.doesNotMatch(beginner, /Bob souffle/);
   assert.match(beginner, /<option value="beginner" selected>/);
-  // The Discover feed shows the level under each title too.
   assert.match(await (await alice.request('/discover')).text(), /feed-title-2[\s\S]*?class="skill-tag skill-advanced">Advanced</);
 
-  // With no tools, only recipes needing no special tools show.
   const noTools = await (await alice.request('/recipes?tools=mine')).text();
   assert.match(noTools, /Alice toast/);
   assert.doesNotMatch(noTools, /Bob souffle|Official smoothie/);
@@ -96,16 +90,12 @@ test('the skill filter and "only recipes I can make" filter narrow search result
   const withOven = await (await alice.request('/recipes?tools=mine&level=advanced')).text();
   assert.match(withOven, /Bob souffle/);
   assert.doesNotMatch(withOven, /Official smoothie|Alice toast/);
-  // Pagination and topic links keep the filters.
   assert.match(withOven, /level(?:=|&#x3D;)advanced/);
 
   assert.equal((await alice.request('/recipes/kitchen', { _csrf: alice.token, tools: 'oven' })).status, 400);
   assert.equal((await alice.request('/recipes/kitchen', { tools: '1' })).status, 403);
-  // A made-up level is ignored rather than breaking the page.
   assert.equal((await alice.request("/recipes?level=x'%20OR%201=1--")).status, 200);
 });
-
-// ---------- Notifications ----------
 
 test('follows, comments, and saves notify the right person once, never yourself', async () => {
   const alice = await site.client(1);
@@ -115,7 +105,6 @@ test('follows, comments, and saves notify the right person once, never yourself'
   await alice.request('/recipes/2/save', { _csrf: alice.token });
   await alice.request('/recipes/2/unsave', { _csrf: alice.token });
   await alice.request('/recipes/2/save', { _csrf: alice.token });
-  // Your own recipe and official recipes notify nobody.
   await bob.request('/recipes/2/save', { _csrf: bob.token });
   await alice.request('/recipes/3/save', { _csrf: alice.token });
   const bobs = await notifications(2);
@@ -154,12 +143,9 @@ test('follow requests notify, cancelling withdraws, and accepting tells the requ
   assert.deepEqual((await notifications(1)).map(row => row.kind), ['follow_accepted']);
 });
 
-// ---------- Ingredient swaps ----------
-
 const { matchTerm, normalizeTerm } = require('../src/recipes/swaps');
 const { computeStreaks, todayIn, loadCookStats } = require('../src/recipes/streaks');
 
-// TRUNCATE users ... CASCADE also empties ingredient_swaps, so put back the built-ins these tests use.
 async function seedSwapRecipe() {
   await db.engine.exec(`
     INSERT INTO ingredient_swaps (term, swap, note) VALUES
@@ -193,7 +179,6 @@ test('cooks can suggest swaps, vote them helpful, and remove their own', async (
   const page = await (await alice.request('/recipes/1')).text();
   assert.match(page, /Instead of Peanut butter/);
   assert.match(page, /From @bob/);
-  // The same swap shows on every recipe with that ingredient.
   assert.match(await (await alice.request('/recipes/2')).text(), /Sunflower seed butter/);
 
   for (const [body, status, message] of [
@@ -208,20 +193,17 @@ test('cooks can suggest swaps, vote them helpful, and remove their own', async (
   }
   assert.equal((await bob.request('/recipes/1/swaps', { ingredient_id: '2', swap: 'No token' })).status, 403);
 
-  // Helpful votes toggle, and you can't vote for your own swap.
   await alice.request(`/recipes/1/swaps/${swap.swap_id}/helpful`, { _csrf: alice.token });
-  assert.match(await (await alice.request('/recipes/1')).text(), /aria-pressed="true">\s*<span aria-hidden="true">👍<\/span> Helpful · 1/);
+  assert.match(await (await alice.request('/recipes/1')).text(), /aria-pressed="true">\s*Helpful · 1/);
   await alice.request(`/recipes/1/swaps/${swap.swap_id}/helpful`, { _csrf: alice.token });
   await bob.request(`/recipes/1/swaps/${swap.swap_id}/helpful`, { _csrf: bob.token });
   assert.equal((await db.one('SELECT COUNT(*)::int AS n FROM ingredient_swap_votes')).n, 0);
 
-  // Only the person who suggested it can remove it.
   await alice.request(`/recipes/1/swaps/${swap.swap_id}/delete`, { _csrf: alice.token });
   assert.equal((await db.one('SELECT COUNT(*)::int AS n FROM ingredient_swaps WHERE submitted_by = 2')).n, 1);
   assert.equal((await bob.request(`/recipes/1/swaps/${swap.swap_id}/delete`, { _csrf: bob.token })).status, 303);
   assert.equal((await db.one('SELECT COUNT(*)::int AS n FROM ingredient_swaps WHERE submitted_by = 2')).n, 0);
 
-  // Private recipes you can't see don't take swaps.
   await db.none('UPDATE users SET is_private = TRUE WHERE user_id = 3');
   await db.none("INSERT INTO recipes (user_id, title, directions) VALUES (3, 'Cara secret', 'Shh.')");
   assert.equal((await bob.request('/recipes/4/swaps', { _csrf: bob.token, ingredient_id: '2', swap: 'Tahini' })).status, 404);
@@ -243,8 +225,6 @@ test('swap matching picks the most specific ingredient and skips look-alikes', (
   assert.equal(normalizeTerm("Confectioners' sugar"), 'confectioners sugar');
 });
 
-// ---------- Cooking streaks and badges ----------
-
 test('streaks count days in a row and stay alive until the day after', () => {
   const days = ['2026-12-02', '2026-12-01', '2026-11-30', '2026-11-20', '2026-11-19'];
   assert.deepEqual(computeStreaks(days, '2026-12-02'), { current: 3, best: 3 });
@@ -252,14 +232,12 @@ test('streaks count days in a row and stay alive until the day after', () => {
   assert.deepEqual(computeStreaks(days, '2026-12-04'), { current: 0, best: 3 });
   assert.deepEqual(computeStreaks([], '2026-12-04'), { current: 0, best: 0 });
   assert.deepEqual(computeStreaks(['2026-02-28', '2026-03-01', '2026-03-01'], '2026-03-01'), { current: 2, best: 2 });
-  // 10pm in Denver is already tomorrow in UTC, but it's still today for the cook.
   assert.equal(todayIn('America/Denver', new Date('2026-12-03T05:00:00Z')), '2026-12-02');
 });
 
 test('logging a meal builds a streak, unlocks badges once, and can be undone', async () => {
   const alice = await site.client(1);
   const bob = await site.client(2);
-  // Cooks voted Bob's souffle advanced, so it counts for Big leagues.
   await db.engine.exec(`INSERT INTO users (username, password_hash) VALUES ('dan', 'hash');
     INSERT INTO difficulty_votes (recipe_id, user_id, level) VALUES (2, 1, 3), (2, 3, 3), (2, 4, 3);`);
   const first = await alice.request('/recipes/2/cooked', { _csrf: alice.token });
@@ -272,15 +250,11 @@ test('logging a meal builds a streak, unlocks badges once, and can be undone', a
   assert.match(page, /You’ve made this once/);
   assert.match(page, /1-day streak/);
 
-  // Logging again the same day doesn't double count or re-award.
   const again = await alice.request('/recipes/2/cooked', { _csrf: alice.token });
   assert.equal(again.headers.get('location'), '/recipes/2?cooked=1#made-it');
   assert.equal((await db.one('SELECT COUNT(*)::int AS n FROM cook_logs')).n, 1);
-  // A badge you don't have can't be faked in the link.
   assert.doesNotMatch(await (await alice.request('/recipes/2?cooked=1&badges=habit')).text(), /New badge/);
 
-  // Say she actually cooked the souffle yesterday and the smoothie the day before.
-  // Logging today then makes it a 3-day streak.
   const today = todayIn();
   const minus = n => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
   assert.equal((await alice.request('/recipes/2/cooked/undo', { _csrf: alice.token })).status, 303);
@@ -291,7 +265,6 @@ test('logging a meal builds a streak, unlocks badges once, and can be undone', a
   assert.equal(stats.currentStreak, 3);
   assert.equal(stats.recipes, 3);
 
-  // Profiles show the streak; locked badges only on your own.
   const own = await (await alice.request('/profile/alice')).text();
   assert.match(own, /Badges · 3 of 9/);
   assert.match(own, /badge-card is-locked/);
@@ -301,7 +274,6 @@ test('logging a meal builds a streak, unlocks badges once, and can be undone', a
   await db.none('UPDATE users SET is_private = TRUE WHERE user_id = 1');
   assert.doesNotMatch(await (await bob.request('/profile/alice')).text(), /Cooking streak/);
 
-  // Cook mode sends you back to cook mode; undo removes today's log.
   const fromCook = await alice.request('/recipes/3/cooked', { _csrf: alice.token, from: 'cook' });
   assert.match(fromCook.headers.get('location'), /^\/recipes\/3\/cook\?cooked=1/);
   assert.match(await (await alice.request('/recipes/3/cook')).text(), /Made today/);
@@ -317,25 +289,21 @@ test('helpful votes on your swaps count toward the Swap helper badge', async () 
     INSERT INTO ingredient_swap_votes (swap_id, user_id)
       SELECT swap_id, u FROM ingredient_swaps, UNNEST(ARRAY[1, 3, 4]) AS u WHERE submitted_by = 2;`);
   assert.equal((await loadCookStats(db, 2)).helpfulVotes, 3);
-  assert.match(await (await (await site.client(2)).request('/profile/bob')).text(), /badge-card">\s*<span class="badge-medal" aria-hidden="true">🔄/);
+  assert.match(await (await (await site.client(2)).request('/profile/bob')).text(), /badge-card">\s*<span class="badge-name">Swap helper/);
 });
-
-// ---------- Kitchen rank ----------
 
 const { kitchenRank } = require('../src/recipes/cook-level');
 
 test('kitchen rank climbs with points, and the top spots need advanced recipes', () => {
   assert.deepEqual(kitchenRank({}), {
-    title: 'Dishwasher', icon: '🧽', blurb: 'Everyone starts at the sink.', rank: 0, points: 0,
-    next: { title: 'Prep Cook', icon: '🔪', needs: '10 more points', percent: 0 },
+    title: 'Dishwasher', blurb: 'Everyone starts at the sink.', rank: 0, points: 0,
+    next: { title: 'Prep Cook', needs: '10 more points', percent: 0 },
   });
-  // 6 beginner (12) + 3 intermediate (15) + 1 advanced (10) = 37 points.
   const mid = kitchenRank({ beginner: 6, intermediate: 3, advanced: 1 });
   assert.equal(mid.points, 37);
   assert.equal(mid.title, 'Prep Cook');
   assert.equal(mid.next.needs, '3 more points');
   assert.equal(mid.next.percent, 90);
-  // Lots of easy recipes alone stall at Line Cook until some advanced ones come in.
   const easy = kitchenRank({ beginner: 60 });
   assert.equal(easy.title, 'Line Cook');
   assert.equal(easy.next.needs, '2 more advanced recipes');
@@ -355,7 +323,6 @@ test('only your first 3 new recipes a day earn points, and your own never do', (
     day('intermediate', '2026-12-01'), day('beginner', '2026-12-01'),
     day('own', '2026-12-01'), day('unrated', '2026-12-02'),
   ]);
-  // The best 3 that day count: advanced, intermediate, one beginner.
   assert.deepEqual(result, { counted: { beginner: 1, intermediate: 1, advanced: 1, unrated: 1 }, own: 1, overLimit: 2 });
 });
 
@@ -367,7 +334,6 @@ test('profiles show kitchen rank, without leaking private recipes or private acc
   const alice = await site.client(1);
   const cara = await site.client(3);
 
-  // Her own toast earns nothing, Bob's souffle has no votes yet (2), the official smoothie is beginner (2).
   const own = await (await alice.request('/profile/alice')).text();
   assert.match(own, /id="kitchen-rank"/);
   assert.match(own, /<strong>4<\/strong><span>points/);
@@ -379,14 +345,12 @@ test('profiles show kitchen rank, without leaking private recipes or private acc
   assert.match(own, /Bob souffle/);
   assert.match(own, /×2/);
 
-  // Bob goes private: Cara (not a follower) doesn't see his souffle on Alice's profile or in her points.
   await db.none('UPDATE users SET is_private = TRUE WHERE user_id = 2');
   const fromCara = await (await cara.request('/profile/alice')).text();
   assert.match(fromCara, /<strong>2<\/strong><span>points/);
   assert.doesNotMatch(fromCara, /Not counted/);
   assert.doesNotMatch(fromCara, /Bob souffle/);
 
-  // Alice goes private: only Alice and her approved followers see it.
   await db.none('UPDATE users SET is_private = TRUE WHERE user_id = 1');
   await db.none('INSERT INTO follows (follower_id, following_id) VALUES (2, 1)');
   assert.doesNotMatch(await (await cara.request('/profile/alice')).text(), /kitchen-rank|Kitchen rank|Dishwasher/);
@@ -394,17 +358,13 @@ test('profiles show kitchen rank, without leaking private recipes or private acc
   assert.match(await (await alice.request('/profile/alice')).text(), /id="kitchen-rank"/);
 });
 
-// ---------- Difficulty votes ----------
-
 test('cooks who made a recipe vote on how hard it was, and the average sets its level', async () => {
   await db.engine.exec("INSERT INTO users (username, password_hash) VALUES ('dan', 'hash')");
   const [alice, bob, cara, dan] = await Promise.all([1, 2, 3, 4].map(id => site.client(id)));
   const vote = (client, level, recipe = 2) =>
     client.request(`/recipes/${recipe}/difficulty`, { _csrf: client.token, level });
 
-  // You have to have made it, it can't be yours, and PlateShare recipes don't take votes.
   assert.equal((await vote(alice, 'advanced')).status, 403);
-  // Before you've made it there's no vote form, just the status.
   const before = await (await alice.request('/recipes/2')).text();
   assert.match(before, /Author says Advanced · 3 more cook votes to set the level/);
   assert.doesNotMatch(before, /How hard was it\?/);
@@ -424,7 +384,6 @@ test('cooks who made a recipe vote on how hard it was, and the average sets its 
   assert.match(page, /Author says Advanced · 2 more cook votes to set the level/);
   assert.match(page, /value="advanced" class="btn btn-sm btn-success" aria-pressed="true"/);
 
-  // Two more cooks say intermediate: (3 + 2 + 2) / 3 rounds to intermediate.
   for (const cook of [cara, dan]) {
     await cook.request('/recipes/2/cooked', { _csrf: cook.token });
     assert.equal((await vote(cook, 'intermediate')).status, 303);
@@ -432,31 +391,23 @@ test('cooks who made a recipe vote on how hard it was, and the average sets its 
   assert.equal((await db.one('SELECT voted_level FROM recipes WHERE recipe_id = 2')).voted_level, 'intermediate');
   assert.match(await (await alice.request('/recipes/2')).text(),
     /Cooks say <span class="skill-tag skill-intermediate">Intermediate<\/span> · 3 votes/);
-  // Lists and the level filter use the vote, not the author's pick.
   assert.match(await (await alice.request('/recipes?level=intermediate')).text(), /Bob souffle/);
   assert.doesNotMatch(await (await alice.request('/recipes?level=advanced')).text(), /Bob souffle/);
-  // And it earns intermediate points (5) on Alice's kitchen rank: 5 + 2 for the smoothie.
   assert.match(await (await alice.request('/profile/alice')).text(), /<strong>7<\/strong><span>points/);
 
-  // Changing a vote re-averages; losing a voter drops back below 3 votes.
   await vote(alice, 'beginner');
   assert.equal((await db.one('SELECT voted_level FROM recipes WHERE recipe_id = 2')).voted_level, 'intermediate');
   await db.none('DELETE FROM users WHERE user_id = 4');
   assert.equal((await db.one('SELECT voted_level FROM recipes WHERE recipe_id = 2')).voted_level, null);
 });
 
-// ---------- Feature tour ----------
-
 test('new sign-ups see the feature tour once after setup; other accounts never get stuck in it', async () => {
-  // Accounts made outside sign-up (like these test users) go straight to Discover.
   const alice = await site.client(1);
   assert.equal((await alice.request('/discover')).status, 200);
 
-  // Someone who signed up through the app and finished setup gets the tour on their first Discover visit.
   await db.engine.exec("INSERT INTO users (username, password_hash, onboarding_completed) VALUES ('dan', 'hash', FALSE)");
   assert.equal((await db.one("SELECT tour_seen FROM users WHERE username = 'dan'")).tour_seen, false);
   const dan = await site.client(4);
-  // Setup isn't done yet, so Discover doesn't send them to the tour.
   assert.equal((await dan.request('/discover')).status, 200);
   await db.none('UPDATE users SET onboarding_completed = TRUE WHERE user_id = 4');
   const first = await dan.request('/discover');
@@ -473,20 +424,15 @@ test('new sign-ups see the feature tour once after setup; other accounts never g
   assert.doesNotMatch(last, /Skip tour/);
   for (const step of ['0', '6', 'x', '10']) assert.equal((await dan.request('/tour?step=' + step)).status, 400, step);
 
-  // Finishing (or skipping) marks it seen, and Discover works from then on.
   assert.equal((await dan.request('/tour/done', {})).status, 403);
   const done = await dan.request('/tour/done', { _csrf: dan.token });
   assert.equal(done.status, 303);
   assert.equal(done.headers.get('location'), '/discover');
   assert.equal((await dan.request('/discover')).status, 200);
-  // The points card stays reachable from the profile.
   assert.match(await (await dan.request('/tour?step=3')).text(), /Climb the kitchen/);
   assert.match(await (await alice.request('/profile/alice')).text(), /href="\/tour\?step(?:=|&#x3D;)3">How points work/);
 });
 
-// ---------- YouTube import ----------
-
-// Each test gets its own users: the 5-second import cooldown is per user and outlives a test.
 const freshCook = async userId => {
   await db.none("INSERT INTO users (user_id, username, password_hash) VALUES ($1, $2, 'hash')", [userId, `cook${userId}`]);
   return site.client(userId);
@@ -534,7 +480,6 @@ test('a YouTube Short becomes a recipe form to review, with the thumbnail as the
   assert.match(html, /<option value="advanced" selected>/);
   assert.match(html, /i\.ytimg\.com\/vi\/abcdefghijk\/hqdefault\.jpg/);
   assert.match(html, /name="source_url" value="https:\/\/www\.youtube\.com\/watch\?v(?:=|&#x3D;)abcdefghijk"/);
-  // Nothing is saved until the cook presses Post.
   assert.equal((await db.one('SELECT COUNT(*)::int AS n FROM recipes')).n, 3);
 });
 
@@ -550,7 +495,6 @@ test('TikTok, Reels, and recipe websites are told only YouTube works, without ca
   assert.equal(empty.status, 400);
   assert.match(await empty.text(), /Paste a YouTube Shorts or video link\./);
   assert.equal(videoCalls.length, 0);
-  // Without the CSRF token nothing happens.
   assert.equal((await alice.request('/recipes/import', { url: 'https://youtu.be/abcdefghijk' })).status, 403);
 });
 
@@ -591,7 +535,6 @@ test('the Gemini reader sends the video, checks the answer, and falls back once'
 
   const video = { videoUrl: 'https://www.youtube.com/watch?v=abcdefghijk' };
   await assert.rejects(recipeFromVideo(video, { apiKey: '', model: 'm' }), error => error.reason === 'not_configured');
-  // A wrong key doesn't get retried on the fallback model.
   let tries = 0;
   await assert.rejects(recipeFromVideo(video, {
     fetchImpl: async () => { tries += 1; return answer(403, {}); }, apiKey: 'k', model: 'm', fallbackModel: 'f',

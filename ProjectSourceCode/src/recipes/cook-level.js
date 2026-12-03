@@ -1,23 +1,19 @@
-// Kitchen rank on the profile. Every different recipe you cook earns points (harder ones
-// earn more), and points move you up the kitchen crew: from Dishwasher to Executive Chef.
-// The top spots also need some advanced recipes, so you can't get there on toast alone.
 const { SKILL_LEVELS } = require('./kitchen');
 const { buildVisibilityClause } = require('./visibility');
 
 const POINTS = { beginner: 2, intermediate: 5, advanced: 10, unrated: 2 };
 
 const RANKS = [
-  { title: 'Dishwasher', icon: '🧽', points: 0, advanced: 0, blurb: 'Everyone starts at the sink.' },
-  { title: 'Prep Cook', icon: '🔪', points: 10, advanced: 0, blurb: 'Knows their way around a cutting board.' },
-  { title: 'Line Cook', icon: '🍳', points: 40, advanced: 0, blurb: 'Can hold down a station on a busy night.' },
-  { title: 'Sous Chef', icon: '🥘', points: 100, advanced: 2, blurb: 'Runs the kitchen when the chef steps out.' },
-  { title: 'Head Chef', icon: '🧑‍🍳', points: 250, advanced: 5, blurb: 'Their kitchen, their rules.' },
-  { title: 'Executive Chef', icon: '⭐', points: 500, advanced: 12, blurb: 'Has cooked a bit of everything, and the hard stuff too.' },
+  { title: 'Dishwasher', points: 0, advanced: 0, blurb: 'Everyone starts at the sink.' },
+  { title: 'Prep Cook', points: 10, advanced: 0, blurb: 'Knows their way around a cutting board.' },
+  { title: 'Line Cook', points: 40, advanced: 0, blurb: 'Can hold down a station on a busy night.' },
+  { title: 'Sous Chef', points: 100, advanced: 2, blurb: 'Runs the kitchen when the chef steps out.' },
+  { title: 'Head Chef', points: 250, advanced: 5, blurb: 'Their kitchen, their rules.' },
+  { title: 'Executive Chef', points: 500, advanced: 12, blurb: 'Has cooked a bit of everything, and the hard stuff too.' },
 ];
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// made: { beginner, intermediate, advanced, unrated } counts of different recipes cooked.
 function kitchenRank(made) {
   const points = Object.entries(POINTS).reduce((sum, [level, value]) => sum + (made[level] || 0) * value, 0);
   const advanced = made.advanced || 0;
@@ -33,30 +29,19 @@ function kitchenRank(made) {
     const needs = [];
     if (pointsLeft) needs.push(plural(pointsLeft, 'more point'));
     if (advancedLeft) needs.push(plural(advancedLeft, 'more advanced recipe'));
-    // How far along the way from this rank to the next, for the bar. Points and advanced
-    // recipes both count, so the bar is only full when both are done.
     const pointShare = Math.min(1, (points - rank.points) / (next.points - rank.points));
     const advancedShare = next.advanced ? Math.min(1, advanced / next.advanced) : 1;
     nextStep = {
       title: next.title,
-      icon: next.icon,
       needs: needs.join(' and '),
       percent: Math.floor(Math.min(pointShare, advancedShare) * 100),
     };
   }
-  return { title: rank.title, icon: rank.icon, blurb: rank.blurb, rank: index, points, next: nextStep };
+  return { title: rank.title, blurb: rank.blurb, rank: index, points, next: nextStep };
 }
 
-// Anti-farming rules:
-//  - Your own recipes earn nothing (they still show in "Recently made").
-//  - Recipes other cooks posted earn by the level people who made them voted on. Until enough
-//    votes come in they count as "unverified" (2 points), whatever the author picked.
-//  - Only your first 3 new recipes each day earn points, so tapping "I made this" on 50
-//    recipes in one night doesn't do anything.
 const DAILY_NEW = 3;
 
-// cooks: one per different recipe, { level, firstDay }. level is beginner / intermediate /
-// advanced / unrated, or 'own' for your own recipe.
 function pointsFromCooks(cooks) {
   const counted = { beginner: 0, intermediate: 0, advanced: 0, unrated: 0 };
   let own = 0;
@@ -68,15 +53,12 @@ function pointsFromCooks(cooks) {
     byDay.get(cook.firstDay).push(cook);
   }
   for (const day of byDay.values()) {
-    // If you went over the limit on a day, your best 3 that day count.
     day.sort((a, b) => POINTS[b.level] - POINTS[a.level]);
     day.forEach((cook, i) => { if (i < DAILY_NEW) counted[cook.level] += 1; else overLimit += 1; });
   }
   return { counted, own, overLimit };
 }
 
-// Only recipes the viewer is allowed to see are counted or listed, so a private
-// recipe someone cooked never leaks through their profile.
 const visibleTo = buildVisibilityClause({ viewerParam: '$1' });
 const VISIBLE_COOKS = `
   FROM cook_logs l
@@ -106,7 +88,6 @@ async function loadCookLevels(db, ownerId, viewerId, recentLimit = 8) {
   return {
     ...kitchenRank(counted),
     totalMade: cooks.length,
-    // What earned points, by level. No "out of" numbers.
     breakdown: SKILL_LEVELS.map(({ value, label }) => ({
       level: value, label, made: counted[value], points: counted[value] * POINTS[value],
     })),

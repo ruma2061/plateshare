@@ -1,14 +1,3 @@
-// The Discover "For you" ranking.
-//
-// Every visible recipe gets a score for the person looking at it:
-//   taste     ingredients shared with recipes you liked, saved, or cooked (rare ingredients count more)
-//   category  how you've rated that kind of dish (desserts, pasta, ...)
-//   follow    it's from a cook you follow
-//   fresh     a cook posted it in the last two weeks
-//   popular   lots of saves, ratings, and comments, and good scores
-//   surprise  a little randomness, different each visit, so the feed doesn't go stale
-// Recipes you've already rated or saved, and your own, drop to the end.
-// Then the list is reshuffled lightly so the same kind of dish doesn't show up three times in a row.
 const crypto = require('crypto');
 const { classifyRecipe } = require('./presentation');
 const { recipeVisibility } = require('./visibility');
@@ -22,12 +11,10 @@ const SEED_PATTERN = /^[a-f0-9]{8}$/;
 const newSeed = () => crypto.randomBytes(4).toString('hex');
 const validSeed = value => typeof value === 'string' && SEED_PATTERN.test(value);
 
-// Same seed + recipe always gives the same number, so a feed can be rebuilt in the same order.
 function surprise(seed, recipeId) {
   return crypto.createHash('sha1').update(`${seed}:${recipeId}`).digest().readUInt32BE(0) / 0xffffffff;
 }
 
-// Your signals: +1 for recipes you liked, saved, or cooked; -1 for ones you disliked.
 const SIGNALS_SQL = `
   SELECT recipe_id, CASE
       WHEN sentiment = 'dislike' OR score < 4 OR (score IS NULL AND rating <= 2) THEN -1
@@ -80,7 +67,6 @@ const CANDIDATES_SQL = `
   WHERE ${recipeVisibility}`;
 
 function scoreCandidates(rows, signals, seed) {
-  // How you feel about each kind of dish, from -1 to 1.
   const categoryOf = new Map(rows.map(row => [row.recipe_id, classifyRecipe(row)]));
   const categoryVotes = new Map();
   let signalWeight = 0;
@@ -110,7 +96,6 @@ function scoreCandidates(rows, signals, seed) {
   });
 }
 
-// Pick in score order, but nudge a dish down if the last few picks were the same kind.
 function diversify(scored, window = 12, penalty = 1.1) {
   const pool = [...scored].sort((a, b) => b.score - a.score || b.id - a.id);
   const picked = [];
@@ -128,12 +113,10 @@ function diversify(scored, window = 12, penalty = 1.1) {
   return picked;
 }
 
-// One letter per recipe for why it's in your feed. Kept short so it fits in the session.
 function reasonCode(item) {
   if (item.seen) return '-';
   const { parts } = item;
   if (parts.follow) return 'f';
-  // Whichever reason added the most to the score, if it added enough to mention.
   const minimum = { t: 0.4, c: 0.35, n: 0.5, p: 0.6 };
   const best = [['t', parts.taste], ['c', parts.category], ['n', parts.fresh], ['p', parts.popular]]
     .filter(([code, value]) => value >= minimum[code])
@@ -150,8 +133,6 @@ async function rankFeed(db, viewerId, seed) {
   return { seed, ids: ranked.map(item => item.id), reasons: ranked.map(reasonCode).join('') };
 }
 
-// The ingredients that made a recipe match your taste, best first. Only distinctive ones
-// (in at most 5% of recipes) are worth naming: "has cocoa", not "has sugar".
 async function tasteIngredients(db, viewerId, recipeIds) {
   if (!recipeIds.length) return new Map();
   const rows = await db.any(`

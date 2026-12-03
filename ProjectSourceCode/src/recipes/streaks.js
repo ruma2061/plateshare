@@ -1,9 +1,7 @@
-// "I made this" logs, cooking streaks, and badges.
 const { loadDifficultyPanel } = require('./difficulty');
 const TIME_ZONE = process.env.APP_TIMEZONE || 'America/Denver';
 const DAY_MS = 86400000;
 
-// Today's date in the app's time zone as YYYY-MM-DD, so a streak doesn't break at 5pm UTC.
 function todayIn(timeZone = TIME_ZONE, now = new Date()) {
   try {
     return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
@@ -14,7 +12,6 @@ function todayIn(timeZone = TIME_ZONE, now = new Date()) {
 
 const dayNumber = iso => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
 
-// days: distinct YYYY-MM-DD strings. A streak is still alive if you cooked today or yesterday.
 function computeStreaks(days, today) {
   const numbers = [...new Set(days)].map(dayNumber).filter(Number.isFinite).sort((a, b) => b - a);
   let best = 0;
@@ -33,15 +30,15 @@ function computeStreaks(days, today) {
 }
 
 const BADGES = [
-  { slug: 'first-dish', icon: '🍳', name: 'First dish', goal: 1, stat: 'cooks', how: 'Log your first cooked recipe.' },
-  { slug: 'on-a-roll', icon: '🔥', name: 'On a roll', goal: 3, stat: 'bestStreak', how: 'Cook 3 days in a row.' },
-  { slug: 'week-streak', icon: '📅', name: 'Full week', goal: 7, stat: 'bestStreak', how: 'Cook 7 days in a row.' },
-  { slug: 'habit', icon: '🏆', name: 'Kitchen habit', goal: 30, stat: 'bestStreak', how: 'Cook 30 days in a row.' },
-  { slug: 'ten-recipes', icon: '📖', name: 'Ten down', goal: 10, stat: 'recipes', how: 'Cook 10 different recipes.' },
-  { slug: 'world-tour', icon: '🌍', name: 'World tour', goal: 5, stat: 'cuisines', how: 'Cook recipes from 5 different cuisines.' },
-  { slug: 'baker', icon: '🥖', name: 'Baker', goal: 3, stat: 'ovenRecipes', how: 'Cook 3 recipes that use the oven.' },
-  { slug: 'big-leagues', icon: '⛰️', name: 'Big leagues', goal: 1, stat: 'advancedRecipes', how: 'Cook an advanced recipe.' },
-  { slug: 'swap-helper', icon: '🔄', name: 'Swap helper', goal: 3, stat: 'helpfulVotes', how: 'Get 3 helpful votes on ingredient swaps you suggested.' },
+  { slug: 'first-dish', name: 'First dish', goal: 1, stat: 'cooks', how: 'Log your first cooked recipe.' },
+  { slug: 'on-a-roll', name: 'On a roll', goal: 3, stat: 'bestStreak', how: 'Cook 3 days in a row.' },
+  { slug: 'week-streak', name: 'Full week', goal: 7, stat: 'bestStreak', how: 'Cook 7 days in a row.' },
+  { slug: 'habit', name: 'Kitchen habit', goal: 30, stat: 'bestStreak', how: 'Cook 30 days in a row.' },
+  { slug: 'ten-recipes', name: 'Ten down', goal: 10, stat: 'recipes', how: 'Cook 10 different recipes.' },
+  { slug: 'world-tour', name: 'World tour', goal: 5, stat: 'cuisines', how: 'Cook recipes from 5 different cuisines.' },
+  { slug: 'baker', name: 'Baker', goal: 3, stat: 'ovenRecipes', how: 'Cook 3 recipes that use the oven.' },
+  { slug: 'big-leagues', name: 'Big leagues', goal: 1, stat: 'advancedRecipes', how: 'Cook an advanced recipe.' },
+  { slug: 'swap-helper', name: 'Swap helper', goal: 3, stat: 'helpfulVotes', how: 'Get 3 helpful votes on ingredient swaps you suggested.' },
 ];
 const BADGE_SLUGS = new Set(BADGES.map(badge => badge.slug));
 
@@ -90,7 +87,6 @@ function badgesFor(stats) {
 
 const earnedSlugs = stats => badgesFor(stats).filter(badge => badge.earned).map(badge => badge.slug);
 
-// Turn ?badges=a,b from the redirect into badge objects. Only real badges the person has count.
 function newBadgesFromQuery(value, stats) {
   if (typeof value !== 'string' || !stats) return [];
   const earned = new Set(earnedSlugs(stats));
@@ -100,7 +96,6 @@ function newBadgesFromQuery(value, stats) {
 
 const streakLabel = days => `${days}-day streak`;
 
-// What the recipe page and cook mode show in the "Made it?" box.
 async function loadCookPanel(db, userId, recipeId, query = {}, recipe = null) {
   const today = todayIn();
   const [stats, mine] = await Promise.all([

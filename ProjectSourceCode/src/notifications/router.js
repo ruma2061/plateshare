@@ -58,7 +58,6 @@ function createNotificationRouter(db) {
 
   router.get('/notifications', asyncRoute(async (req, res) => {
     const userId = req.session.user.user_id;
-    // A recipe title shows only if the reader can still see that recipe.
     const rows = await db.any(`SELECT n.notification_id, n.kind, n.recipe_id, n.created_at, n.read_at,
         a.username AS actor_username, a.display_name AS actor_display_name, a.avatar_url AS actor_avatar_url,
         CASE WHEN r.recipe_id IS NOT NULL AND ${visibility} THEN r.title END AS recipe_title
@@ -69,7 +68,6 @@ function createNotificationRouter(db) {
       WHERE n.user_id = $1
       ORDER BY n.created_at DESC, n.notification_id DESC
       LIMIT ${LIMIT}`, [userId]);
-    // Opening the page counts as reading them. "New" highlights stay for this visit.
     await db.none('UPDATE notifications SET read_at = NOW() WHERE user_id = $1 AND read_at IS NULL', [userId]);
     res.locals.unreadNotifications = 0;
     res.render('pages/notifications', {

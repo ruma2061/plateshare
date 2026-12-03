@@ -27,7 +27,7 @@
                     <span>{{quantity}} {{unit}}</span>
                     <button name="action" value="increase" aria-label="Increase {{name}}">+</button>
                   </div>
-                  <button class="btn btn-sm btn-outline-success" name="action" value="{{#if already_have}}needed{{else}}owned{{/if}}" aria-pressed="{{already_have}}">{{#if already_have}}✓ {{/if}}Already have</button>
+                  <button class="btn btn-sm btn-outline-success" name="action" value="{{#if already_have}}needed{{else}}owned{{/if}}" aria-pressed="{{already_have}}">Already have</button>
                   {{#unless already_have}}<a class="small recipe-author" href="{{storeUrl}}" rel="noreferrer">Find on Amazon Fresh</a>{{/unless}}
                 </div>
               </form>

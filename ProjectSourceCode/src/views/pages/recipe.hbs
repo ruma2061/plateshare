@@ -86,7 +86,7 @@
         <div>
           <h2 id="rating-title" class="h5 mb-0">Your rating</h2>
           <p class="small text-secondary mb-0">
-            {{#if rating.hasScore}}{{rating.sentiment.emoji}} {{rating.sentiment.label}} · {{rating.score}} / 10
+            {{#if rating.hasScore}}{{rating.sentiment.label}} · {{rating.score}} / 10
             {{else if rating.legacyStars}}{{rating.legacyStars}} / 5 (rate again to rank it)
             {{else}}You have not rated this recipe{{/if}}
           </p>
@@ -98,7 +98,7 @@
             <button type="submit" name="sentiment" value="{{value}}"
                     class="btn btn-sm {{#if active}}btn-success{{else}}btn-outline-success{{/if}}"
                     aria-pressed="{{#if active}}true{{else}}false{{/if}}">
-              <span aria-hidden="true">{{emoji}}</span> {{label}}
+              {{label}}
             </button>
           {{/each}}
         </form>
