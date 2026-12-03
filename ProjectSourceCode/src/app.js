@@ -9,6 +9,7 @@ const { sessionLifetime } = require('./sessions');
 const { createAuthRouter } = require('./routes/auth');
 const { createPlannerRouter } = require('./planner/router');
 const { createRecipeRouter } = require('./recipes/router');
+const { createCartRouter } = require('./recipes/cartRoutes');
 const { createOnboardingRouter } = require('./onboarding/router');
 const { createProfileRouter, createCookDirectoryHandler } = require('./profiles/router');
 
@@ -20,6 +21,7 @@ function createApp(db, {
   // Fridge scan: tests inject a stub scanner and turn the per-user cooldown off (0).
   detectIngredients,
   scanCooldownMs,
+  instacart,
   setupRoutes,
 } = {}) {
   const app = express();
@@ -77,6 +79,7 @@ function createApp(db, {
     detectIngredients,
     scanCooldownMs,
   }));
+  app.use('/cart', createCartRouter(db, { instacart }));
   app.use('/planner', createPlannerRouter(db));
   app.use(createOnboardingRouter(db));
   app.use(createProfileRouter(db));

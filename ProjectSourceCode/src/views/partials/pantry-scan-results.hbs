@@ -49,6 +49,8 @@
       {{> scan-tips tips=scan.tips}}
       <p class="small mb-2" role="status" data-scan-pick-status></p>
       <button class="btn btn-success" type="submit">Find recipes</button>
+      <button class="btn btn-outline-success" type="submit" formmethod="post" formaction="/cart/pantry"
+        name="_csrf" value="{{@root.csrfToken}}">Mark matching cart items as already have</button>
     </form>
   {{else}}
     {{> message message=scan.message error=true}}

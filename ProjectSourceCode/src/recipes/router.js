@@ -4,7 +4,7 @@ const { verifyCsrf } = require('../middleware/csrf');
 const { asyncRoute, parsePositiveInt32, wantsJson, renderError } = require('../lib/http');
 const { safeAvatarUrl } = require('../lib/urls');
 const { parseNutrition } = require('./nutrition');
-const { registerPantryRoute } = require('./pantry');
+const { registerPantryRoute, parsePantryInput } = require('./pantry');
 const { presentRecipe } = require('./presentation');
 const { selectRecipe, paginateRecipeQuery, buildLibraryStatsQuery } = require('./query');
 const { recipeSearch } = require('./search');
@@ -84,9 +84,12 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
   async function renderDetail(req, res, extra = {}) {
     const ingredients = await getIngredients(db, req.recipeId);
     const viewerId = req.session.user.user_id;
+    const pantryNames = new Set(parsePantryInput(req.query.have).names.map(name => name.toLowerCase()));
     return res.render('pages/recipe', {
       title: req.recipe.title,
-      recipe: req.recipe, ingredients,
+      recipe: req.recipe, ingredients: ingredients.map(item => ({ ...item,
+        onHand: pantryNames.has(item.name.trim().toLowerCase()),
+      })),
       scheduleParams: new URLSearchParams(plannerDestination(req.query)).toString(),
       ...await loadComments(db, req.recipeId, req.query, {
         viewerId,

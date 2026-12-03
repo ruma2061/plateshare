@@ -1,16 +1,7 @@
-BEGIN;
-
--- Pineapple Ring A Lings: crumb-coated, skillet-fried rings from Foodista contributor kathyvegas.
--- Passion Fruit Sparklers: percent-encoded photograph linked from Emeril's exact drink page.
--- Creole Calamari: percent-encoded photograph of the fried calamari, sauce, and olive salad.
-DO $review$
-DECLARE
-  fix RECORD;
-  actual recipes%ROWTYPE;
-  reason TEXT;
-BEGIN
-  FOR fix IN
-    SELECT * FROM (VALUES (
+-- Correct only the original catalog assignments, preserving local replacements.
+UPDATE recipes r
+SET image_url = v.new_url, image_source_url = v.new_credit
+FROM (VALUES (
       16,
       'www.cookbooks.com/Recipe-Details.aspx?id=251540',
       'https://spaceshipsandlaserbeams.com/wp-content/uploads/2024/08/Scalloped-Pineapple-Hero1.jpg',
@@ -32,31 +23,9 @@ BEGIN
       'https://static.emerils.com/Kicked%20up%20Fried%20Calamari.jpg',
       'https://www.emerils.com/123519/kicked-fried-calamari-creole-olive-salad'
     )) AS v(recipe_id, original_source, old_url, old_credit, new_url, new_credit)
-  LOOP
-    SELECT * INTO actual FROM recipes r WHERE r.recipe_id = fix.recipe_id FOR UPDATE;
-    reason := NULL;
-    IF NOT FOUND THEN
-      reason := 'missing recipe';
-    ELSIF actual.recipe_type IS DISTINCT FROM 'official'
-      OR actual.description IS DISTINCT FROM 'Source: ' || fix.original_source THEN
-      reason := 'recipe type or original source conflict';
-    ELSIF actual.image_url IS NOT DISTINCT FROM fix.new_url
-      AND actual.image_source_url IS NOT DISTINCT FROM fix.new_credit THEN
-      CONTINUE;
-    ELSIF actual.image_url IS DISTINCT FROM fix.old_url
-      OR actual.image_source_url IS DISTINCT FROM fix.old_credit
-      OR EXISTS (SELECT FROM recipe_photos p WHERE p.recipe_id = fix.recipe_id) THEN
-      reason := 'photo or credit differs from the reviewed assignment, or a local photo exists';
-    ELSE
-      UPDATE recipes SET image_url = fix.new_url, image_source_url = fix.new_credit
-      WHERE recipe_id = fix.recipe_id;
-    END IF;
-    IF reason IS NOT NULL THEN
-      RAISE WARNING 'PlateShare photo reconciliation: recipe % (%): %',
-        fix.recipe_id, fix.original_source, reason;
-    END IF;
-  END LOOP;
-END
-$review$;
-
-COMMIT;
+WHERE r.recipe_id = v.recipe_id
+  AND r.recipe_type = 'official'
+  AND r.description = 'Source: ' || v.original_source
+  AND r.image_url = v.old_url
+  AND r.image_source_url = v.old_credit
+  AND NOT EXISTS (SELECT 1 FROM recipe_photos p WHERE p.recipe_id = r.recipe_id);

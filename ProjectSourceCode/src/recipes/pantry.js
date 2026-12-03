@@ -140,7 +140,7 @@ function registerPantryRoute(router, { db, verifyCsrf, detectIngredients, scanCo
 
     const link = targetPage => '/recipes/pantry?' + new URLSearchParams({ have, page: String(targetPage) });
     return res.render('pages/pantry', {
-      title, have, searched: true, pantrySuggestions,
+      title, have, pantryQuery: new URLSearchParams({ have }).toString(), searched: true, pantrySuggestions,
       recipes: rows.map(row => presentRecipe(row)),
       page, pageCount, total,
       firstUrl: page > 1 ? link(1) : null,

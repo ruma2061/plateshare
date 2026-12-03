@@ -13,6 +13,11 @@
       </div>
     {{/if}}
     <div class="site-actions">
+      {{#if user}}
+        <a class="cart-link" href="/cart" title="Shopping cart">{{> icon cart=true}}<span class="visually-hidden">Shopping cart</span>
+          <span data-cart-count>{{cartCount}}</span>
+        </a>
+      {{/if}}
       <label class="theme-picker" hidden>
         <span class="visually-hidden">Appearance</span>
         <svg class="theme-symbol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>

@@ -15,6 +15,10 @@
       <div class="d-flex align-items-center flex-wrap gap-3">
         <h2 id="calendar-period" class="h4 mb-0">{{label}}</h2>
         <a class="btn btn-sm btn-success" href="/recipes">Add Recipe</a>
+        <form id="cart-meals" action="/cart/meals" method="post">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <button class="btn btn-sm btn-outline-success">Add selected meals to cart</button>
+        </form>
       </div>
       <form method="get" action="/planner" aria-label="Calendar dates">
         <input type="hidden" name="view" value="{{view}}">
@@ -42,6 +46,7 @@
                     {{#with meal}}
                       {{#if recipe_id}}<a class="recipe-title-link" href="/recipes/{{recipe_id}}" draggable="false">{{title}}</a>{{else}}{{title}}{{/if}}
                       <span class="small text-secondary d-block">{{servings}} {{#if (eq servings 1)}}serving{{else}}servings{{/if}}</span>
+                      {{#if recipe_id}}<label class="small"><input type="checkbox" name="meal" value="{{meal_id}}" form="cart-meals"> Shop <span class="visually-hidden">{{title}} on {{date}} for {{slot}}</span>ingredients</label>{{/if}}
                       {{#if (eq @root.view "day")}}
                         <details class="mt-1">
                           <summary>Manage meal</summary>

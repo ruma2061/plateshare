@@ -1,0 +1,55 @@
+<main class="container recipe-page py-4 py-md-5">
+  <header class="page-heading mb-4"><h1>Shopping cart</h1></header>
+  {{#if total}}
+    <div class="cart-layout">
+      <section class="recipe-editor cart-list" aria-label="Cart ingredients">
+        <nav class="recipe-section-links" aria-label="Ingredient filter">
+          <a href="/cart" {{#unless filtered}}aria-current="page"{{/unless}}>All ingredients ({{total}})</a>
+          <a href="/cart?view=needed" {{#if filtered}}aria-current="page"{{/if}}>Still needed ({{remaining}})</a>
+        </nav>
+        <ul class="list-unstyled mb-0">
+          {{#each items}}
+            <li class="cart-row">
+              <form action="/cart/items/{{item_id}}" method="post">
+                <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+                {{#if @root.filtered}}<input type="hidden" name="view" value="needed">{{/if}}
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                  <h2 class="h5">{{name}}</h2>
+                  <button name="action" value="remove" class="cart-remove" aria-label="Remove {{name}}">{{> icon close=true}}</button>
+                </div>
+                {{#each sources}}
+                  <p class="small mb-1">{{title}} · {{servings}} {{#if (eq servings 1)}}serving{{else}}servings{{/if}}{{#if meal_date}} · {{meal_date}} {{slot}}{{/if}}</p>
+                {{/each}}
+                <p class="small text-secondary mb-2">Added <time datetime="{{added}}">{{added}}</time>{{#if note}} · {{note}}{{/if}}</p>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                  <div class="cart-stepper" role="group" aria-label="{{name}} quantity">
+                    <button name="action" value="decrease" aria-label="Decrease {{name}}" {{#unless canDecrease}}disabled{{/unless}}>−</button>
+                    <span>{{quantity}} {{unit}}</span>
+                    <button name="action" value="increase" aria-label="Increase {{name}}">+</button>
+                  </div>
+                  <button class="btn btn-sm btn-outline-success" name="action" value="{{#if already_have}}needed{{else}}owned{{/if}}" aria-pressed="{{already_have}}">{{#if already_have}}✓ {{/if}}Already have</button>
+                  {{#unless already_have}}<a class="small recipe-author" href="{{storeUrl}}" rel="noreferrer">Find on Amazon Fresh</a>{{/unless}}
+                </div>
+              </form>
+            </li>
+          {{else}}
+            <li class="py-4">You already have every ingredient in your cart.</li>
+          {{/each}}
+        </ul>
+      </section>
+      <aside class="ingredient-panel cart-summary">
+        <h2 class="h4">Checkout</h2>
+        <p>{{remaining}} {{#if (eq remaining 1)}}ingredient{{else}}ingredients{{/if}} still needed</p>
+        {{#if remaining}}<a class="instacart-cta" href="/cart/checkout"><img src="/resources/images/instacart-carrot.svg" width="22" height="22" alt="">Order with Instacart</a>{{/if}}
+        <a class="recipe-author d-block mt-3" href="/recipes/pantry">Check what’s in my fridge</a>
+      </aside>
+    </div>
+  {{else}}
+    <section class="recipe-empty p-4">
+      <h2 class="h4">Your cart is empty</h2>
+      <p>Add ingredients from a recipe or select meals from your planner.</p>
+      <a href="/recipes" class="btn btn-success">Browse recipes</a>
+      <a href="/planner" class="btn btn-outline-success">Open meal planner</a>
+    </section>
+  {{/if}}
+</main>
