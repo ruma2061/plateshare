@@ -1,0 +1,24 @@
+Plateshare Project Group Meeting (Section 014 Team-01) - 11/19/2026
+
+Attendees:
+- Russell Mazeika
+- Justin Rhee
+- Hamza Hmimy
+- Jeremiah Mendoza
+- Yabe Beneberu
+- Yonas Hiluf
+- Zhihao Lyu (TA) section 014
+
+Summary: We presented the current state of the project before the fall break. All major features have been implemented and only extra credit features and icebox features remain. The group discussed fixing the UI to be more user friendly, also implementing a sleeker view of the page. Zhihao agreed that the UI could do with some animations and a different style to fit the concept overall. The TA was impressed by our placeholder images that were found from other recipes available online. They recommended we use more specific images as most desert items all used the same image. It did not have to be perfect but finding some alternative or workaround to getting the images unique to the recipe would make the website look more put together.
+
+Russell: Looked into which shopping cart API would work with ordering ingredients from recipes. Instacart is the only platform with a public API and documentation that allows
+
+Justin: Justin went over the extra credit bonus points that can be obtained from the lab. Russell mentioned that he has the minutes from the meetings throughout the semester. Justin will focus on accurately documenting the repository and setup of the codebase in the README.md.
+
+Yonas: Yonas brought up features of the UI that can be tweaked, these included fixing the rounding of borders of buttons and animations used moving between pages. 
+
+Hamza: Hamza piggybacked off of the idea of adding a feature that allows users to input ingredients they already have in their kitchen. It involves using an AI to analyze an image and map products in a kitchen to ingredients. If a user can upload a photo to be analyzed then they can get a list of ingredients that don't need to be purchased. These ingredients that are already present need to be placed in the database attached to the user and an external API needs to be used with the recipe app. 
+
+Yabe: Yabe found UI errors that will be fixed over the fall break. Yabe also proposed adding a more modern CSS style to all of the pages, this would require an overhaul of the current white/green color combo and do a more monochrome style with a modern rustic font. Yabe is going to focus on implementing this over break.
+
+Jeremiah: found a better way to download/access images that can be applied directly to the website. There is already websites that contain images of the food/meals or approximately the meals. Jeremiah is going to work on developing the database to accurately pull the images for each item in the database based on the meal description and title.
