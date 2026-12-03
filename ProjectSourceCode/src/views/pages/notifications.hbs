@@ -1,0 +1,32 @@
+<main class="container recipe-page people-page py-4 py-md-5">
+  <div class="page-heading mb-3">
+    <h1 class="mb-0">Notifications</h1>
+    {{#if notifications.length}}
+      <form action="/notifications/clear" method="post">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Clear all</button>
+      </form>
+    {{/if}}
+  </div>
+  <p class="text-secondary">Follows, comments, and saves from other cooks.</p>
+
+  <ul class="notification-list list-unstyled">
+    {{#each notifications}}
+      <li class="notification-row{{#if isNew}} is-new{{/if}}">
+        <a class="notification-link" href="{{link}}">
+          {{> avatar avatarUrl=actorAvatarUrl initial=actorInitial username=actorUsername}}
+          <span class="notification-text">
+            <strong>{{actorName}}</strong> {{message}}{{#if target}} <strong>{{target}}</strong>{{/if}}
+            <time class="d-block small text-secondary" datetime="{{createdIso}}">{{when}}</time>
+          </span>
+          {{#if isNew}}<span class="notification-dot"><span class="visually-hidden">New</span></span>{{/if}}
+        </a>
+      </li>
+    {{else}}
+      <li class="recipe-empty text-center p-4 p-md-5">
+        <h2 class="h5">You’re all caught up</h2>
+        <p class="text-secondary mb-0">When someone follows you or comments on or saves your recipes, it shows up here.</p>
+      </li>
+    {{/each}}
+  </ul>
+</main>

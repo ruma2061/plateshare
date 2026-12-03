@@ -2,7 +2,7 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const { verifyCsrf } = require('../middleware/csrf');
 const { asyncRoute, parsePositiveInt32, wantsJson, renderError } = require('../lib/http');
-const { safeAvatarUrl } = require('../lib/urls');
+const { safeAvatarUrl, isSafeExternalHttpsUrl } = require('../lib/urls');
 const { parseNutrition } = require('./nutrition');
 const { registerPantryRoute, parsePantryInput } = require('./pantry');
 const { presentRecipe } = require('./presentation');
@@ -17,6 +17,12 @@ const { registerRecipeComposeRoutes } = require('./compose');
 const { getIngredients } = require('./ingredients');
 const { renderCookMode } = require('./cook');
 const { sendRecipePhoto } = require('./photo');
+const { listFilters, registerKitchenRoutes, recipeTools } = require('./kitchen');
+const { registerImportRoutes } = require('./import');
+const { loadSwaps, registerSwapRoutes } = require('./swaps');
+const { loadCookPanel, registerCookLogRoutes } = require('./streaks');
+const { registerDifficultyRoutes } = require('./difficulty');
+const { notify } = require('../notifications/notify');
 
 const { validDate, slots, period } = require('../planner/calendar');
 const { mealsBetween } = require('../planner/store');
@@ -28,6 +34,12 @@ function plannerDestination(query) {
 
 const PAGE_SIZE = 12;
 const ORIGIN = 'http://plateshare.local';
+
+function sourceHostOf(value) {
+  const url = isSafeExternalHttpsUrl(value);
+  if (!url) return null;
+  return new URL(url).hostname.replace(/^www\./, '');
+}
 
 function localReturnTo(value, fallback) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return fallback;
@@ -44,7 +56,9 @@ function localReturnTo(value, fallback) {
   return fallback;
 }
 
-function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCooldownMs } = {}) {
+function createRecipeRouter(db, {
+  renderCookDirectory, detectIngredients, scanCooldownMs, readVideoRecipe,
+} = {}) {
   const router = express.Router();
   // Scope authentication setup to these features; login routes remain public.
   router.use(['/recipes', '/my-recipes'], (req, res, next) => {
@@ -82,14 +96,24 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
   });
 
   async function renderDetail(req, res, extra = {}) {
-    const ingredients = await getIngredients(db, req.recipeId);
     const viewerId = req.session.user.user_id;
+    const [ingredients, tools, cookPanel] = await Promise.all([
+      getIngredients(db, req.recipeId),
+      recipeTools(db, req.recipeId),
+      loadCookPanel(db, viewerId, req.recipeId, req.query, req.recipeRecord),
+    ]);
+    const swaps = await loadSwaps(db, viewerId, ingredients);
     const pantryNames = new Set(parsePantryInput(req.query.have).names.map(name => name.toLowerCase()));
     return res.render('pages/recipe', {
       title: req.recipe.title,
       recipe: req.recipe, ingredients: ingredients.map(item => ({ ...item,
         onHand: pantryNames.has(item.name.trim().toLowerCase()),
+        hasSwaps: swaps.swapIngredientIds?.has(item.ingredient_id),
       })),
+      tools, cookPanel,
+      swapGroups: swaps.swapGroups, swapChoices: swaps.swapChoices,
+      swapAdded: req.query.swap === 'added', swapRemoved: req.query.swap === 'removed',
+      sourceHost: sourceHostOf(req.recipe.source_url),
       scheduleParams: new URLSearchParams(plannerDestination(req.query)).toString(),
       ...await loadComments(db, req.recipeId, req.query, {
         viewerId,
@@ -106,6 +130,7 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
     const userId = req.session.user.user_id;
     const view = req.query.view === 'rated' ? 'rated' : 'saved';
     const search = recipeSearch(req.query.q, '$2');
+    const filters = listFilters(req.query);
     const { q } = search;
     const sort = ['recent', 'title', 'rating'].includes(req.query.sort) ? req.query.sort : 'recent';
     const params = q ? [userId, search.pattern] : [userId];
@@ -117,10 +142,10 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
         ? 'FROM ratings my_rating JOIN recipes r ON r.recipe_id = my_rating.recipe_id LEFT JOIN users u ON u.user_id = r.user_id WHERE my_rating.user_id = $1'
         : 'FROM saved_recipes saved JOIN recipes r ON r.recipe_id = saved.recipe_id LEFT JOIN users u ON u.user_id = r.user_id WHERE saved.user_id = $1')
       : 'FROM recipes r LEFT JOIN users u ON u.user_id = r.user_id WHERE TRUE';
-    const countSql = `SELECT COUNT(*)::int AS total ${countFrom} AND ${recipeVisibility} AND ${search.condition}`;
+    const countSql = `SELECT COUNT(*)::int AS total ${countFrom} AND ${recipeVisibility} AND ${search.condition} AND ${filters.condition}`;
 
     const collection = isLibrary ? (view === 'rated' ? 'AND my_rating.rating_id IS NOT NULL' : 'AND saved.recipe_id IS NOT NULL') : '';
-    const filter = `WHERE ${recipeVisibility} AND ${search.condition} ${collection}`;
+    const filter = `WHERE ${recipeVisibility} AND ${search.condition} AND ${filters.condition} ${collection}`;
     const recentColumn = isLibrary ? (view === 'rated' ? 'my_rating.created_at' : 'saved.saved_at') : 'r.created_at';
     const ordering = sort === 'title' ? 'LOWER(r.title), r.recipe_id'
       : sort === 'rating' ? ratingOrder('my_rating')
@@ -143,7 +168,7 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
     const scheduleQuery = new URLSearchParams(destination).toString();
     const base = isLibrary ? '/my-recipes' : '/recipes';
     const link = (newPage, newView = view) => {
-      const searchParams = new URLSearchParams({ ...(isLibrary ? { view: newView } : {}), q, sort, ...destination, page: String(newPage) });
+      const searchParams = new URLSearchParams({ ...(isLibrary ? { view: newView } : {}), q, sort, ...destination, ...filters.params, page: String(newPage) });
       return `${base}?${searchParams}`;
     };
     res.render('pages/recipes', {
@@ -155,6 +180,8 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
       userDisplayName: viewerProfile?.display_name || req.session.user.username,
       recentSort: sort === 'recent', titleSort: sort === 'title', ratingSort: sort === 'rating',
       hasSearch: Boolean(q), total, page, pageCount,
+      levelOptions: filters.levelOptions, myTools: filters.myTools,
+      hasFilters: Boolean(filters.level || filters.myTools),
       topics: [
         ['', 'All recipes'],
         ['pasta', 'Pasta'],
@@ -169,7 +196,7 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
       ].map(([query, label]) => ({
         label,
         active: q.toLowerCase() === query,
-        url: `/recipes?${new URLSearchParams({ q: query, sort, ...destination })}`,
+        url: `/recipes?${new URLSearchParams({ q: query, sort, ...destination, ...filters.params })}`,
       })),
       previousUrl: page > 1 ? link(page - 1) : null,
       nextUrl: page < pageCount ? link(page + 1) : null,
@@ -179,6 +206,11 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
   });
 
   registerDiscoverRoutes(router, { db, selectRecipe, renderCookDirectory });
+  registerKitchenRoutes(router, { db, verifyCsrf, asyncRoute });
+  registerImportRoutes(router, {
+    db, verifyCsrf, asyncRoute,
+    ...(readVideoRecipe ? { readVideo: readVideoRecipe } : {}),
+  });
   router.get('/recipes', listRecipes(false));
   router.get('/my-recipes', listRecipes(true));
   router.post('/my-recipes/clear-unavailable', verifyCsrf, asyncRoute(async (req, res) => {
@@ -208,8 +240,11 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
   router.get('/recipes/:recipeId', loadRecipe, asyncRoute((req, res) => renderDetail(req, res)));
 
   router.post('/recipes/:recipeId/save', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {
-    await db.none(`INSERT INTO saved_recipes (user_id, recipe_id) VALUES ($1, $2)
-      ON CONFLICT (user_id, recipe_id) DO NOTHING`, [req.session.user.user_id, req.recipeId]);
+    const inserted = await db.oneOrNone(`INSERT INTO saved_recipes (user_id, recipe_id) VALUES ($1, $2)
+      ON CONFLICT (user_id, recipe_id) DO NOTHING RETURNING recipe_id`, [req.session.user.user_id, req.recipeId]);
+    if (inserted) {
+      await notify(db, { userId: req.recipe.user_id, actorId: req.session.user.user_id, kind: 'save', recipeId: req.recipeId });
+    }
     if (wantsJson(req)) return res.json({ isSaved: true });
     return res.redirect(303, localReturnTo(req.body?.returnTo, `/recipes/${req.recipeId}`));
   }));
@@ -267,6 +302,9 @@ function createRecipeRouter(db, { renderCookDirectory, detectIngredients, scanCo
   }));
 
   registerCommentRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute, renderDetail });
+  registerSwapRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute, renderDetail });
+  registerCookLogRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute });
+  registerDifficultyRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute, renderError });
 
   // Rating + comparisons (#10)
   registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf });

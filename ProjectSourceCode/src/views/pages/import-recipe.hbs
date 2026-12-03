@@ -1,0 +1,18 @@
+<main class="container recipe-page recipe-compose py-4 py-md-5">
+  <a class="recipe-title-link" href="/recipes/new">{{> icon arrow=true}} Post a recipe</a>
+  <h1 class="fw-bold mt-4">Import from YouTube</h1>
+  <p class="text-secondary">Paste a YouTube Shorts or video link and we’ll write up the recipe. You’ll check everything before it’s posted.</p>
+
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+
+  <form method="post" action="/recipes/import" class="import-form" data-import-form>
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <label class="form-label" for="import-url">YouTube link</label>
+    <div class="import-field">
+      <input class="form-control" id="import-url" name="url" type="text" inputmode="url" maxlength="2048" required
+             value="{{url}}" placeholder="https://www.youtube.com/shorts/…" autocomplete="off">
+      <button class="btn btn-success" type="submit" data-import-submit>Import</button>
+    </div>
+  </form>
+</main>
+<script src="/resources/js/import-recipe.js" defer></script>

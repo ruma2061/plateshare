@@ -1,0 +1,61 @@
+<section id="made-it" class="made-it mb-4" aria-labelledby="made-it-title" tabindex="-1">
+  <div class="made-it-main">
+    <div>
+      <h2 id="made-it-title" class="h5 mb-1">Made it?</h2>
+      {{#if cookPanel.timesCooked}}
+        <p class="small text-secondary mb-0">
+          You’ve made this {{cookPanel.timesCookedLabel}}.
+          {{#if cookPanel.streakText}}<span class="streak-chip"><span aria-hidden="true">🔥</span> {{cookPanel.streakText}}</span>{{/if}}
+        </p>
+      {{/if}}
+    </div>
+    {{#if cookPanel.cookedThisToday}}
+      <div class="made-it-done-row">
+        <span class="made-it-done"><span aria-hidden="true">✓</span> Made today</span>
+        <form method="post" action="/recipes/{{recipe.recipe_id}}/cooked/undo">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          {{#if cookPanelFrom}}<input type="hidden" name="from" value="{{cookPanelFrom}}">{{/if}}
+          <button class="btn btn-link btn-sm" type="submit">Undo</button>
+        </form>
+      </div>
+    {{else}}
+      <form method="post" action="/recipes/{{recipe.recipe_id}}/cooked">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        {{#if cookPanelFrom}}<input type="hidden" name="from" value="{{cookPanelFrom}}">{{/if}}
+        <button class="btn btn-success" type="submit">I made this today</button>
+      </form>
+    {{/if}}
+  </div>
+  {{#if cookPanel.justCooked}}
+    <p class="made-it-flash mb-0" role="status">Nice work!{{#if cookPanel.streakText}} You’re on a {{cookPanel.streakText}}.{{/if}}</p>
+  {{/if}}
+  {{#each cookPanel.newBadges}}
+    <div class="badge-unlock" role="status">
+      <span class="badge-medal" aria-hidden="true">{{icon}}</span>
+      <div><strong>New badge: {{name}}</strong><small class="d-block">{{how}}</small></div>
+    </div>
+  {{/each}}
+  {{#with cookPanel.difficulty}}
+    <div class="difficulty-vote">
+      <p class="small mb-2">
+        {{#if settled}}
+          Cooks say <span class="skill-tag skill-{{votedLevel}}">{{votedLabel}}</span> · {{votes}} votes
+        {{else}}
+          {{#if authorLabel}}Author says {{authorLabel}} · {{/if}}{{votesLeft}} more cook {{#if (eq votesLeft 1)}}vote{{else}}votes{{/if}} to set the level
+        {{/if}}
+      </p>
+      {{#if canVote}}
+        <form method="post" action="/recipes/{{@root.recipe.recipe_id}}/difficulty" class="difficulty-form">
+          <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+          {{#if @root.cookPanelFrom}}<input type="hidden" name="from" value="{{@root.cookPanelFrom}}">{{/if}}
+          <span class="difficulty-question">How hard was it?</span>
+          {{#each options}}
+            <button type="submit" name="level" value="{{value}}" class="btn btn-sm {{#if chosen}}btn-success{{else}}btn-outline-secondary{{/if}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}">{{label}}</button>
+          {{/each}}
+        </form>
+        {{#if @root.cookPanel.justVoted}}{{#if myLabel}}<p class="small mt-2 mb-0" role="status">Thanks! You voted {{myLabel}}.</p>{{/if}}{{/if}}
+      {{/if}}
+    </div>
+  {{/with}}
+  <a class="made-it-link small" href="/profile#kitchen-rank">See your kitchen rank and badges</a>
+</section>

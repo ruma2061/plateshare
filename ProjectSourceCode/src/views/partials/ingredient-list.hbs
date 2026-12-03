@@ -6,6 +6,7 @@
           {{#if ../checklistForm}}form="{{../checklistForm}}" name="checked" value="{{ingredient_id}}"{{/if}}{{#if checked}} checked{{/if}}>
         <span>{{#if quantity includeZero=true}}{{quantity}} {{/if}}{{#if unit}}{{unit}} {{/if}}{{name}}{{#if notes}} — {{notes}}{{/if}}</span>
       </label>
+      {{#if hasSwaps}}<a class="swap-hint" href="#swaps">See swaps<span class="visually-hidden"> for {{name}}</span></a>{{/if}}
     </li>
   {{/each}}
 </ul>

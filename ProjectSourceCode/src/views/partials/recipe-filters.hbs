@@ -13,6 +13,24 @@
         <option value="rating" {{#if ratingSort}}selected{{/if}}>Highest rating</option>
       </select>
     </div>
+    {{#if levelOptions}}
+    <div>
+      <label class="form-label" for="recipe-level">Skill level</label>
+      <select class="form-select" id="recipe-level" name="level">
+        <option value="">Any level</option>
+        {{#each levelOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+    {{/if}}
     <button class="btn btn-success" type="submit">Search</button>
-    {{#if hasSearch}}<a class="recipe-filter-reset" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}{{#if scheduleQuery}}&amp;{{scheduleQuery}}{{/if}}">Clear search</a>{{/if}}
+    {{#if levelOptions}}
+    <div class="recipe-tool-filter">
+      <label class="form-check">
+        <input class="form-check-input" type="checkbox" name="tools" value="mine" {{#if myTools}}checked{{/if}}>
+        <span class="form-check-label">Only recipes I can make</span>
+      </label>
+      <a href="/recipes/kitchen">Set up my kitchen</a>
+    </div>
+    {{/if}}
+    {{#if hasSearch}}<a class="recipe-filter-reset" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}{{#if scheduleQuery}}&amp;{{scheduleQuery}}{{/if}}">Clear search</a>{{else if hasFilters}}<a class="recipe-filter-reset" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}{{#if scheduleQuery}}&amp;{{scheduleQuery}}{{/if}}">Clear filters</a>{{/if}}
   </form>
