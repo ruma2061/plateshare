@@ -1,4 +1,5 @@
 const { getIngredients } = require('./ingredients');
+const { loadCookPanel } = require('./streaks');
 
 const amount = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 5 });
 
@@ -53,6 +54,8 @@ async function renderCookMode(db, req, res) {
     servingsLabel: servings ? `${servings} ${servings === 1 ? 'serving' : 'servings'}` : null,
     servingPresets: buildServingPresets(baseServings, servings, maxServings, req.recipeId, checked),
     servingError: invalidServings ? `Enter a serving count from 1 to ${maxServings}.` : null,
+    cookPanel: await loadCookPanel(db, req.session.user.user_id, req.recipeId, req.query, req.recipeRecord),
+    cookPanelFrom: 'cook',
   });
 }
 

@@ -13,7 +13,7 @@
   </nav>
   {{#if continued}}
     {{#if recipes.length}}
-    <p><a class="recipe-title-link" href="/discover{{#if following}}?view=following{{/if}}">{{> icon arrow=true}} Back to newest recipes</a></p>
+    <p><a class="recipe-title-link" href="{{topUrl}}">{{> icon arrow=true}} {{#if following}}Back to newest recipes{{else}}Back to the top{{/if}}</a></p>
     {{/if}}
   {{/if}}
 
@@ -25,7 +25,7 @@
     <section class="recipe-empty p-4">
       {{#if continued}}
         <h2 class="h5">No more recipes</h2>
-        <a href="/discover{{#if following}}?view=following{{/if}}">Back to newest recipes</a>
+        <a href="{{topUrl}}">{{#if following}}Back to newest recipes{{else}}Back to the top{{/if}}</a>
       {{else if following}}
         <h2 class="h5">No recipes from cooks you follow yet</h2>
         <a class="btn btn-success btn-sm" href="/discover/cooks">Find cooks</a>

@@ -6,6 +6,14 @@
   </a>
 
   <h1 class="fw-bold mt-4">{{title}}</h1>
+  {{#if importedFrom}}
+    <div class="import-banner" role="status">
+      <strong>Imported from {{importedFrom}}.</strong>
+      Check everything below, fix anything that looks off, then post it. Nothing is saved until you do.
+    </div>
+  {{else unless isEdit}}
+    <p class="text-secondary">Got a YouTube cooking video? <a href="/recipes/import">Import it</a> instead of typing it out.</p>
+  {{/if}}
 
   {{#if error}}
     <div class="alert alert-danger" role="alert" tabindex="-1" id="recipe-form-error"
@@ -17,6 +25,7 @@
   <form method="post" action="{{action}}" class="recipe-compose-form" enctype="multipart/form-data" autocomplete="off">
 
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    {{#if form.source_url}}<input type="hidden" name="source_url" value="{{form.source_url}}">{{/if}}
 
     <div class="mb-3">
       <label class="form-label" for="new-title">
@@ -102,6 +111,28 @@
                type="number" min="1" max="1000" step="1"
                name="servings" value="{{form.servings}}">
       </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <label class="form-label" for="new-skill">Skill level</label>
+        <select class="form-select" id="new-skill" name="skill_level">
+          <option value="">Not set</option>
+          {{#each levelOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+      <fieldset class="col-md-8">
+        <legend class="form-label fs-6">Special tools needed</legend>
+        <div class="kitchen-tool-grid is-compact">
+          {{#each toolOptions}}
+            <label class="kitchen-tool">
+              <input class="form-check-input" type="checkbox" name="tools[]" value="{{tool_id}}" {{#if checked}}checked{{/if}}>
+              <span>{{name}}</span>
+            </label>
+          {{/each}}
+        </div>
+        <p class="form-text">Leave these blank if a stovetop and basic pans are enough.</p>
+      </fieldset>
     </div>
 
     <div class="mb-4">

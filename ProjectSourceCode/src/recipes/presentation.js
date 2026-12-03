@@ -1,5 +1,6 @@
 const { nutritionForDisplay } = require('./nutrition');
 const { externalRecipeImageUrl, recipeImageUrl } = require('./photo');
+const { skillLabel } = require('./kitchen');
 
 // Ordered from specific compound dishes to broader dish types.
 // classifyRecipe checks the primary dish head (before "with"/"over"/"served with") first
@@ -107,6 +108,9 @@ function presentRecipe(recipe) {
     author: recipe.author || 'PlateShare',
     authorUrl: recipe.author ? `/profile/${encodeURIComponent(recipe.author)}` : null,
     hasTotalTime,
+    // Cooks' vote wins over the author's pick once there are enough votes.
+    skill_level: recipe.voted_level || recipe.skill_level,
+    skillLabel: skillLabel(recipe.voted_level || recipe.skill_level),
     totalMinutes: hasTotalTime ? Number(recipe.prep_time || 0) + Number(recipe.cook_time || 0) : null,
     ...nutritionForDisplay(recipe),
   };

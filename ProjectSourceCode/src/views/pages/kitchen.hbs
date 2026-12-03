@@ -1,0 +1,26 @@
+<main class="container recipe-page py-4 py-md-5">
+  <a class="recipe-title-link" href="/recipes">{{> icon arrow=true}} All recipes</a>
+  <h1 class="mt-4">My kitchen</h1>
+  <p class="text-secondary">Check the tools you have. Then turn on <strong>Only recipes I can make</strong> when you search, and recipes that need gear you don’t own are hidden.</p>
+  {{#if saved}}<div class="alert alert-success" role="status">Your kitchen has been saved.</div>{{/if}}
+  {{#if error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/if}}
+  <form method="post" action="/recipes/kitchen" class="kitchen-form">
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <fieldset>
+      <legend class="h5">Tools I have</legend>
+      <div class="kitchen-tool-grid">
+        {{#each tools}}
+          <label class="kitchen-tool">
+            <input class="form-check-input" type="checkbox" name="tools" value="{{tool_id}}" {{#if owned}}checked{{/if}}>
+            <span>{{name}}</span>
+          </label>
+        {{/each}}
+      </div>
+      <p class="form-text">A stovetop, pots, pans, and knives are assumed, so they aren’t listed.</p>
+    </fieldset>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button class="btn btn-success" type="submit">Save my kitchen</button>
+      <a class="btn btn-outline-success" href="/recipes?tools=mine">See recipes I can make</a>
+    </div>
+  </form>
+</main>

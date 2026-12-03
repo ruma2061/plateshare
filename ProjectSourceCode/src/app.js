@@ -11,7 +11,10 @@ const { createPlannerRouter } = require('./planner/router');
 const { createRecipeRouter } = require('./recipes/router');
 const { createCartRouter } = require('./recipes/cartRoutes');
 const { createOnboardingRouter } = require('./onboarding/router');
+const { createTourRouter } = require('./tour/router');
 const { createProfileRouter, createCookDirectoryHandler } = require('./profiles/router');
+const { createNotificationRouter } = require('./notifications/router');
+const { unreadCount } = require('./notifications/notify');
 
 function createApp(db, {
   sessionSecret = process.env.SESSION_SECRET,
@@ -22,6 +25,8 @@ function createApp(db, {
   detectIngredients,
   scanCooldownMs,
   instacart,
+  // YouTube import: tests inject a fake Gemini reader so they never touch the network.
+  readVideoRecipe,
   setupRoutes,
 } = {}) {
   const app = express();
@@ -36,6 +41,7 @@ function createApp(db, {
     helpers: {
       recipeCount: count => `${count} ${count === 1 ? 'recipe' : 'recipes'}`,
       eq: (a, b) => a === b,
+      gt: (a, b) => a > b,
     },
     layoutsDir: path.join(__dirname, 'views', 'layouts'),
     partialsDir: path.join(__dirname, 'views', 'partials'),
@@ -63,9 +69,18 @@ function createApp(db, {
 
   app.use((req, res, next) => {
     res.locals.user = req.session?.user;
+    res.locals.notificationsActive = req.path === '/notifications';
     res.locals.recipeStyles = true;
     res.locals.plannerActive = req.path === '/planner' || req.path === '/planner/';
     res.locals.profileActive = req.path === '/settings/profile' || req.path.startsWith('/profile') || req.path.startsWith('/follow');
+    next();
+  });
+
+  // Unread count for the bell in the header. Only page requests from signed-in people need it.
+  app.use(async (req, res, next) => {
+    if (req.session?.user && req.method === 'GET') {
+      res.locals.unreadNotifications = await unreadCount(db, req.session.user.user_id);
+    }
     next();
   });
 
@@ -74,15 +89,19 @@ function createApp(db, {
   app.use(checkSameOrigin);
 
   app.use(createAuthRouter(db, { sessionCookie }));
+  // Before the recipe routes so the first Discover visit can show the tour.
+  app.use(createTourRouter(db));
   app.use(createRecipeRouter(db, {
     renderCookDirectory: createCookDirectoryHandler(db),
     detectIngredients,
     scanCooldownMs,
+    readVideoRecipe,
   }));
   app.use('/cart', createCartRouter(db, { instacart }));
   app.use('/planner', createPlannerRouter(db));
   app.use(createOnboardingRouter(db));
   app.use(createProfileRouter(db));
+  app.use(createNotificationRouter(db));
 
   if (typeof setupRoutes === 'function') {
     setupRoutes(app);

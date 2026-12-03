@@ -1,0 +1,71 @@
+<section id="swaps" class="swap-panel mb-4" aria-labelledby="swaps-title" tabindex="-1">
+  <h2 id="swaps-title" class="h4">Ingredient swaps</h2>
+  {{#if swapAdded}}<div class="alert alert-success py-2" role="status">Thanks! Your swap was added.</div>{{/if}}
+  {{#if swapRemoved}}<div class="alert alert-secondary py-2" role="status">Your swap was removed.</div>{{/if}}
+
+  {{#each swapGroups}}
+    <details class="swap-group" {{#if @first}}open{{/if}}>
+      <summary>
+        <span class="swap-for">Instead of {{label}}</span>
+        <span class="swap-count">{{swaps.length}} {{#if (eq swaps.length 1)}}swap{{else}}swaps{{/if}}</span>
+      </summary>
+      <ul class="list-unstyled swap-list">
+        {{#each swaps}}
+          <li class="swap-item">
+            <div class="swap-text">
+              <strong>{{swap}}</strong>
+              {{#if note}}<span class="d-block small">{{note}}</span>{{/if}}
+              <span class="d-block small text-secondary">From {{byLine}}</span>
+            </div>
+            <div class="swap-actions">
+              {{#if isMine}}
+                <span class="small text-secondary">{{votesLabel}}</span>
+                <form method="post" action="/recipes/{{@root.recipe.recipe_id}}/swaps/{{swap_id}}/delete">
+                  <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+                  <button class="btn btn-sm btn-link" type="submit">Remove<span class="visually-hidden"> your swap {{swap}}</span></button>
+                </form>
+              {{else}}
+                <form method="post" action="/recipes/{{@root.recipe.recipe_id}}/swaps/{{swap_id}}/helpful">
+                  <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+                  <button class="btn btn-sm {{#if voted}}btn-success{{else}}btn-outline-success{{/if}}" type="submit" aria-pressed="{{#if voted}}true{{else}}false{{/if}}">
+                    <span aria-hidden="true">👍</span> {{votesLabel}}<span class="visually-hidden"> for {{swap}}</span>
+                  </button>
+                </form>
+              {{/if}}
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    </details>
+  {{else}}
+    <p class="text-secondary">No swaps for these ingredients yet. Know one? Add it below.</p>
+  {{/each}}
+
+  <details class="recipe-editor mt-3" {{#if swapError}}open{{/if}}>
+    <summary class="fw-semibold">Suggest a swap</summary>
+    {{#if swapError}}<div class="alert alert-danger mt-3" role="alert">{{swapError}}</div>{{/if}}
+    <form method="post" action="/recipes/{{recipe.recipe_id}}/swaps" class="swap-form mt-3">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="swap-ingredient">Instead of</label>
+          <select class="form-select" id="swap-ingredient" name="ingredient_id" required>
+            <option value="">Choose an ingredient</option>
+            {{#each swapChoices}}
+              <option value="{{ingredient_id}}" {{#if (eq ingredient_id @root.swapForm.ingredient_id)}}selected{{/if}}>{{name}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div class="col-12 col-md-8">
+          <label class="form-label" for="swap-text">Use</label>
+          <input class="form-control" id="swap-text" name="swap" maxlength="100" required value="{{swapForm.swap}}" placeholder="1 cup milk + 1 tbsp lemon juice" autocomplete="off">
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="swap-note">Tip <span class="text-secondary">(optional)</span></label>
+          <input class="form-control" id="swap-note" name="note" maxlength="200" value="{{swapForm.note}}" placeholder="Let it sit 5 minutes first" autocomplete="off">
+        </div>
+      </div>
+      <button class="btn btn-success" type="submit">Add swap</button>
+    </form>
+  </details>
+</section>
