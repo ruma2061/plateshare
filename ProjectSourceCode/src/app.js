@@ -25,7 +25,6 @@ function createApp(db, {
   detectIngredients,
   scanCooldownMs,
   instacart,
-  // YouTube import: tests inject a fake Gemini reader so they never touch the network.
   readVideoRecipe,
   setupRoutes,
 } = {}) {
@@ -76,7 +75,6 @@ function createApp(db, {
     next();
   });
 
-  // Unread count for the bell in the header. Only page requests from signed-in people need it.
   app.use(async (req, res, next) => {
     if (req.session?.user && req.method === 'GET') {
       res.locals.unreadNotifications = await unreadCount(db, req.session.user.user_id);
@@ -89,7 +87,6 @@ function createApp(db, {
   app.use(checkSameOrigin);
 
   app.use(createAuthRouter(db, { sessionCookie }));
-  // Before the recipe routes so the first Discover visit can show the tour.
   app.use(createTourRouter(db));
   app.use(createRecipeRouter(db, {
     renderCookDirectory: createCookDirectoryHandler(db),

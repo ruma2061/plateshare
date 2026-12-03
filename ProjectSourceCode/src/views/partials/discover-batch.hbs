@@ -8,7 +8,7 @@
         </a>
       {{/if}}
       <div class="feed-post-content">
-        {{#if reason}}<p class="feed-reason"><span aria-hidden="true">✦</span> {{reason}}</p>{{/if}}
+        {{#if reason}}<p class="feed-reason">{{reason}}</p>{{/if}}
         {{#if authorUrl}}
           <p class="feed-byline">
             <a href="{{authorUrl}}" class="recipe-author" data-feed-recipe-link>{{#if cook_name}}{{cook_name}}{{else}}{{author}}{{/if}}</a>

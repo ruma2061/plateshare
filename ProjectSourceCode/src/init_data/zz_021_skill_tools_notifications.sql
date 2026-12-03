@@ -1,15 +1,10 @@
--- Skill level tags, kitchen tools, recipe import source, and notifications.
--- Safe to apply to an existing database.
 BEGIN;
 
--- Skill level tags
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS skill_level VARCHAR(12)
     CHECK (skill_level IN ('beginner', 'intermediate', 'advanced'));
 
--- Where an imported recipe came from
 ALTER TABLE recipes ADD COLUMN IF NOT EXISTS source_url TEXT;
 
--- Guess a level for recipes that don't have one yet, from total time and ingredient count.
 UPDATE recipes r SET skill_level = CASE
     WHEN COALESCE(r.prep_time, 0) + COALESCE(r.cook_time, 0) > 90 OR counts.n > 14 THEN 'advanced'
     WHEN COALESCE(r.prep_time, 0) + COALESCE(r.cook_time, 0) <= 30 AND counts.n <= 8 THEN 'beginner'
@@ -22,7 +17,6 @@ FROM (
 ) counts
 WHERE counts.recipe_id = r.recipe_id AND r.skill_level IS NULL;
 
--- Kitchen tools
 CREATE TABLE IF NOT EXISTS kitchen_tools (
     tool_id SERIAL PRIMARY KEY,
     slug VARCHAR(40) UNIQUE NOT NULL,
@@ -56,7 +50,6 @@ CREATE TABLE IF NOT EXISTS user_tools (
     PRIMARY KEY (user_id, tool_id)
 );
 
--- Tag existing recipes with the tools their directions mention.
 INSERT INTO recipe_tools (recipe_id, tool_id)
 SELECT r.recipe_id, t.tool_id
 FROM recipes r
@@ -74,7 +67,6 @@ JOIN kitchen_tools t ON (
 )
 ON CONFLICT DO NOTHING;
 
--- Notifications
 CREATE TABLE IF NOT EXISTS notifications (
     notification_id SERIAL PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,

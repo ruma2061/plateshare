@@ -193,7 +193,6 @@ function registerRatingRoutes(router, { db, loadRecipe, asyncRoute, verifyCsrf }
         { answer: 'better', tag: 'Just tried', item: req.recipe },
         { answer: 'worse', tag: 'Rated before', item: presentRecipe(otherRow) },
       ],
-      sentimentEmoji: SENTIMENTS[search.sentiment].emoji,
       sentimentLabel: SENTIMENTS[search.sentiment].label,
       questionsLeft, oneLeft: questionsLeft === 1,
     });

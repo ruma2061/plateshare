@@ -128,7 +128,6 @@ function parseRecipeForm(body) {
     error = 'Choose a skill level from the list.';
     field = 'skill_level';
   }
-  // A bad source link is dropped rather than blocking the post; it only feeds the "Imported from" line.
   if (form.source_url && (form.source_url.length > 2048 || !isSafeExternalHttpsUrl(form.source_url))) {
     form.source_url = '';
   }
@@ -146,7 +145,6 @@ function recipeValues(form, imageUrl) {
   ];
 }
 
-// Shared by posting, editing, and the recipe import preview.
 async function renderRecipeForm(db, req, res, { form = {}, error, field, index, importedFrom } = {}) {
   const isEdit = Boolean(req.recipeId);
   const recipePath = isEdit ? `/recipes/${req.recipeId}` : null;

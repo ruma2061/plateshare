@@ -47,12 +47,10 @@ function registerDiscoverRoutes(router, { db, selectRecipe, renderCookDirectory 
     let recipes, nextUrl, returnPage, continued, topUrl;
 
     if (following || beforeId) {
-      // Following (and old ?before= links) stay newest first.
       const followFilter = following ? `AND EXISTS (
         SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = r.user_id
       )` : '';
       const params = beforeId ? [viewerId, beforeId] : [viewerId];
-      // Post IDs provide a stable cursor while recipes are added or removed.
       const rows = await db.any(`${selectRecipe}
         WHERE ${recipeVisibility} ${followFilter} ${beforeId ? 'AND r.recipe_id < $2' : ''}
         ORDER BY r.recipe_id DESC LIMIT ${FEED_SIZE + 1}`, params);
@@ -64,8 +62,6 @@ function registerDiscoverRoutes(router, { db, selectRecipe, renderCookDirectory 
       continued = Boolean(beforeId);
       topUrl = discoverUrl(view);
     } else {
-      // "For you": ranked once per visit, then kept in the session so Load more never repeats
-      // or skips, even if you save or rate things while scrolling. A new visit gets a new seed.
       const feedSeed = seed || newSeed();
       let ranked = req.session.discoverFeed;
       if (!ranked || ranked.seed !== feedSeed || ranked.viewerId !== viewerId) {

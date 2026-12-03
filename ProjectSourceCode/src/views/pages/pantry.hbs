@@ -3,11 +3,11 @@
   <div class="page-heading mt-3 mb-4">
     <div>
       <h1 class="mb-1">Cook with what you have</h1>
-      <p class="text-secondary mb-0">Tell us what’s in your kitchen and we’ll surface the closest recipes—complete matches first.</p>
+      <p class="text-secondary mb-0">Tell us what’s in your kitchen and we’ll surface the closest recipes, complete matches first.</p>
     </div>
   </div>
   <section class="recipe-editor pantry-scan mb-4" aria-labelledby="pantry-scan-title">
-    <h2 class="h5 mb-1" id="pantry-scan-title"><span aria-hidden="true">📷</span> Scan my fridge</h2>
+    <h2 class="h5 mb-1" id="pantry-scan-title">Scan my fridge</h2>
     <p class="small text-secondary mb-3">Snap or upload a photo of your fridge, pantry or counter. We’ll list the ingredients we can see, and you choose which ones to search.</p>
     <form action="/recipes/pantry/scan" method="post" enctype="multipart/form-data" data-fridge-scan>
       <input type="hidden" name="_csrf" value="{{csrfToken}}">
@@ -21,7 +21,6 @@
       <img class="pantry-scan-preview" alt="Preview of the photo you chose" hidden data-scan-preview>
       <p class="small mt-2 mb-0" role="status" aria-live="polite" data-scan-status></p>
       <p class="pantry-scan-privacy" id="fridge-photo-privacy">
-        <span aria-hidden="true">🔒</span>
         <span>Your photo is analyzed by Google Gemini and immediately discarded. PlateShare never stores it. Google may use free-tier AI requests to improve its products.</span>
       </p>
     </form>

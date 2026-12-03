@@ -296,7 +296,7 @@ test('posting accepts structured ingredients alongside the original text format'
     { name: 'Pasta', quantity: 125.5, unit: 'g', notes: 'dry' },
   ]);
   const cook = await (await alice.request(`/recipes/${id}/cook`)).text();
-  assert.match(cook, /125\.5 g Pasta — dry[\s\S]*Basil — torn[\s\S]*1 pinch pepper/);
+  assert.match(cook, /125\.5 g Pasta, dry[\s\S]*Basil, torn[\s\S]*1 pinch pepper/);
 });
 
 test('authors can edit the stored recipe in place', async () => {
@@ -407,8 +407,8 @@ test('Cook mode scales quantities, preserves notes and plain text, and keeps che
   const scaled = await alice.request(`/recipes/${id}/cook?servings=5&checked=${pepper.ingredient_id}&checked=${pasta.ingredient_id}`);
   assert.equal(scaled.status, 200);
   const html = await scaled.text();
-  assert.match(html, /313\.75 g Pasta\s*— dry/);
-  assert.match(html, /Basil\s*— torn/);
+  assert.match(html, /313\.75 g Pasta,\s*dry/);
+  assert.match(html, /Basil,\s*torn/);
   assert.match(html, /1 pinch pepper/);
   assert.match(html, new RegExp(`value="${pepper.ingredient_id}" checked`));
   assert.doesNotMatch(html, new RegExp(`value="${basil.ingredient_id}" checked`));

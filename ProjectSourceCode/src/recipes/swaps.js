@@ -1,6 +1,3 @@
-// Ingredient swaps: "out of buttermilk? use milk + lemon juice". Swaps hang off an ingredient
-// term (like "buttermilk") so one swap helps every recipe that uses that ingredient, whatever
-// the exact ingredient name is ("low-fat buttermilk", "Buttermilk").
 const { parsePositiveInt32 } = require('../lib/http');
 
 const SWAP_LIMIT = 100;
@@ -8,7 +5,6 @@ const NOTE_LIMIT = 200;
 const SWAPS_PER_TERM = 8;
 const HOURLY_SUGGESTION_LIMIT = 20;
 
-// Names that contain a term but aren't that ingredient. "peanut butter" isn't butter.
 const NOT_THE_SAME = [
   'peanut butter', 'almond butter', 'apple butter', 'cashew butter', 'butter beans', 'butter lettuce',
   'milk chocolate', 'egg noodles', 'egg roll', 'egg white', 'egg yolk', 'ice cream',
@@ -21,16 +17,13 @@ const NOT_THE_SAME = [
   'vanilla yogurt', 'vanilla soy yogurt', 'soy yogurt', 'yogurt sauce', 'honey dijon',
 ];
 
-// Names that are a product made from the ingredient, not the ingredient: "olive oil spray".
 const NOT_AN_INGREDIENT = /(?:^|\s)(?:dressing|vinaigrette|dip|mix|cereal|frosting|spray|substitute|crust|dough|colored|decorating|pickled|teriyaki|flowers)(?:\s|$)/;
 
-// Swaps for these assume the fresh ingredient ("1 tsp dried per 1 tbsp fresh").
 const FRESH_ONLY = new Set(['basil', 'oregano', 'thyme', 'rosemary', 'ginger', 'garlic', 'onion']);
 const NOT_FRESH = /(?:^|\s)(?:dried|dry|ground|flakes|granules|powder|powdered|candied|crystallized|oil)(?:\s|$)/;
 
 const escapeRegex = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Lowercase, no accents or punctuation, single spaces. Matches the term rule in the database.
 function normalizeTerm(value) {
   if (typeof value !== 'string') return '';
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -45,11 +38,9 @@ function normalizeTerm(value) {
 
 const wordPattern = term => new RegExp(`(?:^|\\s)${escapeRegex(term)}(?:e?s)?(?=\\s|$)`);
 
-// Pick the most specific known term in an ingredient name: "brown sugar" beats "sugar".
 function matchTerm(name, terms) {
   const normalized = normalizeTerm(name);
   const known = new Set(terms);
-  // Someone already added swaps for exactly this ingredient.
   if (known.has(normalized)) return normalized;
   if (NOT_AN_INGREDIENT.test(normalized)) return null;
   let text = ` ${normalized} `;
@@ -71,7 +62,6 @@ function parseSwapForm(body = {}) {
   return { swap, note: note || null };
 }
 
-// Everything the recipe page needs: which ingredients have swaps, and the swaps themselves.
 async function loadSwaps(db, viewerId, ingredients) {
   if (!ingredients.length) return { swapGroups: [], swapChoices: [] };
   const terms = (await db.any('SELECT DISTINCT term FROM ingredient_swaps')).map(row => row.term);
@@ -148,7 +138,6 @@ function registerSwapRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute, re
     return res.redirect(303, back(req, 'added'));
   }));
 
-  // Toggle a "helpful" vote. You can't vote for your own swap.
   router.post('/recipes/:recipeId/swaps/:swapId/helpful', verifyCsrf, loadRecipe, asyncRoute(async (req, res) => {
     const userId = req.session.user.user_id;
     const swapId = parsePositiveInt32(req.params.swapId);

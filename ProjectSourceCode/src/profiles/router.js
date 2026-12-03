@@ -357,10 +357,8 @@ function createProfileRouter(db) {
       viewerId: currentUserId,
       query: req.query,
     }) : {};
-    // Cooking streak and badges. Locked badges only show on your own profile.
     const cookStats = canViewContent ? await loadCookStats(db, row.user_id) : null;
     const badges = cookStats ? badgesFor(cookStats).filter(badge => badge.earned || isOwnProfile) : [];
-    // Recipes made by skill level. Private accounts only show this to themselves and approved followers.
     const cookLevels = canViewContent ? await loadCookLevels(db, row.user_id, currentUserId) : null;
 
     return res.render('pages/profile', {

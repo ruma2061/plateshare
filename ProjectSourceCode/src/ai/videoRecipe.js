@@ -1,5 +1,3 @@
-// Turns a YouTube cooking video into a recipe with Google Gemini, the same service and key the
-// fridge scan uses (AI_API_KEY, AI_MODEL). Nothing about the user is sent: only the video link.
 const { AiUnavailableError } = require('./fridgeScan');
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -46,7 +44,6 @@ const clean = (value, limit) => {
 };
 const whole = (value, max) => (Number.isInteger(value) && value > 0 && value <= max ? value : null);
 
-// Checks the model's JSON and keeps only well-formed, size-limited fields.
 function parseRecipe(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new AiUnavailableError('Gemini returned JSON in an unexpected shape.', { reason: 'malformed' });
@@ -105,7 +102,7 @@ async function askGemini({ parts, fetchImpl, apiKey, model, timeoutMs }) {
         { reason: timedOut ? 'timeout' : 'network', model, cause: error });
     }
     let payload = null;
-    try { payload = await response.json(); } catch { /* handled below */ }
+    try { payload = await response.json(); } catch {}
     if (!response.ok) {
       throw new AiUnavailableError(`Gemini returned HTTP ${response.status} for model ${model}.`,
         { reason: 'http', status: response.status, model });
@@ -116,11 +113,6 @@ async function askGemini({ parts, fetchImpl, apiKey, model, timeoutMs }) {
   }
 }
 
-/**
- * source: { videoUrl } for a YouTube video Gemini can watch.
- * Resolves the parsed recipe (found: false when there's no recipe in it).
- * Throws AiUnavailableError (reason not_configured when AI_API_KEY or AI_MODEL is missing).
- */
 async function recipeFromVideo(source, {
   fetchImpl = fetch,
   apiKey = process.env.AI_API_KEY,
@@ -137,7 +129,6 @@ async function recipeFromVideo(source, {
   try {
     return await ask(primary);
   } catch (error) {
-    // Busy or broken model: try the fallback once. A bad key or a timeout won't get better.
     const retryable = error.reason === 'malformed' || error.reason === 'network'
       || (error.reason === 'http' && (error.status === 429 || error.status >= 500));
     if (!retryable || !fallback || fallback === primary) throw error;

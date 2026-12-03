@@ -58,19 +58,16 @@ test('Discover pages through one ranked order with no repeats, even when things 
   assert.ok(more, 'Load more keeps the same seed');
   const seed = more[1];
 
-  // Saving something or a new post mid-scroll doesn't reshuffle the rest of this visit.
   await viewer.request(`/recipes/${firstIds[0]}/save`, { _csrf: viewer.token });
   await db.none("INSERT INTO recipes (user_id, title, directions) VALUES (2, 'Newest rice', 'Cook')");
   const second = await (await viewer.request(`/discover/feed?seed=${seed}&page=2`)).text();
   const secondIds = readIds(second);
   assert.deepEqual([...firstIds, ...secondIds].sort((a, b) => a - b), [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   assert.doesNotMatch(second, /Load more recipes/);
-  // Your own recipe goes to the end.
   assert.equal(secondIds.at(-1), 1);
   assert.deepEqual(readIds(await (await viewer.request(`/discover?seed=${seed}`)).text()), firstIds);
   assert.match(await (await viewer.request(`/discover?seed=${seed}&page=2`)).text(), /Back to the top/);
 
-  // Old ?before= links still work, newest first.
   assert.deepEqual(readIds(await (await viewer.request('/discover?before=7')).text()), [6, 5, 4, 2, 1]);
   for (const query of ['before=0', 'before=2147483648', 'before=1&before=2', 'view=following&view=discover',
     'seed=nothex!!', 'seed=abc', 'page=0', 'page=1000', 'page=1&page=2', 'seed=a&seed=b']) {
@@ -89,7 +86,6 @@ test('Discover ranks recipes like the ones you enjoy higher and says why', async
     INSERT INTO ratings (recipe_id, user_id, rating, sentiment, score) VALUES
       (5, 1, 5, 'like', 9.0), (8, 1, 1, 'dislike', 1.0);`);
   const viewer = await site.client(1);
-  // Whatever the shuffle, the look-alike of what you liked beats the rest, and anchovy stew sinks.
   for (let visit = 0; visit < 4; visit += 1) {
     const html = await (await viewer.request('/discover')).text();
     const ids = readIds(html);

@@ -718,7 +718,6 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
   .cart-summary { position: sticky; top: 5rem; }
 }
 
-/* ---------- Skill levels and kitchen tools ---------- */
 .skill-tag { display: inline-flex; align-items: center; gap: .3rem; padding: .05rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600; line-height: 1.5; background: var(--ps-soft); color: var(--ps-ink); white-space: nowrap; }
 .skill-tag::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; opacity: .75; }
 .skill-beginner { background: #e2efe3; color: #22593a; }
@@ -749,14 +748,12 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
   .recipe-filters:has(#recipe-level) .recipe-search-field { grid-column: 1 / -1; }
 }
 
-/* ---------- Recipe import ---------- */
 .import-field { display: flex; gap: .5rem; }
 .import-field .form-control { min-height: 48px; }
 .import-field .btn { min-width: 7.5rem; }
 .import-banner { margin: .5rem 0 1.5rem; padding: .9rem 1.1rem; border-left: 4px solid var(--ps-accent); border-radius: .4rem; background: var(--ps-accent-soft); color: var(--ps-ink); }
 @media (max-width: 575px) { .import-field { flex-direction: column; } }
 
-/* ---------- Notifications ---------- */
 .notification-bell { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ps-ink); text-decoration: none; }
 .notification-bell:hover, .notification-bell[aria-current="page"] { background: var(--ps-soft); color: var(--ps-ink); }
 .notification-bell .ps-icon { width: 22px; height: 22px; }
@@ -770,7 +767,6 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
 .notification-row.is-new .notification-link { background: color-mix(in srgb, var(--ps-accent-soft) 45%, transparent); }
 .notification-dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ps-accent); }
 
-/* ---------- Ingredient swaps ---------- */
 .swap-panel { padding: 1.25rem 1.35rem; border: 1px solid var(--ps-line); border-radius: .5rem; background: var(--ps-surface); }
 .swap-group { border-top: 1px solid var(--ps-line); }
 .swap-group:first-of-type { border-top: 0; }
@@ -791,7 +787,6 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
   .swap-list { margin-left: 0; }
 }
 
-/* ---------- Made it? / streaks / badges ---------- */
 .made-it { padding: 1.1rem 1.25rem; border: 1px solid var(--ps-line); border-radius: .5rem; background: var(--ps-surface); }
 .made-it-main { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; }
 .made-it-done-row { display: flex; align-items: center; gap: .25rem; }
@@ -803,7 +798,6 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
 .badge-unlock small { color: var(--ps-muted); }
 @keyframes badge-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .badge-unlock { animation: none; } }
-.badge-medal { flex: none; display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--ps-paper); border: 2px solid var(--ps-line); font-size: 1.3rem; line-height: 1; }
 .cooking-progress { padding: 1.25rem 1.35rem; border: 1px solid var(--ps-line); border-radius: .5rem; background: var(--ps-surface); }
 .cooking-progress-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
 .streak-stats { display: flex; gap: 1.75rem; margin: 0; padding: 0; list-style: none; }
@@ -812,21 +806,18 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
 .streak-stats span { color: var(--ps-muted); font-size: .8125rem; }
 .badge-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; margin: 0; }
 .badge-card { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .9rem .75rem; border: 1px solid var(--ps-line); border-radius: .5rem; background: var(--ps-paper); text-align: center; }
-.badge-card .badge-medal { width: 3rem; height: 3rem; font-size: 1.5rem; border-color: var(--ps-accent); }
 .badge-name { font-weight: 600; }
 .badge-how { color: var(--ps-muted); font-size: .75rem; line-height: 1.35; }
 .badge-progress { margin-top: .15rem; font-size: .75rem; font-weight: 600; color: var(--ps-ink); }
-.badge-card.is-locked .badge-medal { filter: grayscale(1); opacity: .45; border-color: var(--ps-line); border-style: dashed; }
 .badge-card.is-locked .badge-name { color: var(--ps-muted); }
+.badge-card:not(.is-locked) { border-color: var(--ps-accent); }
+.badge-card.is-locked { border-style: dashed; }
 
-/* ---------- Discover "for you" ---------- */
 .feed-intro { margin: calc(var(--feed-gap) * -.5) 0 var(--feed-gap); color: var(--ps-muted); font-size: .875rem; }
 .feed-reason { align-self: flex-start; display: inline-flex; align-items: center; gap: .35rem; margin: 0 0 .6rem; padding: .15rem .6rem; border-radius: 999px; background: var(--ps-accent-soft); color: var(--ps-ink); font-size: .75rem; font-weight: 600; }
 
-/* Kitchen rank (profile) */
 .kitchen-rank { padding: 1.25rem 1.35rem; border: 1px solid var(--ps-line); border-radius: .5rem; background: var(--ps-surface); }
 .kitchen-rank-head { display: flex; align-items: center; gap: 1rem; }
-.kitchen-rank-icon { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; border-radius: .75rem; background: var(--ps-soft); font-size: 1.85rem; transform: rotate(-4deg); }
 .kitchen-rank-text { flex: 1 1 auto; min-width: 0; }
 .kitchen-rank-kicker { margin: 0 0 .1rem; color: var(--ps-muted); font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .kitchen-rank-points { display: flex; flex: none; flex-direction: column; align-items: flex-end; margin: 0; white-space: nowrap; }
@@ -854,23 +845,19 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
 .kitchen-rank-times { color: var(--ps-muted); font-size: .8125rem; font-weight: 600; }
 @media (max-width: 575px) {
   .kitchen-rank-head { align-items: flex-start; gap: .75rem; }
-  .kitchen-rank-icon { width: 2.75rem; height: 2.75rem; font-size: 1.4rem; }
   .kitchen-rank-mix { gap: .4rem; }
   .kitchen-rank-mix li { padding: .5rem .45rem .5rem .55rem; border-left-width: 3px; }
   .kitchen-rank-mix span { font-size: .6875rem; }
 }
 
-/* Difficulty votes (recipe page) */
 .difficulty-vote { margin-top: .9rem; padding-top: .9rem; border-top: 1px dashed var(--ps-line); }
 .difficulty-form { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .difficulty-question { margin-right: .25rem; font-size: .875rem; font-weight: 600; }
 .kitchen-rank-note { margin: 0 0 .35rem; font-size: .8125rem; }
 
-/* Feature tour */
 .tour-page { max-width: 560px; }
 .tour-kicker { margin: 0 0 .75rem; color: var(--ps-muted); font-size: .8125rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .tour-card { padding: 2rem 1.75rem; border: 1px solid var(--ps-line); border-radius: .75rem; background: var(--ps-surface); text-align: center; }
-.tour-icon { display: inline-grid; place-items: center; width: 4.5rem; height: 4.5rem; margin-bottom: 1rem; border-radius: 1rem; background: var(--ps-soft); font-size: 2.4rem; transform: rotate(-4deg); }
 .tour-text { margin: .5rem auto 0; max-width: 26rem; font-size: 1.0625rem; }
 .tour-fine { margin: .75rem auto 0; max-width: 26rem; color: var(--ps-muted); font-size: .8125rem; }
 .tour-dots { display: flex; justify-content: center; gap: .4rem; margin: 1.25rem 0; padding: 0; list-style: none; }
@@ -880,5 +867,3 @@ a.person-name:hover strong, .person-name a:hover { text-decoration: underline; t
 .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .tour-actions-end { display: flex; align-items: center; gap: .5rem; }
 @media (prefers-reduced-motion: reduce) { .tour-dots li { transition: none; } }
-
-/* Import: paste a caption */

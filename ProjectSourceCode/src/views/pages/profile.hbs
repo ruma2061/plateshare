@@ -117,7 +117,6 @@
     </div>
     <section id="kitchen-rank" class="kitchen-rank mb-4" aria-labelledby="kitchen-rank-title" tabindex="-1">
       <div class="kitchen-rank-head">
-        <span class="kitchen-rank-icon" aria-hidden="true">{{cookLevels.icon}}</span>
         <div class="kitchen-rank-text">
           <p class="kitchen-rank-kicker">Kitchen rank</p>
           <h2 id="kitchen-rank-title" class="h4 mb-0">{{cookLevels.title}}</h2>
@@ -128,7 +127,7 @@
       {{#if cookLevels.next}}
         <div class="kitchen-rank-next">
           <progress class="kitchen-rank-bar" max="100" value="{{cookLevels.next.percent}}" aria-label="Progress to {{cookLevels.next.title}}"></progress>
-          <p class="small mb-0">{{cookLevels.next.needs}} to make <strong>{{cookLevels.next.title}}</strong> <span aria-hidden="true">{{cookLevels.next.icon}}</span></p>
+          <p class="small mb-0">{{cookLevels.next.needs}} to make <strong>{{cookLevels.next.title}}</strong></p>
         </div>
       {{else}}
         <p class="small mb-0">Top of the kitchen. Nowhere left to climb.</p>
@@ -168,7 +167,7 @@
       <div class="cooking-progress-head">
         <h2 id="cooking-title" class="h4 mb-0">Cooking streak</h2>
         <ul class="streak-stats" aria-label="Cooking activity">
-          <li><strong>{{#if cookStats.currentStreak}}<span aria-hidden="true">🔥</span> {{/if}}{{cookStats.currentStreak}}</strong><span>{{#if (eq cookStats.currentStreak 1)}}day{{else}}days{{/if}} now</span></li>
+          <li><strong>{{cookStats.currentStreak}}</strong><span>{{#if (eq cookStats.currentStreak 1)}}day{{else}}days{{/if}} now</span></li>
           <li><strong>{{cookStats.bestStreak}}</strong><span>best streak</span></li>
           <li><strong>{{cookStats.cooks}}</strong><span>meals logged</span></li>
         </ul>
@@ -178,7 +177,6 @@
         <ul class="badge-shelf list-unstyled">
           {{#each badges}}
             <li class="badge-card{{#unless earned}} is-locked{{/unless}}">
-              <span class="badge-medal" aria-hidden="true">{{icon}}</span>
               <span class="badge-name">{{name}}</span>
               <span class="badge-how">{{how}}</span>
               {{#unless earned}}<span class="badge-progress">{{progress}}<span class="visually-hidden"> (not earned yet)</span></span>{{/unless}}
@@ -189,7 +187,7 @@
         <p class="small text-secondary">No badges yet.</p>
       {{/if}}
     </section>
-    {{#if isOwnProfile}}<p><a class="recipe-title-link" href="/my-recipes">Your saved recipes ↗</a> <span class="small text-secondary">Only you can see your saved collection.</span></p>{{/if}}
+    {{#if isOwnProfile}}<p><a class="recipe-title-link" href="/my-recipes">Your saved recipes</a> <span class="small text-secondary">Only you can see your saved collection.</span></p>{{/if}}
     {{> recipe-collection isProfile=true showView=true}}
   {{/if}}
 
