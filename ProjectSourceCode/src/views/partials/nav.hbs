@@ -8,6 +8,7 @@
         <a href="/recipes" {{#if recipesActive}}aria-current="page"{{/if}}>Recipes</a>
         <a href="/discover/cooks" {{#if cooksActive}}aria-current="page"{{/if}}>Find cooks</a>
         <a href="/my-recipes" {{#if libraryActive}}aria-current="page"{{/if}}>My Recipes</a>
+        <a href="/planner" aria-label="Meal planner" title="Meal planner" {{#if plannerActive}}aria-current="page"{{/if}}>{{> icon calendar=true}}</a>
         <a href="/profile" {{#if profileActive}}aria-current="page"{{/if}}>Profile</a>
       </div>
     {{/if}}
@@ -36,6 +37,7 @@
     <a href="/recipes" {{#if recipesActive}}aria-current="page"{{/if}}>{{> icon search=true}}<span>Recipes</span></a>
     <a href="/discover/cooks" {{#if cooksActive}}aria-current="page"{{/if}}>{{> icon people=true}}<span>Cooks</span></a>
     <a href="/my-recipes" {{#if libraryActive}}aria-current="page"{{/if}}>{{> icon list=true}}<span>Saved</span></a>
+    <a href="/planner" aria-label="Meal planner" {{#if plannerActive}}aria-current="page"{{/if}}>{{> icon calendar=true}}<span>Planner</span></a>
     <a href="/profile" {{#if profileActive}}aria-current="page"{{/if}}>{{> icon person=true}}<span>Profile</span></a>
   </nav>
 {{/if}}

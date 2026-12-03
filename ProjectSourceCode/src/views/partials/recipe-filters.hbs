@@ -1,4 +1,5 @@
   <form method="get" action="{{base}}" class="recipe-filters" role="search" aria-label="Search recipes">
+    {{#each destination}}<input type="hidden" name="{{@key}}" value="{{this}}">{{/each}}
     {{#if showView}}<input type="hidden" name="view" value="{{view}}">{{/if}}
     <div class="recipe-search-field">
       <label class="form-label" for="recipe-search">Find a recipe</label>
@@ -13,5 +14,5 @@
       </select>
     </div>
     <button class="btn btn-success" type="submit">Search</button>
-    {{#if hasSearch}}<a class="recipe-filter-reset" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}">Clear search</a>{{/if}}
+    {{#if hasSearch}}<a class="recipe-filter-reset" href="{{base}}?{{#if showView}}view={{view}}&amp;{{/if}}sort={{sort}}{{#if scheduleQuery}}&amp;{{scheduleQuery}}{{/if}}">Clear search</a>{{/if}}
   </form>
