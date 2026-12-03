@@ -115,7 +115,79 @@
       <div><strong>{{stats.rated}}</strong><span>Recipes rated</span></div>
       <div><strong>{{stats.cuisines}}</strong><span>Cuisines tried</span></div>
     </div>
-    {{#if isOwnProfile}}<p><a class="recipe-title-link" href="/my-recipes">Your saved recipes ↗</a> <span class="small text-secondary">Only you can see your saved collection.</span></p>{{/if}}
+    <section id="kitchen-rank" class="kitchen-rank mb-4" aria-labelledby="kitchen-rank-title" tabindex="-1">
+      <div class="kitchen-rank-head">
+        <div class="kitchen-rank-text">
+          <p class="kitchen-rank-kicker">Kitchen rank</p>
+          <h2 id="kitchen-rank-title" class="h4 mb-0">{{cookLevels.title}}</h2>
+          <p class="small text-secondary mb-0">{{cookLevels.blurb}}</p>
+        </div>
+        <p class="kitchen-rank-points"><strong>{{cookLevels.points}}</strong><span>{{#if (eq cookLevels.points 1)}}point{{else}}points{{/if}}</span></p>
+      </div>
+      {{#if cookLevels.next}}
+        <div class="kitchen-rank-next">
+          <progress class="kitchen-rank-bar" max="100" value="{{cookLevels.next.percent}}" aria-label="Progress to {{cookLevels.next.title}}"></progress>
+          <p class="small mb-0">{{cookLevels.next.needs}} to make <strong>{{cookLevels.next.title}}</strong></p>
+        </div>
+      {{else}}
+        <p class="small mb-0">Top of the kitchen. Nowhere left to climb.</p>
+      {{/if}}
+      <ul class="kitchen-rank-mix list-unstyled" aria-label="Recipes cooked by skill level">
+        {{#each cookLevels.breakdown}}
+          <li class="mix-{{level}}">
+            <strong>{{made}}</strong>
+            <span>{{label}}</span>
+            <span class="mix-points">+{{points}} pts</span>
+          </li>
+        {{/each}}
+      </ul>
+      {{#if cookLevels.unverified}}
+        <p class="kitchen-rank-note">Plus {{cookLevels.unverified.made}} {{#if (eq cookLevels.unverified.made 1)}}recipe{{else}}recipes{{/if}} from other cooks still waiting on difficulty votes (+{{cookLevels.unverified.points}} pts for now).</p>
+      {{/if}}
+      {{#if isOwnProfile}}{{#with cookLevels.notCounted}}
+        <p class="kitchen-rank-note">Not counted:{{#if own}} {{own}} of your own {{#if (eq own 1)}}recipe{{else}}recipes{{/if}}{{/if}}{{#if own}}{{#if overLimit}},{{/if}}{{/if}}{{#if overLimit}} {{overLimit}} past the 3-a-day limit{{/if}}.</p>
+      {{/with}}{{/if}}
+      <a class="kitchen-rank-help" href="/tour?step=3">How points work</a>
+      {{#if cookLevels.recent.length}}
+        <h3 class="h6 mt-3">Recently made</h3>
+        <ul class="kitchen-rank-recent list-unstyled">
+          {{#each cookLevels.recent}}
+            <li>
+              <a class="recipe-title-link" href="/recipes/{{recipe_id}}">{{title}}</a>
+              {{#if skillLabel}}<span class="skill-tag skill-{{skill_level}}">{{skillLabel}}</span>{{/if}}
+              {{#if (gt times 1)}}<span class="kitchen-rank-times" title="Made {{times}} times">×{{times}}</span>{{/if}}
+            </li>
+          {{/each}}
+        </ul>
+      {{else}}
+        <p class="small text-secondary mt-3 mb-0">No meals logged yet.</p>
+      {{/if}}
+    </section>
+    <section id="badges" class="cooking-progress mb-4" aria-labelledby="cooking-title" tabindex="-1">
+      <div class="cooking-progress-head">
+        <h2 id="cooking-title" class="h4 mb-0">Cooking streak</h2>
+        <ul class="streak-stats" aria-label="Cooking activity">
+          <li><strong>{{cookStats.currentStreak}}</strong><span>{{#if (eq cookStats.currentStreak 1)}}day{{else}}days{{/if}} now</span></li>
+          <li><strong>{{cookStats.bestStreak}}</strong><span>best streak</span></li>
+          <li><strong>{{cookStats.cooks}}</strong><span>meals logged</span></li>
+        </ul>
+      </div>
+      <h3 class="h6 mt-3">Badges · {{earnedBadgeCount}}{{#if isOwnProfile}} of {{badges.length}}{{/if}}</h3>
+      {{#if badges.length}}
+        <ul class="badge-shelf list-unstyled">
+          {{#each badges}}
+            <li class="badge-card{{#unless earned}} is-locked{{/unless}}">
+              <span class="badge-name">{{name}}</span>
+              <span class="badge-how">{{how}}</span>
+              {{#unless earned}}<span class="badge-progress">{{progress}}<span class="visually-hidden"> (not earned yet)</span></span>{{/unless}}
+            </li>
+          {{/each}}
+        </ul>
+      {{else}}
+        <p class="small text-secondary">No badges yet.</p>
+      {{/if}}
+    </section>
+    {{#if isOwnProfile}}<p><a class="recipe-title-link" href="/my-recipes">Your saved recipes</a> <span class="small text-secondary">Only you can see your saved collection.</span></p>{{/if}}
     {{> recipe-collection isProfile=true showView=true}}
   {{/if}}
 

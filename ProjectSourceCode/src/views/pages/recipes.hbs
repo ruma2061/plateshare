@@ -2,14 +2,17 @@
   {{#if isLibrary}}
     <div class="page-heading mb-4">
       <h1 class="mb-0">My Recipes</h1>
-      <a class="btn btn-outline-success" href="/recipes">
-        Browse recipes
-      </a>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-success" href="/recipes">Browse recipes</a>
+      </div>
     </div>
   {{else}}
     <div class="page-heading mb-4">
       <h1 class="mb-0">Search recipes</h1>
-      <a class="btn btn-success" href="/recipes/new">{{> icon plus=true}} Post recipe</a>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-success" href="/recipes/import">{{> icon link=true}} Import from YouTube</a>
+        <a class="btn btn-success" href="/recipes/new">{{> icon plus=true}} Post recipe</a>
+      </div>
     </div>
   {{/if}}
 

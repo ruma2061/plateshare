@@ -1,5 +1,6 @@
 const { parsePositiveInt32, renderError } = require('../lib/http');
 const { paginateRecipeQuery } = require('./query');
+const { notify } = require('../notifications/notify');
 
 const COMMENT_PAGE_SIZE = 50;
 const MAX_COMMENT_LENGTH = 2000;
@@ -55,6 +56,7 @@ function registerCommentRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute,
     }
     await db.none('INSERT INTO recipe_comments (recipe_id, user_id, body) VALUES ($1, $2, $3)',
       [req.recipeId, req.session.user.user_id, body]);
+    await notify(db, { userId: req.recipe.user_id, actorId: req.session.user.user_id, kind: 'comment', recipeId: req.recipeId });
     return res.redirect(303, `/recipes/${req.recipeId}#comments`);
   }));
 

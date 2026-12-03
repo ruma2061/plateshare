@@ -8,6 +8,9 @@ const { parseProfileDetails } = require('../onboarding/profile');
 const { PHOTO_ERROR } = require('../photos');
 const { loadProfileContent } = require('./content');
 const { approvePendingFollowers } = require('./follows');
+const { notify, withdraw } = require('../notifications/notify');
+const { loadCookStats, badgesFor } = require('../recipes/streaks');
+const { loadCookLevels } = require('../recipes/cook-level');
 const { receiveProfilePhoto, encodeProfilePhoto, profilePhotoFields } = require('./photo');
 
 const COOKS_PER_PAGE = 20;
@@ -156,6 +159,8 @@ async function respondToFollowRequest(db, req, res, { accept }) {
     });
   }
 
+  await withdraw(db, { userId: recipientId, actorId: requesterId, kind: 'follow_request' });
+  if (accept) await notify(db, { userId: requesterId, actorId: recipientId, kind: 'follow_accepted' });
   return res.redirect(303, '/follow/requests');
 }
 
@@ -352,6 +357,9 @@ function createProfileRouter(db) {
       viewerId: currentUserId,
       query: req.query,
     }) : {};
+    const cookStats = canViewContent ? await loadCookStats(db, row.user_id) : null;
+    const badges = cookStats ? badgesFor(cookStats).filter(badge => badge.earned || isOwnProfile) : [];
+    const cookLevels = canViewContent ? await loadCookLevels(db, row.user_id, currentUserId) : null;
 
     return res.render('pages/profile', {
       ...content,
@@ -365,6 +373,10 @@ function createProfileRouter(db) {
       followersCount: canViewContent ? row.followers_count : null,
       followingCount: canViewContent ? row.following_count : null,
       followRequestBadge,
+      cookStats,
+      cookLevels,
+      badges,
+      earnedBadgeCount: badges.filter(badge => badge.earned).length,
     });
   }));
 
@@ -469,6 +481,7 @@ function createProfileRouter(db) {
   router.post('/follow/:userId', auth, verifyCsrf, requireTargetUser, asyncRoute(async (req, res) => {
     const followerId = Number(req.session.user.user_id);
     const followingId = req.targetUserId;
+    let outcome = null;
 
     const result = await db.tx(async (t) => {
       const targetUser = await t.oneOrNone(
@@ -502,6 +515,7 @@ function createProfileRouter(db) {
            ON CONFLICT DO NOTHING`,
           [followerId, followingId]
         );
+        outcome = 'follow_request';
       } else {
         // Clear any stale pending request if the account is currently public.
         await t.none(
@@ -515,10 +529,13 @@ function createProfileRouter(db) {
            ON CONFLICT DO NOTHING`,
           [followerId, followingId]
         );
+        outcome = 'follow';
       }
 
       return targetUser;
     });
+
+    if (result && outcome) await notify(db, { userId: followingId, actorId: followerId, kind: outcome });
 
     if (!result) {
       return renderError(req, res, {
@@ -563,6 +580,9 @@ function createProfileRouter(db) {
 
       return { status: 'cancelled', targetUser };
     });
+    if (result.status === 'cancelled') {
+      await withdraw(db, { userId: recipientId, actorId: requesterId, kind: 'follow_request' });
+    }
 
     if (result.status === 'missing_user') {
       return renderError(req, res, {

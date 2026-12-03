@@ -4,7 +4,7 @@
 {{#*inline "scan-tips"}}
   {{#if tips.length}}
     <div class="pantry-scan-tips">
-      <p class="pantry-scan-tips-label"><span aria-hidden="true">✨</span> Suggested by AI</p>
+      <p class="pantry-scan-tips-label">Suggestions</p>
       <ul>
         {{#each tips}}<li>{{this}}</li>{{/each}}
       </ul>
@@ -29,7 +29,7 @@
                 </label>
               {{else if choices.length}}
                 <label>
-                  <span class="form-label d-block mb-1">{{detected}} — Which kind?</span>
+                  <span class="form-label d-block mb-1">{{detected}}: which kind?</span>
                   <select class="form-select" name="have" data-scan-choice>
                     <option value="">Not sure / skip</option>
                     {{#each choices}}<option value="{{this}}">{{this}}</option>{{/each}}

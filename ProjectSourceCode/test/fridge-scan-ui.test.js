@@ -64,7 +64,7 @@ test('the pantry page has a CSRF-protected multipart scan form with the privacy 
   assert.match(form, /<label class="form-label" for="fridge-photo">/);
   assert.match(form, /Your photo is analyzed by Google Gemini and immediately discarded\. PlateShare never stores it\./);
   assert.match(form, /Google may use free-tier AI requests to improve its products\./);
-  assert.match(html, /📷<\/span> Scan my fridge/);
+  assert.match(html, /Scan my fridge/);
 
   // The results region exists for live updates but is empty until a scan.
   assert.match(html, /<div class="pantry-scan-region" aria-live="polite" data-scan-region>\s*<\/div>/);
@@ -114,7 +114,7 @@ test('an ok scan renders checkbox chips, AI tips and a Find recipes form for the
   // Model output is escaped, never rendered as markup.
   assert.match(unmatched[1], /&lt;img src&#x3D;x onerror&#x3D;alert\(1\)&gt;/);
   assert.doesNotMatch(html, /<img src=x/);
-  assert.match(section, /Suggested by AI<\/p>\s*<ul>\s*<li>Make a spinach omelette\.<\/li><li>Roast tomatoes with &lt;b&gt;garlic&lt;\/b&gt;\.<\/li>/);
+  assert.match(section, /Suggestions<\/p>\s*<ul>\s*<li>Make a spinach omelette\.<\/li><li>Roast tomatoes with &lt;b&gt;garlic&lt;\/b&gt;\.<\/li>/);
 
   // The manual form is still on the page, below the results.
   assert.ok(html.indexOf('data-scan-results') < html.indexOf('id="pantry-ingredients"'));
@@ -148,7 +148,7 @@ test('a vague detection offers catalog choices even when nothing matched directl
   const { status, html } = await scanPage(alice);
   assert.equal(status, 200);
   const section = resultsSection(html);
-  assert.match(section, /bottle of juice — Which kind\?/);
+  assert.match(section, /bottle of juice: which kind\?/);
   const picker = section.match(/<select[^>]*name="have" data-scan-choice>[\s\S]*?<\/select>/)?.[0] ?? '';
   assert.deepEqual([...picker.matchAll(/<option value="([^"]*)">/g)].map(match => match[1]),
     ['', 'Orange Juice', 'Apple Juice']);
@@ -180,7 +180,7 @@ test('error scans show the message in an alert, with no Find recipes form', asyn
   assert.match(noneSection, /alert-danger" role="alert"/);
   assert.equal([...noneSection.matchAll(/pantry-scan-chip is-static is-unmatched/g)].length, 2);
   assert.match(noneSection, /dragon fruit<\/span>\s*<span class="pantry-scan-note">not in our catalog<\/span>/);
-  assert.match(noneSection, /Suggested by AI[\s\S]*Blend a smoothie\./);
+  assert.match(noneSection, /Suggestions[\s\S]*Blend a smoothie\./);
   assert.doesNotMatch(noneSection, /data-scan-pick|Find recipes|type="checkbox"/);
 });
 

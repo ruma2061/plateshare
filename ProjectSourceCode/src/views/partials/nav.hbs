@@ -28,6 +28,11 @@
         </select>
       </label>
       {{#if user}}
+      <a class="notification-bell" href="/notifications" {{#if notificationsActive}}aria-current="page"{{/if}}>
+        {{> icon bell=true}}
+        <span class="visually-hidden">Notifications{{#if unreadNotifications}}, {{unreadNotifications}} new{{/if}}</span>
+        {{#if unreadNotifications}}<span class="notification-count" aria-hidden="true">{{#if (gt unreadNotifications 9)}}9+{{else}}{{unreadNotifications}}{{/if}}</span>{{/if}}
+      </a>
       <form action="/logout" method="post" class="site-logout">
         <input type="hidden" name="_csrf" value="{{@root.csrfToken}}"><button type="submit">Log out<span class="visually-hidden"> {{user.username}}</span></button></form>
       {{else}}

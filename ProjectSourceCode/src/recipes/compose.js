@@ -4,6 +4,10 @@ const {
   PHOTO_ERROR, receiveRecipePhoto, encodeRecipePhoto,
   externalRecipeImageUrl, recipeImageUrl, storeRecipePhoto,
 } = require('./photo');
+const { isSafeExternalHttpsUrl } = require('../lib/urls');
+const {
+  SKILL_LEVELS, readSkillLevel, readToolIds, loadTools, recipeTools, saveRecipeTools,
+} = require('./kitchen');
 
 const INGREDIENT_LIMIT = 40;
 const recipeFields = ['title', 'description', 'cuisine', 'directions', 'prep_time', 'cook_time', 'servings', 'image_url'];
@@ -38,6 +42,10 @@ function parseRecipeForm(body) {
     ingredients: read(body.ingredients),
     ingredientRows: rows,
     remove_photo: body.remove_photo === '1',
+    skill_level: read(body.skill_level),
+    tools: (Array.isArray(body.tools) ? body.tools : (body.tools === undefined ? [] : [body.tools]))
+      .filter(value => typeof value === 'string'),
+    source_url: read(body.source_url),
   };
 
   const structured = new Map();
@@ -116,6 +124,12 @@ function parseRecipeForm(body) {
   } else if (form.image_url && !externalRecipeImageUrl(form.image_url)) {
     error = 'Image URL must be a valid public HTTPS URL.';
     field = 'image_url';
+  } else if (readSkillLevel(form.skill_level) === null) {
+    error = 'Choose a skill level from the list.';
+    field = 'skill_level';
+  }
+  if (form.source_url && (form.source_url.length > 2048 || !isSafeExternalHttpsUrl(form.source_url))) {
+    form.source_url = '';
   }
 
   return { form, ingredients, error, field, index };
@@ -131,6 +145,24 @@ function recipeValues(form, imageUrl) {
   ];
 }
 
+async function renderRecipeForm(db, req, res, { form = {}, error, field, index, importedFrom } = {}) {
+  const isEdit = Boolean(req.recipeId);
+  const recipePath = isEdit ? `/recipes/${req.recipeId}` : null;
+  const chosenTools = new Set((form.tools || []).map(String));
+  const tools = await loadTools(db);
+  return res.render('pages/new-recipe', {
+    title: isEdit ? 'Edit recipe' : (importedFrom ? 'Review imported recipe' : 'Post a Recipe'),
+    isEdit, recipePath, error, field, index: index ?? 0, importedFrom,
+    selectPhotoAgain: Boolean(error && (req.recipePhotoAttempted || req.file)),
+    action: isEdit ? `${recipePath}/edit` : '/recipes/new',
+    currentPhoto: recipeImageUrl(req.recipeRecord),
+    ingredientLimit: INGREDIENT_LIMIT,
+    levelOptions: SKILL_LEVELS.map(level => ({ ...level, selected: level.value === form.skill_level })),
+    toolOptions: tools.map(tool => ({ ...tool, checked: chosenTools.has(String(tool.tool_id)) })),
+    form: { ...form, ingredientRows: form.ingredientRows?.length ? form.ingredientRows : [{}] },
+  });
+}
+
 function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, asyncRoute }) {
   const requireAuthor = (req, res, next) => {
     if (req.recipe.user_id !== req.session.user.user_id) {
@@ -143,19 +175,7 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
     return next();
   };
 
-  function renderForm(req, res, { form = {}, error, field, index } = {}) {
-    const isEdit = Boolean(req.recipeId);
-    const recipePath = isEdit ? `/recipes/${req.recipeId}` : null;
-    return res.render('pages/new-recipe', {
-      title: isEdit ? 'Edit recipe' : 'Post a Recipe',
-      isEdit, recipePath, error, field, index: index ?? 0,
-      selectPhotoAgain: Boolean(error && (req.recipePhotoAttempted || req.file)),
-      action: isEdit ? `${recipePath}/edit` : '/recipes/new',
-      currentPhoto: recipeImageUrl(req.recipeRecord),
-      ingredientLimit: INGREDIENT_LIMIT,
-      form: { ...form, ingredientRows: form.ingredientRows?.length ? form.ingredientRows : [{}] },
-    });
-  }
+  const renderForm = (req, res, options) => renderRecipeForm(db, req, res, options);
 
   const saveRecipe = isEdit => asyncRoute(async (req, res) => {
     const { form, ingredients, error, field, index } = parseRecipeForm(req.body || {});
@@ -171,6 +191,9 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
       });
     }
     if (error) return renderForm(req, res.status(400), { form, error, field, index });
+    const toolIds = readToolIds(form.tools, await loadTools(db));
+    if (!toolIds) return renderForm(req, res.status(400), { form, error: 'Choose kitchen tools from the list.', field: 'tools[]' });
+    const skillLevel = form.skill_level || null;
 
     let photo;
     if (req.file) {
@@ -192,9 +215,10 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
           // Taking the owner-guarded row lock first serializes edits of the same recipe.
           const updated = await t.oneOrNone(`UPDATE recipes SET title = $1, description = $2, directions = $3,
             cuisine = $4, prep_time = $5, cook_time = $6, servings = $7,
-            image_url = CASE WHEN $11 THEN $8 ELSE image_url END
-            WHERE recipe_id = $9 AND user_id = $10 RETURNING recipe_id`, [...values, req.recipeId, userId, changePhoto]);
+            image_url = CASE WHEN $11 THEN $8 ELSE image_url END, skill_level = $12
+            WHERE recipe_id = $9 AND user_id = $10 RETURNING recipe_id`, [...values, req.recipeId, userId, changePhoto, skillLevel]);
           if (!updated) return null;
+          await saveRecipeTools(t, updated.recipe_id, toolIds);
           await t.none('DELETE FROM recipe_ingredients WHERE recipe_id = $1', [updated.recipe_id]);
           await addIngredients(t, updated.recipe_id, ingredients);
           if (photo) await storeRecipePhoto(t, updated.recipe_id, photo);
@@ -203,9 +227,12 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
         }
 
         const created = await t.one(`INSERT INTO recipes
-          (title, description, directions, cuisine, prep_time, cook_time, servings, image_url, user_id, recipe_type)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'user') RETURNING recipe_id`, [...values, userId]);
+          (title, description, directions, cuisine, prep_time, cook_time, servings, image_url, user_id, recipe_type,
+           skill_level, source_url)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'user', $10, $11) RETURNING recipe_id`,
+        [...values, userId, skillLevel, form.source_url || null]);
         await addIngredients(t, created.recipe_id, ingredients);
+        await saveRecipeTools(t, created.recipe_id, toolIds);
         if (photo) await storeRecipePhoto(t, created.recipe_id, photo);
         return created;
       });
@@ -220,12 +247,14 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
     return res.redirect(303, `/recipes/${recipe.recipe_id}${isEdit ? '' : '#rating'}`);
   });
 
-  router.get('/recipes/new', (req, res) => renderForm(req, res));
+  router.get('/recipes/new', asyncRoute((req, res) => renderForm(req, res)));
   router.post('/recipes/new', receiveRecipePhoto, verifyCsrf, saveRecipe(false));
   router.get('/recipes/:recipeId/edit', loadRecipe, requireAuthor, asyncRoute(async (req, res) => {
     const form = Object.fromEntries(recipeFields.filter(field => field !== 'image_url')
       .map(field => [field, req.recipeRecord[field]]));
     form.image_url = externalRecipeImageUrl(req.recipeRecord.image_url) || '';
+    form.skill_level = req.recipeRecord.skill_level || '';
+    form.tools = (await recipeTools(db, req.recipeId)).map(tool => String(tool.tool_id));
     const ingredientRows = await getIngredients(db, req.recipeId);
     return renderForm(req, res, { form: { ...form, ingredientRows } });
   }));
@@ -243,4 +272,4 @@ function registerRecipeComposeRoutes(router, { db, verifyCsrf, loadRecipe, async
   }));
 }
 
-module.exports = { registerRecipeComposeRoutes };
+module.exports = { registerRecipeComposeRoutes, renderRecipeForm, INGREDIENT_LIMIT };

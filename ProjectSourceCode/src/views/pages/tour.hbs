@@ -1,0 +1,28 @@
+<main class="container recipe-page tour-page py-4 py-md-5">
+  <p class="tour-kicker">Quick tour · {{step}} of {{total}}</p>
+  <section class="tour-card" aria-labelledby="tour-title">
+    <h1 id="tour-title" class="h2">{{card.title}}</h1>
+    <p class="tour-text">{{card.text}}</p>
+    {{#if card.fine}}<p class="tour-fine">{{card.fine}}</p>{{/if}}
+  </section>
+  <ol class="tour-dots" aria-hidden="true">
+    {{#each dots}}<li class="{{#if current}}is-current{{else if done}}is-done{{/if}}"></li>{{/each}}
+  </ol>
+  <div class="tour-actions">
+    {{#if backUrl}}<a class="btn btn-link" href="{{backUrl}}">Back</a>{{else}}<span></span>{{/if}}
+    <div class="tour-actions-end">
+      {{#if nextUrl}}
+        <form method="post" action="/tour/done">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <button class="btn btn-link text-secondary" type="submit">Skip tour</button>
+        </form>
+        <a class="btn btn-success" href="{{nextUrl}}">Next</a>
+      {{else}}
+        <form method="post" action="/tour/done">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <button class="btn btn-success" type="submit">Start cooking</button>
+        </form>
+      {{/if}}
+    </div>
+  </div>
+</main>

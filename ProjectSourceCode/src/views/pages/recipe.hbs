@@ -15,7 +15,10 @@
           <li>{{#if recipe.cuisine}}{{recipe.cuisine}}{{else}}{{recipe.categoryName}}{{/if}}</li>
           {{#if recipe.hasTotalTime}}<li>{{recipe.totalMinutes}} min</li>{{/if}}
           {{#if recipe.servings}}<li>Serves {{recipe.servings}}</li>{{/if}}
+          {{#if recipe.skillLabel}}<li><span class="skill-tag skill-{{recipe.skill_level}}">{{recipe.skillLabel}}</span></li>{{/if}}
         </ul>
+        {{#if tools.length}}<p class="recipe-tools-needed"><span>You’ll need:</span> {{#each tools}}<span class="tool-chip">{{name}}</span>{{/each}}</p>{{/if}}
+        {{#if sourceHost}}<p class="small text-secondary mb-2">Imported from <a href="{{recipe.source_url}}" rel="noreferrer nofollow" target="_blank">{{sourceHost}}</a></p>{{/if}}
         {{#if recipe.description}}<p class="recipe-intro mb-0">{{recipe.description}}</p>{{/if}}
       </div>
       <div class="recipe-detail-actions d-flex flex-wrap gap-2">
@@ -38,7 +41,7 @@
     {{/if}}
 
     <nav class="recipe-section-links" aria-label="Recipe sections">
-      <a href="#ingredients-title">Ingredients</a><a href="#directions-title">Directions</a><a href="#rating">Your rating</a><a href="#nutrition">Nutrition</a><a href="#comments">Comments ({{commentCount}})</a>
+      <a href="#ingredients-title">Ingredients</a><a href="#directions-title">Directions</a>{{#if ingredients.length}}<a href="#swaps">Swaps</a>{{/if}}<a href="#made-it">Made it?</a><a href="#rating">Your rating</a><a href="#nutrition">Nutrition</a><a href="#comments">Comments ({{commentCount}})</a>
     </nav>
 
     <div class="recipe-cooking-layout mb-5">
@@ -72,6 +75,9 @@
       </section>
     </div>
 
+    {{#if ingredients.length}}{{> ingredient-swaps}}{{/if}}
+    {{> made-it}}
+
     <section id="rating" class="recipe-rating mb-4" aria-labelledby="rating-title">
       <div class="d-flex align-items-center gap-3 mb-3">
         {{#if rating.hasScore}}
@@ -80,7 +86,7 @@
         <div>
           <h2 id="rating-title" class="h5 mb-0">Your rating</h2>
           <p class="small text-secondary mb-0">
-            {{#if rating.hasScore}}{{rating.sentiment.emoji}} {{rating.sentiment.label}} · {{rating.score}} / 10
+            {{#if rating.hasScore}}{{rating.sentiment.label}} · {{rating.score}} / 10
             {{else if rating.legacyStars}}{{rating.legacyStars}} / 5 (rate again to rank it)
             {{else}}You have not rated this recipe{{/if}}
           </p>
@@ -92,7 +98,7 @@
             <button type="submit" name="sentiment" value="{{value}}"
                     class="btn btn-sm {{#if active}}btn-success{{else}}btn-outline-success{{/if}}"
                     aria-pressed="{{#if active}}true{{else}}false{{/if}}">
-              <span aria-hidden="true">{{emoji}}</span> {{label}}
+              {{label}}
             </button>
           {{/each}}
         </form>

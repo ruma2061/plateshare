@@ -4,9 +4,9 @@
 
 // Each thumb owns a slice of the 0-10 scale.
 const SENTIMENTS = {
-  like:    { emoji: '👍', label: 'Liked it',       low: 7, high: 10 },
-  ok:      { emoji: '👌', label: 'It was ok',      low: 4, high: 7 },
-  dislike: { emoji: '👎', label: "Didn't like it", low: 0, high: 4 },
+  like:    { label: 'Liked it',       low: 7, high: 10 },
+  ok:      { label: 'It was ok',      low: 4, high: 7 },
+  dislike: { label: "Didn't like it", low: 0, high: 4 },
 };
 
 function parseSentiment(value) {
@@ -71,7 +71,7 @@ function ratingForDisplay(recipe) {
     legacyStars: score === null && recipe.user_rating ? recipe.user_rating : null,
     sentiment: sentiment && { ...SENTIMENTS[sentiment] },
     options: Object.entries(SENTIMENTS).map(([value, s]) => ({
-      value, emoji: s.emoji, label: s.label, active: value === sentiment,
+      value, label: s.label, active: value === sentiment,
     })),
   };
 }
