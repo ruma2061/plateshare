@@ -9,7 +9,7 @@ works with the team's following, follow requests and account privacy.
 
 PlateShare is a social recipe book for discovering dishes, saving recipes,
 recording ratings and following cooks. The repository's product brief and
-DiscoverWireFrame.png, SavedRecipeFrame.png and RatingWireFrame.png establish
+Wireframes/DiscoverWireframe.png, Wireframes/MyRecipesWireframe.png and Wireframes/RecipeRatingWireframe.png establish
 cream surfaces, forest green type, rounded pale green statistics, recipe photos,
 segmented tabs, ranked recipe rows and mobile bottom navigation.
 

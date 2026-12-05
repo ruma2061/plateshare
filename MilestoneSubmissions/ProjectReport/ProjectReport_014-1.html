@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PlateShare Project Report</title>
+<style>
+  @page { size: Letter; margin: 0.55in 0.6in 0.6in; }
+  :root {
+    --ink: #1d2a21; --green: #25573f; --muted: #5c5f55; --line: #e2dacb;
+    --paper: #fffcf6; --soft: #f3eee2; --accent: #9f4420; --todo: #fff3a8;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 10.2pt/1.42 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: var(--green); line-height: 1.2; }
+  h1 { font-size: 26pt; margin: 0 0 4pt; }
+  h2 { font-size: 14.5pt; margin: 14pt 0 5pt; padding-bottom: 3pt; border-bottom: 1.5px solid var(--green); break-after: avoid; }
+  h3 { font-size: 11.2pt; margin: 9pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin: 0 0 2pt; }
+  a { color: var(--green); }
+  code { font: 8.8pt/1.3 Menlo, Consolas, monospace; background: var(--soft); padding: 0 2px; border-radius: 2px; }
+  table { width: 100%; border-collapse: collapse; margin: 3pt 0 8pt; font-size: 9pt; break-inside: auto; }
+  th, td { text-align: left; vertical-align: top; padding: 3pt 5pt; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); color: var(--green); font-weight: 600; }
+  tr { break-inside: avoid; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  figure { margin: 4pt 0 8pt; break-inside: avoid; }
+  figure img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 4px; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 3pt; }
+  .page { break-before: page; }
+  img.wf { max-height: 4.6in; margin: 0 auto; }
+  .avoid { break-inside: avoid; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.8pt; }
+  .todo { background: var(--todo); padding: 0 3px; border-radius: 2px; }
+  .todo-box { break-inside: avoid; background: #fffbe0; border: 1.5px dashed #c9a400; border-radius: 6px; padding: 6pt 8pt; margin: 4pt 0 8pt; }
+  .cover { border-bottom: 3px solid var(--green); padding-bottom: 8pt; margin-bottom: 6pt; }
+  .kicker { font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2pt 14pt; font-size: 9.4pt; margin-top: 6pt; }
+  .meta div b { display: block; }
+  .links { display: grid; grid-template-columns: 1.1in 1fr; gap: 2pt 8pt; font-size: 9.6pt; margin: 2pt 0 8pt; }
+  .links b { color: var(--green); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; align-items: start; }
+  .contrib { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 12pt; }
+  .contrib div { border-left: 3px solid var(--green); padding: 1pt 0 1pt 6pt; font-size: 8.7pt; line-height: 1.36; break-inside: avoid; }
+  .contrib b { color: var(--green); }
+  .tag { display: inline-block; font-size: 8pt; padding: 0 5px; border-radius: 8px; background: var(--soft); color: var(--green); font-weight: 600; }
+  .ok { color: #1f6a3a; font-weight: 700; }
+  .criteria { display: grid; grid-template-columns: 1.45in 1fr; gap: 3pt 10pt; font-size: 9.6pt; }
+  .criteria > b { color: var(--green); }
+  svg text { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE 1: title, who, description, tracker ============ -->
+<header class="cover">
+  <div class="kicker">CSCI 3308 · Final Project Report · Team 014-1</div>
+  <h1>PlateShare</h1>
+  <div style="font-size:12pt;color:var(--muted)">Cook with what you have, rate what you make, and share it with friends.</div>
+  <div class="meta">
+    <div><b>Team</b>Section 014, Team 01 (Kalshi)</div>
+    <div><b>Submitted</b>December 4, 2026</div>
+    <div><b>TA</b>Zhihao Lyu</div>
+  </div>
+</header>
+
+<h2 style="margin-top:6pt">Who</h2>
+<table>
+  <tr><th>Name</th><th>GitHub</th><th>Name</th><th>GitHub</th></tr>
+  <tr><td>Hamza Hmimy</td><td>Hamoo7y</td><td>Russell Mazeika</td><td>ruma2061</td></tr>
+  <tr><td>Jeramiah Mendoza</td><td>UrielJMendoza</td><td>Justin Rhee</td><td>justinr1266</td></tr>
+  <tr><td>Yabe Beneberu</td><td>yabe1x</td><td>Yonas Hiluf</td><td>YonasHiluf</td></tr>
+</table>
+
+<h2>Project Description</h2>
+<p>PlateShare is a social recipe web app for people who want to cook more at home but are short on time, on a budget, or unsure what to make. It starts from what you already have. List your ingredients, or take a photo of your fridge and an AI vision model (Google Gemini) names what it sees, and PlateShare finds recipes you can make, complete matches first. Instead of star ratings from strangers, you rate a dish by comparing it with dishes you have already tried, which builds a personal 0 to 10 ranking. You follow friends to see what they cook and how they rate it. Cooks can post recipes with structured ingredients, photos and per-serving nutrition, import a recipe from a YouTube video, and scale servings in Cook mode. A weekly meal-planner calendar combines the ingredients of planned meals into one shopping cart that can go to Instacart or Kroger. Private accounts, follow requests, comments, notifications, cooking streaks and a kitchen rank keep it social and motivating. PlateShare is built with Node.js, Express, Handlebars and PostgreSQL, runs in Docker locally, is deployed on Render, and has 256 automated tests that run in GitHub Actions on every pull request.</p>
+
+<h2>Project Tracker: GitHub Project Board</h2>
+<p><b>Link:</b> <a href="https://github.com/users/ruma2061/projects/3">github.com/users/ruma2061/projects/3</a> (public board "Recitation-014-Team-01"). Each feature is an issue written as a user story with acceptance criteria, estimated with planning poker and assigned so story points stayed balanced across members (Week 2 minutes).</p>
+<figure>
+  <img style="max-height:3.6in;margin:0 auto" src="assets/project-board.png" alt="GitHub project board with Ice Box, Todo, In Progress and Done columns; 23 issues in Done">
+  <figcaption>Figure 1. The project board on December 4, 2026: 23 issues done, 3 in progress (profile setup, user preferences and the grocery cart), and 1 to do (calories, which shipped as per-serving nutrition in PR #39).</figcaption>
+</figure>
+
+<!-- ============ PAGE 2: video, VCS, contributions ============ -->
+<h2>Video</h2>
+<p>A demo of under five minutes for potential users: <span class="todo">REPLACE-WITH-VIDEO-LINK</span>. The video file is also in the repository at <code>VideoDemo/PlateShare_Demo.mp4</code>.</p>
+
+<h2>VCS</h2>
+<p><b>Repository:</b> <a href="https://github.com/ruma2061/plateshare">github.com/ruma2061/plateshare</a>. Final release tag: <code>Final-Submission</code>. Git tag names cannot contain spaces, so the tag uses a hyphen.</p>
+<table>
+  <tr><th style="width:24%">Required item</th><th>Location in the repository</th></tr>
+  <tr><td>Source code</td><td><code>ProjectSourceCode/</code>: Express app (<code>src/</code>), SQL schema and migrations (<code>src/init_data/</code>), Docker Compose files</td></tr>
+  <tr><td>Test cases</td><td><code>ProjectSourceCode/test/</code> (27 node:test files and 4 Mocha specs), <code>MilestoneSubmissions/UAT_Plan.md</code>, <code>MilestoneSubmissions/TestResults.md</code></td></tr>
+  <tr><td>Video demo</td><td><code>VideoDemo/</code></td></tr>
+  <tr><td>README.md</td><td>Repository root: description, contributors, stack, prerequisites, running locally, tests and the deployed link</td></tr>
+  <tr><td>Project documentation</td><td><code>MilestoneSubmissions/</code>: proposal, this report, release notes, wireframes, use case diagrams, implementation map and design specs. <code>TeamMeetingLogs/</code>: weekly minutes. <code>genAI_usage_extra_credit.txt</code></td></tr>
+  <tr><td>Project board</td><td>Linked from the README and above</td></tr>
+</table>
+
+<h2 class="page">Contributions</h2>
+<p class="small muted">Statements written from each member's merged pull requests and the meeting minutes. The pull-request numbers are on GitHub.</p>
+<div class="contrib">
+  <div><b>Hamza Hmimy</b>: I built comparison rating (#25). After a thumbs up, sideways or down, the user compares the dish with ones they already rated, which ranks it on a personal 0 to 10 scale. I led the three-part AI fridge-scan build: I wrote the Gemini vision client with retry, fallback and a fixed seed (Part A) and the scan UI, docs and config (Part C), and added prompts to clarify vague items. I made catalog-photo migrations run at startup and wrote the proposal. <i>Tech: Express, PostgreSQL, Handlebars, Gemini API, node:test.</i></div>
+  <div><b>Jeramiah Mendoza</b>: I built per-serving nutrition and the saved and rated library (#39), the Discover and Following feeds, pantry search, recipe editing with Cook mode, profile photos and light and dark themes. I fixed session fixation and bcrypt truncation, refactored the app with CSP, CSRF and privacy hardening, set up GitHub Actions CI, curated a matching real photo for all 1,427 catalog recipes, and built the fridge-scan route and catalog matching (Part B). I made the Figma wireframes and merged 21 reviewed pull requests. <i>Tech: Express, PostgreSQL, sharp, PGlite, GitHub Actions.</i></div>
+  <div><b>Justin Rhee</b>: I set up the project base from our Lab 7 code, restructured the database for recipes, and created the required repository folders. I built recipe posting, registration error handling, the profile page, profile privacy with follow requests and follower notifications, and new-user onboarding. I also fixed followers' access to private recipes. I wrote the Lab 10 Mocha and Chai suite, including extra-credit integration tests for private follow requests and recipe posting, and documented the setup. <i>Tech: Node.js, Express, PostgreSQL, Docker, Mocha, Chai.</i></div>
+  <div><b>Yabe Beneberu</b>: I built navigation that depends on login state and registration validation with clear errors (#1), and made every page responsive on phones (#24). Over fall break I led the frontend redesign: page motion and animations, the photo-led Discover layout, and hover effects (#56). In the final sprint I added kitchen rank, cook-voted difficulty, the feature tour, notifications, ingredient swaps, cooking streaks and the AI YouTube recipe import (#70, #71). I also kept the project board current. <i>Tech: Handlebars, CSS animation, JavaScript, PostgreSQL, Gemini API.</i></div>
+  <div><b>Russell Mazeika</b>: I created the GitHub repository and team Slack and kept our meeting minutes all semester. I built recipe comments with privacy checks and pagination (#36) and the meal-planning calendar (#68). I also built the shopping cart, which combines repeated ingredients from planned meals and sends them to Instacart (#69), and checkout to a signed-in Kroger cart (#72). I drew the high-level use case diagram. <i>Tech: Express, PostgreSQL, Handlebars, JavaScript, Instacart Developer Platform API, Kroger OAuth API.</i></div>
+  <div><b>Yonas Hiluf</b>: I found the ingredient and recipe dataset and loaded it into PostgreSQL as our seed data (#22, about 24,700 lines of SQL). It is the base of the recipe catalog everyone builds on. I set up and organized the team Slack and researched GitHub Projects for our Kanban board. I tested the responsive layout in Chrome's device view and proposed UI fixes, such as rounded buttons and page transitions, that went into the redesign. <i>Tech: PostgreSQL, SQL, Chrome DevTools, GitHub Projects, Slack.</i></div>
+</div>
+<p class="small" style="margin-top:6pt"><b>Merged pull requests authored / non-merge commits on <code>main</code>:</b> Jeramiah 17 / 49, Hamza 6 / 8, Yabe 5 / 9, Justin 4 / 17, Russell 4 / 7, Yonas 1 / 1. Commit counts measure activity, not effort. For example, Yonas's single commit added the 24,736-line recipe catalog.</p>
+
+<!-- ============ PAGE 3: use case diagram ============ -->
+<h2 class="page">Use Case Diagram</h2>
+<p>This diagram builds on our proposal's high-level diagram (<code>MilestoneSubmissions/UseCaseDiagram_Proposal.png</code>). We added the use cases and external systems we shipped. Two things changed from the proposal: every page now needs an account, so a visitor can only register or log in, and the proposal's "social media widgets" were replaced by in-app following, comments and notifications.</p>
+<figure>
+<svg viewBox="0 0 1000 770" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Use case diagram for PlateShare">
+  <defs>
+    <marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#25573f" stroke-width="1.4"/></marker>
+    <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L12,6 L0,12 Z" fill="#fff" stroke="#1d2a21" stroke-width="1.2"/></marker>
+  </defs>
+  <style>
+    .uc { fill: #eef3ea; stroke: #25573f; stroke-width: 1.4; }
+    .ucx { fill: #f6efe2; stroke: #9f4420; stroke-width: 1.3; }
+    .t { font-size: 13px; fill: #1d2a21; text-anchor: middle; dominant-baseline: middle; }
+    .assoc { stroke: #1d2a21; stroke-width: 1.1; fill: none; }
+    .rel { stroke: #25573f; stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+    .lbl { font-size: 10.5px; fill: #25573f; font-style: italic; text-anchor: middle; }
+    .actor { stroke: #1d2a21; stroke-width: 2; fill: none; }
+    .an { font-size: 13px; font-weight: 700; fill: #1d2a21; text-anchor: middle; }
+  </style>
+  <!-- system boundary -->
+  <rect x="200" y="22" width="590" height="738" rx="10" fill="#fffcf6" stroke="#25573f" stroke-width="2"/>
+  <text x="495" y="46" class="an" style="font-size:16px;fill:#25573f">PlateShare web app</text>
+
+  <!-- associations: Visitor -->
+  <line class="assoc" x1="100" y1="128" x2="240" y2="95"/>
+  <line class="assoc" x1="100" y1="128" x2="240" y2="150"/>
+  <!-- generalization cook -> visitor -->
+  <line class="assoc" x1="75" y1="420" x2="75" y2="186" marker-end="url(#tri)"/>
+  <!-- associations: Registered cook -->
+  <line class="assoc" x1="100" y1="470" x2="240" y2="225"/>
+  <line class="assoc" x1="100" y1="470" x2="240" y2="280"/>
+  <line class="assoc" x1="100" y1="470" x2="240" y2="335"/>
+  <line class="assoc" x1="100" y1="470" x2="240" y2="420"/>
+  <line class="assoc" x1="100" y1="470" x2="240" y2="515"/>
+  <line class="assoc" x1="100" y1="470" x2="240" y2="590"/>
+  <line class="assoc" x1="100" y1="470" x2="240" y2="650"/>
+  <line class="assoc" x1="100" y1="470" x2="240" y2="710"/>
+
+  <!-- extend / include relationships (column B -> column A) -->
+  <line class="rel" x1="530" y1="320" x2="442" y2="333" marker-end="url(#open)"/><text class="lbl" x="486" y="318">«extend»</text>
+  <line class="rel" x1="532" y1="377" x2="438" y2="411" marker-end="url(#open)"/><text class="lbl" x="482" y="381">«extend»</text>
+  <line class="rel" x1="530" y1="418" x2="442" y2="420" marker-end="url(#open)"/>
+  <line class="rel" x1="532" y1="459" x2="438" y2="429" marker-end="url(#open)"/><text class="lbl" x="482" y="461">«extend»</text>
+  <line class="rel" x1="440" y1="513" x2="530" y2="510" marker-end="url(#open)"/><text class="lbl" x="486" y="503">«include»</text>
+  <line class="rel" x1="532" y1="552" x2="438" y2="523" marker-end="url(#open)"/><text class="lbl" x="482" y="554">«extend»</text>
+  <line class="rel" x1="530" y1="596" x2="442" y2="591" marker-end="url(#open)"/><text class="lbl" x="486" y="586">«extend»</text>
+  <line class="rel" x1="625" y1="637" x2="625" y2="617" marker-end="url(#open)"/><text class="lbl" x="666" y="631">«extend»</text>
+  <line class="rel" x1="530" y1="714" x2="442" y2="711" marker-end="url(#open)"/><text class="lbl" x="486" y="704">«extend»</text>
+
+  <!-- column A: actor-facing use cases -->
+  <ellipse class="uc" cx="340" cy="95" rx="100" ry="20"/><text class="t" x="340" y="95">Register account</text>
+  <ellipse class="uc" cx="340" cy="150" rx="100" ry="20"/><text class="t" x="340" y="150">Log in</text>
+  <ellipse class="uc" cx="340" cy="225" rx="100" ry="20"/><text class="t" x="340" y="225">Browse Discover feed</text>
+  <ellipse class="uc" cx="340" cy="280" rx="100" ry="20"/><text class="t" x="340" y="280">Search recipes</text>
+  <ellipse class="uc" cx="340" cy="335" rx="100" ry="20"/><text class="t" x="340" y="335">Cook with what I have</text>
+  <ellipse class="uc" cx="340" cy="420" rx="100" ry="20"/><text class="t" x="340" y="420">View recipe</text>
+  <ellipse class="uc" cx="340" cy="515" rx="100" ry="20"/><text class="t" x="340" y="515">Post / edit recipe</text>
+  <ellipse class="uc" cx="340" cy="590" rx="100" ry="20"/><text class="t" x="340" y="590">Plan weekly meals</text>
+  <ellipse class="uc" cx="340" cy="650" rx="100" ry="20"/><text class="t" x="340" y="650">Manage profile, privacy</text>
+  <ellipse class="uc" cx="340" cy="710" rx="100" ry="20"/><text class="t" x="340" y="710">Follow cooks</text>
+
+  <!-- column B: extensions and inclusions -->
+  <ellipse class="ucx" cx="625" cy="320" rx="95" ry="19"/><text class="t" x="625" y="320">Scan fridge photo (AI)</text>
+  <ellipse class="ucx" cx="625" cy="372" rx="95" ry="19"/><text class="t" x="625" y="372">Rate by comparison</text>
+  <ellipse class="ucx" cx="625" cy="418" rx="95" ry="19"/><text class="t" x="625" y="418">Comment, save, log a cook</text>
+  <ellipse class="ucx" cx="625" cy="464" rx="95" ry="19"/><text class="t" x="625" y="464">Cook mode (scale servings)</text>
+  <ellipse class="ucx" cx="625" cy="510" rx="95" ry="19"/><text class="t" x="625" y="510">Add photo</text>
+  <ellipse class="ucx" cx="625" cy="556" rx="95" ry="19"/><text class="t" x="625" y="556">Import from YouTube (AI)</text>
+  <ellipse class="ucx" cx="625" cy="598" rx="95" ry="19"/><text class="t" x="625" y="598">Build shopping cart</text>
+  <ellipse class="ucx" cx="625" cy="656" rx="95" ry="19"/><text class="t" x="625" y="656">Check out cart</text>
+  <ellipse class="ucx" cx="625" cy="714" rx="95" ry="19"/><text class="t" x="625" y="714">Approve follow requests</text>
+
+  <!-- external systems -->
+  <line class="assoc" x1="720" y1="320" x2="850" y2="440"/>
+  <line class="assoc" x1="720" y1="556" x2="850" y2="450"/>
+  <line class="assoc" x1="720" y1="656" x2="850" y2="686"/>
+  <rect x="850" y="418" width="135" height="52" rx="4" fill="#fff" stroke="#1d2a21" stroke-width="1.4"/>
+  <text x="917" y="436" class="lbl" style="fill:#5c5f55;font-style:normal">«system»</text>
+  <text x="917" y="455" class="an">Google Gemini</text>
+  <rect x="850" y="660" width="135" height="52" rx="4" fill="#fff" stroke="#1d2a21" stroke-width="1.4"/>
+  <text x="917" y="678" class="lbl" style="fill:#5c5f55;font-style:normal">«system»</text>
+  <text x="917" y="697" class="an">Instacart / Kroger</text>
+
+  <!-- actors -->
+  <g class="actor" transform="translate(75,92)"><circle cx="0" cy="0" r="11"/><line x1="0" y1="11" x2="0" y2="46"/><line x1="-20" y1="24" x2="20" y2="24"/><line x1="0" y1="46" x2="-16" y2="70"/><line x1="0" y1="46" x2="16" y2="70"/></g>
+  <text x="75" y="182" class="an" dy="-0">Visitor</text>
+  <g class="actor" transform="translate(75,432)"><circle cx="0" cy="0" r="11"/><line x1="0" y1="11" x2="0" y2="46"/><line x1="-20" y1="24" x2="20" y2="24"/><line x1="0" y1="46" x2="-16" y2="70"/><line x1="0" y1="46" x2="16" y2="70"/></g>
+  <text x="75" y="522" class="an">Registered cook</text>
+  <text x="75" y="538" class="lbl" style="font-style:normal;fill:#5c5f55">(signed in)</text>
+</svg>
+  <figcaption>Figure 2. Final PlateShare use cases. Green ovals are started by the actor. Orange ovals extend or are included in them. The triangle arrow means a registered cook can do everything a visitor can.</figcaption>
+</figure>
+
+<!-- ============ PAGE 4: wireframes ============ -->
+<h2 class="page">Wireframes</h2>
+<p>Jeramiah drew these wireframes in Figma during the proposal (<a href="https://www.figma.com/design/xk7RDyBaQLCoqDXH1JBobO/Untitled?node-id=0-1">Figma file</a>). They are mobile-first and set the visual language for every page: a cream and forest-green palette, rounded photo cards, a bottom navigation bar on phones, and score badges. The image files are in <code>MilestoneSubmissions/Wireframes/</code>.</p>
+<div class="three">
+  <figure><img class="wf" src="../Wireframes/DiscoverWireframe.png" alt="Discover wireframe: search, filter chips, taste-matched recipe card and friend activity"><figcaption>Figure 3. Discover: search, filter chips, a recipe card picked for your taste, and friends' recent rankings.</figcaption></figure>
+  <figure><img class="wf" src="../Wireframes/RecipeRatingWireframe.png" alt="Recipe detail and rating wireframe: hero photo, overall and friend scores, rate and save buttons"><figcaption>Figure 4. Recipe detail and rating: overall, friends' and your score, Rate and Save, and friends' notes.</figcaption></figure>
+  <figure><img class="wf" src="../Wireframes/MyRecipesWireframe.png" alt="My Recipes wireframe: recipe book header, counts, tried and want-to-try tabs, ranked list"><figcaption>Figure 5. My Recipes: recipe-book header, counts, Tried and Want-to-try tabs, and a ranked list.</figcaption></figure>
+</div>
+<table class="small">
+  <tr><th style="width:26%">Wireframe</th><th>Pages built from it</th></tr>
+  <tr><td>Discover (Fig. 3)</td><td>Discover and Following feeds, Recipes catalog and search, Find cooks, Cook with what you have, navigation, header and mobile tab bar</td></tr>
+  <tr><td>Recipe and rating (Fig. 4)</td><td>Recipe detail, Rate (comparison flow), Cook mode, comments, nutrition, Post, edit and import recipe</td></tr>
+  <tr><td>My Recipes (Fig. 5)</td><td>My Recipes (Saved and Rated tabs), Profile, Follow lists, My kitchen, Meal planner, Cart</td></tr>
+</table>
+<div class="todo-box small"><b>Team:</b> the course expects at least one wireframe per page. Add photos of hand-drawn sketches here for the pages the three Figma frames don't cover directly: Login and Register, Onboarding, Planner, Cart, Notifications and Settings. Put them in <code>MilestoneSubmissions/Wireframes/</code>, then rebuild this PDF.</div>
+
+<!-- ============ PAGE 5: test results ============ -->
+<h2 class="page">Test Results</h2>
+<p>Full details are in <code>MilestoneSubmissions/TestResults.md</code>. The Lab 10 plan is in <code>MilestoneSubmissions/UAT_Plan.md</code>.</p>
+<h3>Automated tests</h3>
+<table>
+  <tr><th>Suite</th><th>Environment</th><th>Result</th></tr>
+  <tr><td>Node test suite (<code>npm run test:node</code>): real Express app, templates, sessions and SQL on in-memory PostgreSQL (PGlite)</td><td>Local, commit <code>139516a</code>, Node 23.10, Dec 4</td><td class="ok">256 / 256 passed</td></tr>
+  <tr><td>Lab 10 Mocha suite (<code>npm run test:lab10</code>): registration, welcome route, follow requests, multi-process sessions, planner concurrency</td><td>PostgreSQL 17 in GitHub Actions</td><td class="ok">10 / 10 passed</td></tr>
+  <tr><td>CI (<code>npm test</code>, syntax check, all SQL migrations loaded into PostgreSQL 17)</td><td>GitHub Actions, Node 24</td><td class="ok">68 of 68 runs passed</td></tr>
+</table>
+<table class="small">
+  <tr><th>Area</th><th class="num">Tests</th><th>Area</th><th class="num">Tests</th></tr>
+  <tr><td>Recipes, posting, photos, nutrition, schema</td><td class="num">57</td><td>Streaks, swaps, difficulty, tour, notifications, import</td><td class="num">21</td></tr>
+  <tr><td>Profiles, privacy, onboarding</td><td class="num">40</td><td>Meal planner and shopping cart</td><td class="num">15</td></tr>
+  <tr><td>AI fridge scan (Gemini stubbed)</td><td class="num">38</td><td>Discover feed and cook search</td><td class="num">11</td></tr>
+  <tr><td>Comparison ratings</td><td class="num">25</td><td>Theme and client scripts</td><td class="num">11</td></tr>
+  <tr><td>Security and sessions</td><td class="num">22</td><td>Comments / pantry search</td><td class="num">9 / 7</td></tr>
+</table>
+<p class="small"><b>Observation:</b> in one local run, one PGlite-backed file stopped responding. Run on its own, it passed twice. Teammates had seen the same rare hang on Node 23, and CI on Node 24 has never failed.</p>
+
+<h3>User acceptance tests</h3>
+<p>The Lab 10 plan defined six cases for three features. Recipe creation (UAT-03 and UAT-04) was still being built when we wrote the plan. It shipped in PR #41. Every acceptance criterion is also checked by an automated test on each pull request:</p>
+<table class="small">
+  <tr><th style="width:24%">Case</th><th>Acceptance criterion</th><th>Automated check</th><th>Result</th></tr>
+  <tr><td>UAT-01 Register</td><td>A valid new account is created and can log in</td><td>server.spec "registers a valid user"; profiles "registration and login reach a working profile"</td><td class="ok">Pass</td></tr>
+  <tr><td>UAT-02 Short password</td><td>A password under 8 characters is rejected with a message; no account is made</td><td>validation.spec, server.spec "rejects an invalid registration"</td><td class="ok">Pass</td></tr>
+  <tr><td>UAT-03 Save recipe</td><td>A signed-in user saves a recipe and sees its details</td><td>recipe-posting "recipe saves under the logged-in account"</td><td class="ok">Pass</td></tr>
+  <tr><td>UAT-04 Incomplete recipe</td><td>A missing required field blocks saving and is explained</td><td>recipe-posting "missing required fields are rejected"</td><td class="ok">Pass</td></tr>
+  <tr><td>UAT-05 Approve follow</td><td>The private account's owner approves a request; the follower gains access</td><td>server.spec follow request; profiles "follow and privacy routes update access"</td><td class="ok">Pass</td></tr>
+  <tr><td>UAT-06 Private content</td><td>Private recipes stay hidden from non-followers, including direct URLs</td><td>profiles "content and counts stay hidden"; recipe-posting; postgres-replicas.spec</td><td class="ok">Pass</td></tr>
+</table>
+<div class="todo-box small"><b>Team: real-user observations go here.</b> For each tester outside the team (T1, T2 and so on), record what they did, their reasoning, whether their behavior matched the use case, the reason for any deviation, and what you changed as a result. Copy the finished table from section 4 of <code>TestResults.md</code>. Do not invent results.</div>
+
+<!-- ============ deployment ============ -->
+<h2>Deployment</h2>
+<p><b>Live app:</b> <span class="todo">https://REPLACE-WITH-RENDER-URL.onrender.com</span>. Open it and choose <b>Register</b> to create an account. Render's free tier puts the app to sleep after a quiet period, so the first visit can take about a minute.</p>
+<p>PlateShare runs on <b>Render</b> as a Node web service connected to a Render PostgreSQL database. The schema and 1,427-recipe catalog were loaded from <code>src/init_data/</code>, and the server applies any new <code>zz_*.sql</code> migration when it starts. The database password, session secret and the Gemini, Instacart and Kroger keys are set only in Render's Environment settings, never in Git.</p>
+<p><b>Run it locally:</b> install Docker Desktop, then <code>cd ProjectSourceCode</code>, <code>cp .env.example .env</code> (set a database password and session secret), run <code>docker compose up</code>, and open <code>http://localhost:3000</code>. The README has the full steps.</p>
+
+<!-- ============ extra credit ============ -->
+<h2>Extra Credit 1: Innovative Problem Selection</h2>
+<div class="criteria">
+  <b>Target audience</b>
+  <div>College students and young adults who are new to cooking, on a tight budget and short on time, who tend to cook the same few meals. Also home cooks who trust friends' tastes more than strangers' star ratings.</div>
+  <b>Evidence the problem exists</b>
+  <div><ul>
+    <li><b>Food goes to waste.</b> USDA estimates that 30 to 40 percent of the U.S. food supply is wasted. In 2010, about 31 percent of food at the retail and consumer levels (133 billion pounds, worth $161 billion) went uneaten.<sup>1</sup> Cooking from what is already in the fridge targets that waste directly.</li>
+    <li><b>Time and stress, not skill.</b> In Instacart's 2025 home-cooking survey, the top obstacles were time (20%) and exhaustion (19%); only 7% named a lack of skill.<sup>2</sup> A 2018 survey by the meal app Innit, reported by CBS Minnesota, found that 62% of Americans say meal planning stresses them out.<sup>3</sup></li>
+    <li><b>Our own experience.</b> As students, our team saves recipes as screenshots that get lost, and decides what to cook from what's left in the fridge. That is the story in our proposal.</li>
+  </ul></div>
+  <b>Why existing solutions fall short</b>
+  <div><ul>
+    <li><b>Large recipe sites</b> (such as Allrecipes) start from a dish name, rank recipes by strangers' star averages, and have no friend layer or plan-to-cart flow.</li>
+    <li><b>Ranking apps</b> (Beli, Yelp) have the social ranking we liked, but for restaurants, not home cooking. Our vision statement set PlateShare apart from them.</li>
+    <li><b>Pantry finders</b> make you type or tick every ingredient and stop at a list of recipes. There is no photo input, no ratings from friends, and no planning or shopping.</li>
+    <li><b>Screenshots and bookmarks</b> have no ratings, search, plan or grocery list.</li>
+  </ul></div>
+  <b>Different from a tutorial app</b>
+  <div>PlateShare goes well beyond create, read, update and delete. It has a pairwise-comparison rating algorithm that produces personal 0 to 10 scores, AI vision that matches fridge items to a catalog of 1,427 recipes, and AI recipe import from YouTube. A privacy model with follow requests is enforced in every query. A meal planner merges ingredients into a cart and checks out through two real grocery APIs, Instacart and Kroger OAuth. Streaks, kitchen ranks and cook-voted difficulty add motivation. It is hardened with CSP, CSRF tokens, rate limiting and session regeneration, and checked by 256 automated tests in CI.</div>
+  <b>Testing with the target audience</b>
+  <div class="todo-box" style="margin:0"><b>Team:</b> summarize the sessions with students outside the team: who they were (for example "3 CU students who cook 2 to 4 times a week"), the tasks you gave them (such as scanning a fridge photo, finding a recipe, rating it, and planning it into the week), what you saw, and what you changed. Use only real observations.</div>
+</div>
+<p class="small muted" style="margin-top:6pt">Sources: (1) USDA, "Food Waste FAQs," usda.gov/foodwaste/faqs. (2) Instacart, "62% of Americans Are Confident in the Kitchen: 2025 Survey" (1,011 U.S. adults, September 2025), company.instacart.com/ideas/cooking-at-home-survey. (3) CBS Minnesota (May 9, 2018), "Survey: Nearly Two-Thirds Of Americans Stressed By Meal Planning," reporting a survey by Innit.</p>
+
+<h2>Extra Credit 2: UI/UX Creativity</h2>
+<div class="two">
+  <div>
+    <div class="criteria" style="grid-template-columns:1.05in 1fr">
+      <b>Visual design</b><div>One palette, set as CSS variables and used on every page: forest green <code>#25573f</code>, cream paper <code>#f7f2e8</code>, terracotta accent <code>#9f4420</code>, Young Serif headings and Figtree body text. Dark mode switches every token to a high-contrast black and white theme.</div>
+      <b>Flow and navigation</b><div>A top bar on desktop and a six-tab bottom bar on phones: Discover, Recipes, Cooks, Saved, Planner, Profile. A first-run tour and onboarding introduce the main features. Detail pages link back to their list.</div>
+      <b>Custom styling</b><div>About 2,200 lines of custom CSS and JavaScript on top of a locally served Bootstrap. Photo-led cards, rounded statistic tiles, chip checkboxes, a drag-and-drop planner calendar, and a real, matching photo for every catalog recipe.</div>
+      <b>Engaging elements</b><div>Page-transition, rise, pop and ring animations in <code>motion.css</code>. Live "Scanning…" feedback, cart and notification badges, streak badges and kitchen ranks, and a System, Light or Dark picker that follows the device.</div>
+      <b>Accessibility</b><div>A skip-to-content link, visible focus rings and 44 px touch targets. <code>aria-live</code> scan results, labels and visually hidden text on icon buttons, and alt text on photos. Contrast was fixed in both themes. Animations respect <code>prefers-reduced-motion</code>.</div>
+    </div>
+  </div>
+  <div>
+    <figure><img src="assets/fridge-scan-desktop-light.jpg" alt="Fridge scan results in light mode with ingredient chips and AI suggestions"><figcaption>Figure 6. Fridge-scan results, light theme (desktop).</figcaption></figure>
+    <figure><img style="max-height:3.1in;margin:0 auto" src="assets/fridge-scan-mobile-dark.jpg" alt="Fridge scan on a phone in dark mode with bottom navigation"><figcaption>Figure 7. The same page in dark theme on a phone, with the bottom tab bar.</figcaption></figure>
+  </div>
+</div>
+
+<h2>Extra Credit 3: Responsible GenAI Integration</h2>
+<p><b>Feature:</b> "Scan my fridge" on <i>Cook with what you have</i>. The flow is: photo, then Gemini lists the ingredients with a confidence level, then PlateShare matches them to its ingredient catalog, then the user confirms checkboxes (up to 8 pre-checked), then the existing pantry search recommends recipes. Gemini also suggests one or two cooking ideas. A second AI feature imports a recipe draft from a YouTube link.</p>
+<ul>
+  <li><b>Useful and grounded:</b> AI output only fills a form the user confirms. Unknown items are greyed out as "not in our catalog", vague items such as "juice" ask the user to clarify, and a fixed seed makes repeat scans of a photo agree.</li>
+  <li><b>Reliable:</b> JSON mode with a response schema, defensive parsing, one retry, a fallback model and a 15-second limit. If Gemini fails, the page says the scanner is busy and the manual form keeps working. 38 tests use a stubbed Gemini.</li>
+  <li><b>Private:</b> photos are re-encoded to 1024 px with EXIF (including GPS) removed and never stored. No user data is sent. The UI says Google may use free-tier requests.</li>
+  <li><b>Reproducible and documented:</b> setup is in the README's "AI features" section. <code>genAI_usage_extra_credit.txt</code> has the prompts, a real request and response, and the Claude Code build transcripts.</li>
+</ul>
+
+<h2>Extra Credit 4: Professional Repository Organization</h2>
+<ul>
+  <li><b>.gitignore:</b> <code>node_modules</code>, <code>.env</code> and <code>.env.*</code> (only the example files are tracked), logs, coverage, <code>.DS_Store</code>, and <code>init_db.sh</code>, a local helper that holds the Render database URL, are ignored. No such files are tracked.</li>
+  <li><b>Clean structure:</b> the course layout of <code>ProjectSourceCode/</code>, <code>MilestoneSubmissions/</code>, <code>TeamMeetingLogs/</code> and <code>VideoDemo/</code>, plus the README. Loose root images, stray <code>.DS_Store</code> and <code>.gitkeep</code> files, and the scattered <code>docs/</code> and <code>milestones/</code> folders were consolidated and renamed clearly.</li>
+  <li><b>Meeting minutes:</b> one file per TA meeting in <code>TeamMeetingLogs/</code>. Each lists attendees, decisions made, alternatives discussed, and follow-up items with an owner for each. <code>MilestoneSubmissions/ReleaseNotes.md</code> lists each sprint's merged work.</li>
+  <li><b>README:</b> the description, contributors, technology stack, prerequisites, running locally, environment variables, tests, deployment and link, AI setup, and the repository layout, with a CI status badge.</li>
+  <li><b>Process:</b> feature branches, 38 merged pull requests (almost every change to <code>main</code> went through one), and GitHub Actions on every pull request.</li>
+</ul>
+
+</body>
+</html>

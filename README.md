@@ -1,241 +1,224 @@
 # PlateShare
 
-PlateShare is a web app for finding, saving, cooking, and sharing recipes with friends.
+[![PlateShare tests](https://github.com/ruma2061/plateshare/actions/workflows/test.yml/badge.svg)](https://github.com/ruma2061/plateshare/actions/workflows/test.yml)
+
+PlateShare is a social recipe book for people who want to cook more at home. You can find recipes by what is already in your fridge, rate dishes by comparing them with ones you have tried, and follow friends to see what they are cooking. You can also plan the week's meals and send the ingredients to a grocery cart.
+
+**Live app:** https://REPLACE-WITH-RENDER-URL.onrender.com (hosted on Render, free tier: the first load after a quiet period can take about a minute)
+
+CSCI 3308, Section 014, Team 01 (Kalshi). Final report: [`MilestoneSubmissions/ProjectReport_014-1.pdf`](MilestoneSubmissions/ProjectReport_014-1.pdf).
+
+---
+
+## Contents
+
+- [What you can do](#what-you-can-do)
+- [Contributors](#contributors)
+- [Technology stack](#technology-stack)
+- [Prerequisites](#prerequisites)
+- [Run it locally](#run-it-locally)
+- [Run the tests](#run-the-tests)
+- [Deployment](#deployment)
+- [AI features](#ai-features)
+- [Repository layout](#repository-layout)
+- [Documentation](#documentation)
 
 ## What you can do
 
-- Create an account, personalize your profile, and follow other cooks.
-- Post recipes with structured ingredients, directions, and an optional photo upload or HTTPS URL.
-- Save recipes, comment, and rank dishes you have tried.
-- Scroll the Discover and Following feeds, or search recipe titles, ingredients, and cuisines in the catalog, My Recipes, and profiles.
-- Choose System, Light, or Dark from the header. System follows your device appearance.
-- Scan a photo of your fridge to find recipes for what you already have (see [AI fridge scan](#ai-fridge-scan)).
+- **Cook with what you have.** List up to eight ingredients, or take a photo of your fridge and let AI find them. PlateShare shows recipes you can make, complete matches first.
+- **Discover.** Scroll a photo-led feed of the 1,427-recipe catalog and community posts, switch to a Following feed, and find other cooks.
+- **Rate by comparison.** Rate a dish as liked, fine or disliked, then compare it with dishes you have already rated. PlateShare turns those answers into a personal 0 to 10 score and ranking.
+- **Post and cook.** Post recipes with structured ingredients, directions, a photo and per-serving nutrition. Cook mode scales the ingredients to any number of servings.
+- **Import from YouTube.** Paste a YouTube cooking video link and AI drafts the recipe for you to check before posting.
+- **Plan and shop.** Drag recipes onto a weekly meal-planner calendar. The planner combines repeated ingredients into one shopping cart, which you can send to Instacart or Kroger.
+- **Social.** Follow cooks, keep a private account with follow requests, comment, save recipes, and get notifications.
+- **Habits.** Log "I made this today" to build cooking streaks, vote on a recipe's real difficulty, suggest ingredient swaps, and track your kitchen rank.
+- **Make it yours.** Choose System, Light or Dark appearance. Every page works on phones, with a bottom navigation bar.
 
-## Tech stack
+## Contributors
 
-- Node.js 24 and Express 4, with Handlebars server-rendered pages and Bootstrap 5.3
-- PostgreSQL 17 through pg-promise, with sessions stored in PostgreSQL
-- Multer and sharp for photo uploads and re-encoding
-- Google Gemini API (gemini-3.5-flash-lite) for the AI fridge scan
-- node:test with PGlite, plus Mocha and Chai, for tests
-- Docker Compose for local development
+| Name | GitHub | Main contributions |
+|---|---|---|
+| Hamza Hmimy | [@Hamoo7y](https://github.com/Hamoo7y) | Comparison rating and recommendations, AI fridge scan (Gemini client and UI), catalog photo migrations |
+| Jeramiah Mendoza | [@UrielJMendoza](https://github.com/UrielJMendoza) | Nutrition, saved recipes, Discover feed, pantry search, cook mode, security hardening, CI, recipe photos, fridge-scan route |
+| Justin Rhee | [@justinr1266](https://github.com/justinr1266) | Lab 7 base and database, profiles, privacy and follow requests, onboarding, Lab 10 test suite |
+| Yabe Beneberu | [@yabe1x](https://github.com/yabe1x) | Auth and navigation, responsive layout, frontend redesign and motion, streaks, swaps, difficulty votes, tour, notifications, YouTube import |
+| Russell Mazeika | [@ruma2061](https://github.com/ruma2061) | Repository and Slack setup, recipe comments, meal planner, shopping cart with Instacart and Kroger, meeting minutes |
+| Yonas Hiluf | [@YonasHiluf](https://github.com/YonasHiluf) | Recipe and ingredient dataset, Slack and project-board setup, responsive testing |
 
-## Running it locally
+## Technology stack
 
-You need Docker Desktop installed and running.
+| Layer | Tools |
+|---|---|
+| Server | Node.js 24, Express 4 |
+| Views | Handlebars (server-rendered), Bootstrap 5.3 served locally, custom CSS and JavaScript |
+| Database | PostgreSQL 17 through pg-promise; sessions stored in PostgreSQL |
+| Uploads | Multer and sharp (photos are re-encoded as JPEG with EXIF removed) |
+| AI | Google Gemini API (`gemini-3.5-flash-lite`, falling back to `gemini-3.5-flash`) |
+| Shopping | Instacart Developer Platform API, Kroger Products and Cart APIs |
+| Testing | node:test with PGlite (in-memory PostgreSQL), Mocha, Chai and chai-http |
+| Tooling | Docker Compose, GitHub Actions CI, GitHub Projects, Render hosting |
 
-1. Change to the `ProjectSourceCode` directory.
-2. Copy `.env.example` to `.env`, then choose a database password and a long,
-   random `SESSION_SECRET` (for example, generate it with
-   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
-3. Install container dependencies on first run (or after lockfile changes):
-   `docker compose run --rm --no-deps web npm ci`
-4. Run `docker compose up`.
-5. Open http://localhost:3000.
+## Prerequisites
 
-Git ignores your local `.env` file. The repository includes the example configuration.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), running, to start the app and its database.
+- [Git](https://git-scm.com/), to clone the repository.
+- [Node.js](https://nodejs.org/) 24 (22.23.5 or later works), only to run the tests outside Docker.
+- Optional: a free [Google AI Studio](https://aistudio.google.com/) API key for the AI features. Without one, the rest of the site works and the AI features show a friendly "busy" message.
 
-### Database migrations
+## Run it locally
 
-Docker runs `src/init_data/*.sql` automatically only for a **new database**.
-PlateShare applies pending database migrations before accepting requests when started with
-`npm start` or `node src/index.js`. This also backfills catalog photos on existing Render databases.
-The migration runner (`src/db/migrate.js`) tracks applied `src/init_data/zz_*.sql` files in the `schema_migrations` table and executes any pending migrations transactionally in sorted filename order.
-
-To apply pending migrations manually against an existing database from `ProjectSourceCode`:
-
-```sh
-npm run migrate
+```bash
+git clone https://github.com/ruma2061/plateshare.git
+cd plateshare/ProjectSourceCode
+cp .env.example .env
 ```
 
-Or via Docker Compose:
+Open `.env` and set:
 
-```sh
-docker compose up -d --wait db
+- `POSTGRES_PASSWORD`: any password for your local database.
+- `SESSION_SECRET`: a long random string. To make one, run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+- `AI_API_KEY`: optional, see [AI features](#ai-features).
+
+Then start the database and the web server:
+
+```bash
+docker compose up
+```
+
+Open http://localhost:3000 and register an account. The first start installs packages and loads the recipe catalog, so it takes a few minutes. To stop, press `Ctrl+C` and run `docker compose down`.
+
+### Database and migrations
+
+On a brand-new database, Docker runs every file in `src/init_data/` in order: `create.sql` (schema), `insert.sql` (recipe catalog), then the numbered `zz_*.sql` migrations. On an existing database, the server applies any migrations it has not run yet when it starts, and records them in the `schema_migrations` table. You can also run them yourself:
+
+```bash
 docker compose run --rm web npm run migrate
 ```
 
-All `zz_*.sql` migrations are idempotent and preserve accounts, recipes, comments, and ratings.
-Do not reset the Docker volume to apply upgrades. Future schema changes should be added as new `src/init_data/zz_*.sql` files rather than editing `create.sql` alone.
+Don't delete the Docker volume to upgrade: every migration keeps existing accounts, recipes and ratings. New schema changes go in a new `src/init_data/zz_NNN_*.sql` file.
 
-### Sessions in production
+### Environment variables
 
-The server applies pending migrations at startup. You can also run `npm run migrate` as a pre-deploy step. Point every web process at the same PostgreSQL database and configure the same long, random `SESSION_SECRET` (at least 16 characters; example placeholders are rejected in production) across instances and restarts.
-Sessions are stored in PostgreSQL (`app_sessions`) with sliding expiry updates (`touch()`) and expire after seven days.
-
-Run hosted instances with `NODE_ENV=production` and serve the site over HTTPS.
-If a reverse proxy terminates HTTPS, set `SESSION_TRUST_PROXY` to the proxy's address or a narrow CIDR, and configure the proxy to overwrite `X-Forwarded-Proto`. For a proxy on the same host, use `loopback` when the proxy is the only process that should forward traffic. Local Compose defaults to `NODE_ENV=${NODE_ENV:-development}` over HTTP.
-
-## Recipe nutrition, collections and profiles (#5, #11 and #12)
-
-- **Recipes** (`/recipes`): browse database recipes by title, ingredient, or cuisine and
-  sort by date, name or your rating. Results are paginated, 12 at a time.
-- **Cook with what you have** (`/recipes/pantry`): enter up to eight ingredient names. Complete matches appear first, with missing ingredients listed on other results.
-- **Recipe detail** (`/recipes/:recipeId`): ingredients, directions, your existing
-  rating, save/remove buttons and nutrition. Recipe authors can edit nutrition and recipe details.
-- **My Recipes** (`/my-recipes`): a private Saved tab and Rated tab with separate
-  counts, search and sorting, plus cuisines tried and a ranked rating list.
-  Removing a bookmark does not remove a rating.
-- **Profile** (`/profile` or `/profile/:username`): membership date, followers,
-  following, posted recipes and rating history, with search and pagination.
-  Your own profile links to your private saved collection, settings and follow
-  requests. Other profiles retain follow/unfollow/request controls.
-- **Discover** (`/discover`): scroll recent recipes and switch to Following for recipes from cooks you follow.
-- **Find cooks** (`/discover/cooks`): search by username or display name. Existing `/discover?q=…` links also route to the cook directory.
-
-These pages use forest green in light mode and a black-and-white dark mode, photo-led recipe cards,
-rounded statistics and tabs, with bottom navigation on mobile. List positions
-reflect the selected sort. Rating badges display their scale.
-Bootstrap CSS is served locally from the pinned npm package, so page layouts do not
-depend on a third-party CDN being reachable.
-
-Imported `Source: ...` descriptions and raw recipe URLs are hidden in recipe reading
-copy for official catalog recipes only; author-written notes on user recipes are preserved.
-Recipe pages show the photo supplied with that recipe. Curated catalog photos link
-to the source that published the matching dish. Recipes with a missing or unavailable
-photo keep their text and actions visible. Use `zz_009_catalog_photos.sql` as the model
-for further verified catalog matches, keeping any image already assigned to a recipe.
-
-`recipes.calories` (kcal), `protein_g`, `carbs_g` and `fat_g` (grams) always refer
-to **one serving**, not the whole recipe. Values are optional, nonnegative and
-have at most two decimal places. `NULL` means unknown; zero is displayed as zero.
-The app does not estimate nutrition or call a third-party nutrition API. Recipe
-importers should populate these fields with per-serving data when available.
-
-New ratings use a 0–10 comparison score. Older ratings can still display on
-the original 1–5 scale. A fresh database loads the bundled recipe catalog at
-`/recipes`. Newly posted recipes appear alongside the imported recipes.
-Each rating comparison has its own tab URL and stays available in the same
-login session for an hour. PlateShare keeps the 20 newest comparisons in
-progress per account.
-
-### Security, CSRF, and privacy protections
-
-- **Authentication & sessions**: All application routes require login (returning `401` JSON for JSON callers and redirecting HTML requests to `/login`). `POST /login` runs constant-time `bcrypt.compare` (including a dummy cost-10 comparison for missing users), returns uniform HTTP `401` on invalid credentials, regenerates session IDs on success, and applies rate limiting (`createAuthRateLimiter`). Authenticated responses set `Cache-Control: private, no-store`.
-- **CSRF & Origin checks**: All unsafe HTTP methods (`POST`, `PUT`, `PATCH`, `DELETE`) enforce same-origin validation via `Sec-Fetch-Site` and `Origin` headers (`checkSameOrigin`). Authenticated mutations (recipes, nutrition, saves, comments, ratings, onboarding, profile details/privacy, follows/requests/followers, and logout) additionally require a session-bound `_csrf` form token or `X-CSRF-Token` header (`verifyCsrf`, verified early before Multer buffering when sent as a header).
-- **HTTP security headers & uploads**: `X-Powered-By` is disabled and strict headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`) are applied globally. External image/avatar URLs must be public `https://` URLs (blocking credentials, `localhost`, `.local`/`.internal`, and private/loopback/link-local IP literals). Uploaded images are validated and re-encoded as stripped JPEGs with `sharp`.
-- **Private accounts**: Private accounts' metadata (display name, bio, avatar, member-since date, follower/following counts), recipes, and activity are visible only to their owners and established followers. Pending follow requests do not grant access. Saved collections are always account-only. Removing a bookmark via `/unsave` works for the current user's own saved entry even after an author turns private, and **Manage unavailable bookmarks** clears inaccessible bookmarks without revealing hidden recipe details.
-
-## AI fridge scan
-
-**What it does.** On **Cook with what you have** (`/recipes/pantry`), **📷 Scan my fridge** takes a photo of
-your fridge, pantry or counter. Google Gemini lists the food it can see, and PlateShare matches each name
-to its ingredients catalog. Matched ingredients appear as checkboxes, the most confident first, and up to
-eight are checked for you. Ingredients we don't have in the catalog appear greyed out as
-"not in our catalog". Gemini also adds one or two short cooking ideas under "Suggested by AI". Nothing is
-searched until you choose **Find recipes**, which runs the existing pantry search with the ingredients you
-left checked. Requests use a fixed `seed`, so scanning the same photo again gives the same list; a new photo of
-the same fridge can still differ a little.
-
-**Get a key.** Open [Google AI Studio](https://aistudio.google.com/), create a **new project with no billing
-account attached**, then choose **Get API key**. Use a free-tier project: a project with billing attached
-but no credits answers every request with HTTP 402.
-
-**Configure it.** Add these to `ProjectSourceCode/.env` (see `.env.example`). Docker Compose already loads
-`.env` into the web container.
-
-| Variable | Value | Purpose |
+| Variable | Needed | Purpose |
 |---|---|---|
-| `AI_API_KEY` | your AI Studio key | Sent only in the `x-goog-api-key` header. Never logged. |
-| `AI_MODEL` | `gemini-3.5-flash-lite` | Model tried first. |
-| `AI_FALLBACK_MODEL` | `gemini-3.5-flash` | Model tried once if the first one is unavailable. |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Yes | Database connection (`db`, `5432` locally) |
+| `SESSION_SECRET` | Yes | Signs session cookies. At least 16 characters; placeholder values are rejected in production. |
+| `NODE_ENV` | Hosted | Set `production` when hosted |
+| `PORT` | Hosted | Port to listen on (defaults to 3000) |
+| `SESSION_TRUST_PROXY` | Hosted | Set when an HTTPS proxy sits in front of the app |
+| `AI_API_KEY`, `AI_MODEL`, `AI_FALLBACK_MODEL` | Optional | Gemini key and models for the fridge scan and YouTube import |
+| `INSTACART_API_KEY`, `INSTACART_ENVIRONMENT` | Optional | Send the cart to Instacart |
+| `KROGER_CLIENT_ID`, `KROGER_CLIENT_SECRET`, `KROGER_REDIRECT_URI` | Optional | Send the cart to a Kroger account |
+| `APP_TIMEZONE` | Optional | Time zone for cooking streaks (defaults to `America/Denver`) |
 
-Without a key the rest of the site works normally, and the scanner shows its "busy" message.
+Git ignores `.env`. Only `.env.example` and `.env.test.example` are committed.
 
-**Render.** In the Render dashboard, open the web service, go to **Environment**, add all three variables
-and save. Render redeploys with them.
+## Run the tests
 
-**When Gemini is unavailable.** A busy answer (HTTP 429 or 503) is retried once after about 1.5 s. If it
-still fails, the fallback model is tried once. If that fails too, or the whole call takes more than 15 s,
-the page says *"The scanner is busy right now. Add ingredients by hand or try again in a minute."* and the
-manual ingredient form keeps working. A bad key or unknown model fails at once without retrying. Each
-account can scan once every 10 seconds.
+The main suite runs the real Express app, templates, sessions and SQL against an in-memory PostgreSQL (PGlite), so it needs no Docker:
 
-**Privacy.**
-
-- The photo is kept in memory only. It is re-encoded to a JPEG of at most 1024 px, which strips EXIF data
-  such as GPS location, and it is never written to disk or the database.
-- Only the re-encoded photo and a fixed prompt are sent to Gemini: no username, email or account ID.
-- Gemini free-tier requests may be used by Google to improve its products. The scan form says so, and
-  people shouldn't scan anything they wouldn't want Google to see.
-
-**30-second demo.**
-
-1. Sign in and open **Cook with what you have**.
-2. Under **📷 Scan my fridge**, take or choose a photo of a fridge and select **Scan photo**. The button
-   changes to "Scanning…".
-3. A few seconds later, **Fridge scan results** lists what Gemini spotted. Matched ingredients are checked,
-   unknown ones are greyed out, and two cooking ideas appear under "Suggested by AI".
-4. Uncheck one ingredient and select **Find recipes**. The pantry search lists recipes, complete matches
-   first.
-5. To show the fallback, remove `AI_API_KEY`, restart, and scan again: you get the friendly "busy" message
-   and can still type ingredients by hand.
-
-**Code.** `src/ai/fridgeScan.js` (Gemini client and prompt), `src/recipes/pantryScan.js` (route and upload
-handling), `src/recipes/ingredientMatch.js` (catalog matching and the view model),
-`src/views/partials/pantry-scan-results.hbs` and `src/resources/js/fridge-scan.js` (results UI). Run
-`npm run test:ai` for its tests, which use a stubbed scanner and never call Gemini.
-
-## Testing
-
-With Node.js 22.23.5+ (or Node.js 24), install dependencies and run the Node test suite:
-
-```sh
+```bash
 cd ProjectSourceCode
 npm ci
 npm run test:node
 ```
 
-`npm run test:node` runs the production Express app, sessions, Handlebars templates, and SQL against an in-memory PostgreSQL engine (PGlite), so it does not need Docker or modify your local database.
+Smaller groups:
 
-Targeted test scripts:
+| Command | Covers |
+|---|---|
+| `npm run test:security` | Sessions, passwords and security hardening |
+| `npm run test:recipes` | Recipes, posting, photos, ratings, nutrition, pantry and comments |
+| `npm run test:profile` | Profiles, privacy, follows and profile photos |
+| `npm run test:onboarding` | New-user onboarding |
+| `npm run test:discover` | Discover and Following feeds and cook search |
+| `npm run test:theme` | Light, dark and System appearance |
+| `npm run test:ai` | Fridge scan with a stubbed Gemini (no real API calls) |
 
-- `npm run test:security` — session security, password security, persistent sessions, and security hardening
-- `npm run test:recipes` — recipes, posting, photos, presentation, ratings, nutrition, pantry, and comments
-- `npm run test:profile` — profiles, follow/privacy transitions, and profile photos
-- `npm run test:onboarding` — multi-step onboarding flows
-- `npm run test:discover` — Discover and Following feeds and cook search
-- `npm run test:theme` — theme preference persistence
-- `npm run test:ai` — AI fridge scan: Gemini client, scan route and catalog matching, and the results UI
+The Lab 10 Mocha suite (`test/*.spec.js`) runs against a separate PostgreSQL 17 test database in Docker:
 
-Full integration suite:
+```bash
+cp .env.test.example .env.test   # then set the passwords
+docker compose -p plateshare-lab10 -f docker-compose.test.yaml up -d --wait db-test
+docker compose -p plateshare-lab10 -f docker-compose.test.yaml run --rm --no-deps tests npm ci
+docker compose -p plateshare-lab10 -f docker-compose.test.yaml run --rm --no-deps tests npm test
+```
 
-- `npm run test:lab10` — runs the Mocha suite (`test/**/*.spec.js`) against an isolated PostgreSQL 17 database. Requires `NODE_ENV=test` and a `POSTGRES_DB` name ending in `_test` (see `ProjectSourceCode/test/README.md`).
-- `npm test` — runs `npm run test:lab10` followed by `npm run test:node`.
+`npm test` runs the Mocha suite and then `test:node`. GitHub Actions runs a syntax check, loads every SQL file into PostgreSQL 17 and runs `npm test` on every pull request and every push to `main`. Test results are in [`MilestoneSubmissions/TestResults.md`](MilestoneSubmissions/TestResults.md), and the Lab 10 details are in [`ProjectSourceCode/test/README.md`](ProjectSourceCode/test/README.md).
 
-GitHub Actions (`.github/workflows/test.yml`) runs a static `node --check` syntax check across `src/` and `test/`, applies all `src/init_data/*.sql` scripts to PostgreSQL 17, and runs `npm test`.
+## Deployment
 
-See the implementation map for feature boundaries, wireframes, and manual checks: [Implementation map](docs/assigned-features.md).
-See the review history and future roadmap: [Code review and roadmap](docs/next-iteration.md).
+PlateShare runs on [Render](https://render.com/) as a Node web service with a Render PostgreSQL database.
 
-## Where stuff is
+**Live URL:** https://REPLACE-WITH-RENDER-URL.onrender.com
 
-- `ProjectSourceCode/src/index.js` — environment validation, PostgreSQL connection pool, server startup, and graceful `SIGTERM`/`SIGINT` shutdown
-- `ProjectSourceCode/src/app.js` — Express setup, security/session/CSRF/origin middleware, router wiring, 404 fallback, and global error handler
-- `ProjectSourceCode/src/routes/auth.js` — login, registration, logout, and `/welcome` routes
-- `ProjectSourceCode/src/profiles/` — profile pages, settings, follow/privacy routes (`router.js`), cook directory, profile content queries, and avatar photo helpers
-- `ProjectSourceCode/src/recipes/` — recipe catalog, shared query helpers (`query.js`), visibility policy, pantry search, ratings, comments, discover feed, compose, and photo serving
-- `ProjectSourceCode/src/onboarding/` — multi-step onboarding routes and profile detail validation
-- `ProjectSourceCode/src/db/migrate.js` — transactional `schema_migrations` runner (`npm run migrate`)
-- `ProjectSourceCode/src/lib/` — shared HTTP helpers (`http.js`) and safe external URL validation (`urls.js`)
-- `ProjectSourceCode/src/middleware/` — auth guard (`auth.js`), CSRF + same-origin checks (`csrf.js`), security headers + auth rate limiter (`security.js`)
-- `ProjectSourceCode/src/sessions.js` — PostgreSQL-backed `express-session` store with `touch()` and expired-session pruning
-- `ProjectSourceCode/src/photos.js` — shared Multer upload middleware (`createImageUpload`) and `sharp` raster encoding
-- `ProjectSourceCode/src/views` & `ProjectSourceCode/src/resources` — Handlebars templates, stylesheets, and client-side JavaScript
-- `ProjectSourceCode/src/init_data` — base schema (`create.sql`), catalog seed (`insert.sql`), and numbered `zz_*.sql` migrations
-- `MilestoneSubmissions` — project docs
-- `TeamMeetingLogs` — meeting notes
+Render's free tier puts the app to sleep after a quiet period, so the first visit can take about a minute.
+
+To deploy your own copy on Render:
+
+1. Create a Render PostgreSQL database.
+2. Create a Render web service from this repository with root directory `ProjectSourceCode`, build command `npm ci` and start command `npm start`. The start command applies any pending migrations before the server accepts requests.
+3. Under **Environment**, add the `POSTGRES_*` values from the database's dashboard, a long random `SESSION_SECRET`, `NODE_ENV=production`, and any optional AI or shopping keys from the table above.
+4. Load the schema and catalog once by running each file in `src/init_data/` against the database in order, for example with `psql "$EXTERNAL_DATABASE_URL" -f <file>`. Keep the database URL out of the repository.
+
+## AI features
+
+Both AI features use the Google Gemini API and the same three variables. To get a key, open [Google AI Studio](https://aistudio.google.com/), create a project **with no billing account attached**, and choose **Get API key**. A project with billing but no credits returns HTTP 402 for every request.
+
+```bash
+AI_API_KEY=your-key
+AI_MODEL=gemini-3.5-flash-lite
+AI_FALLBACK_MODEL=gemini-3.5-flash
+```
+
+**Fridge scan** (Recipes, then **Cook with what you have**, then **Scan my fridge**). Upload a photo of a fridge, pantry or counter. Gemini lists the food it sees, PlateShare matches each item to its ingredient catalog, and up to eight are pre-checked. You uncheck anything wrong and choose **Find recipes**. Gemini also suggests one or two cooking ideas. A fixed seed makes the same photo give the same list each time.
+
+**YouTube import** (Recipes, then **Import from YouTube**). Paste a YouTube video or Shorts link. Gemini writes out only the ingredients and steps the video shows or says, and you check the draft before you post it.
+
+**When Gemini is unavailable:** a busy answer is retried once, then the fallback model is tried. If the fridge scan still fails, or takes longer than 15 seconds, the page says the scanner is busy and the manual ingredient form keeps working.
+
+**Privacy:** photos stay in memory, are shrunk to 1024 px and have EXIF (including GPS) removed, and are never saved. No username, email or account ID is sent to Gemini. Google may use free-tier requests to improve its products, and the scan form says so.
+
+The prompts, a real request and response, and the build transcripts are in [`genAI_usage_extra_credit.txt`](genAI_usage_extra_credit.txt).
+
+## Repository layout
+
+```text
+plateshare/
+├── ProjectSourceCode/          the application
+│   ├── docker-compose.yaml     app + PostgreSQL for local development
+│   ├── docker-compose.test.yaml  isolated database for the Lab 10 tests
+│   ├── package.json
+│   ├── src/
+│   │   ├── index.js            config, database pool, startup and migrations
+│   │   ├── app.js              Express setup, security middleware, routers
+│   │   ├── routes/ profiles/ recipes/ planner/ onboarding/ notifications/ tour/
+│   │   ├── ai/                 Gemini clients (fridge scan, YouTube import)
+│   │   ├── middleware/ lib/ db/
+│   │   ├── init_data/          create.sql, insert.sql, zz_*.sql migrations
+│   │   ├── views/              Handlebars layouts, pages and partials
+│   │   └── resources/          CSS, client-side JavaScript, images
+│   └── test/                   node:test (*.test.js) and Mocha (*.spec.js) suites
+├── MilestoneSubmissions/       proposal, final report, UAT plan and results,
+│                               release notes, wireframes, use case diagrams, docs
+├── TeamMeetingLogs/            weekly TA meeting minutes
+├── VideoDemo/                  the demo video
+├── genAI_usage_extra_credit.txt
+└── README.md
+```
+
+## Documentation
+
+- [Final project report](MilestoneSubmissions/ProjectReport_014-1.pdf)
+- [UAT plan](MilestoneSubmissions/UAT_Plan.md) and [test results](MilestoneSubmissions/TestResults.md)
+- [Weekly release notes](MilestoneSubmissions/ReleaseNotes.md)
+- [Implementation map](MilestoneSubmissions/Documentation/implementation-map.md): features, data model and privacy rules
+- [Code review history and roadmap](MilestoneSubmissions/Documentation/code-review-and-roadmap.md)
+- [Wireframes](MilestoneSubmissions/Wireframes/) and [use case diagrams](MilestoneSubmissions/)
+- [Meeting minutes](TeamMeetingLogs/)
+- [Project board](https://github.com/users/ruma2061/projects/3)
 
 ## Contributing
 
-Make your own branch, don't push to `main`. Open a PR and get someone to review it before merging.
-
-## Recipe comments (#17)
-
-Logged-in users can comment on recipes they can view, including official recipes,
-their own recipes, public recipes and recipes from private accounts they follow.
-Pending follow requests do not grant access. Comments show the author and UTC time,
-preserve line breaks, and display newest first with 50 comments per page.
-Comments must contain 1–2,000 Unicode characters after trimming whitespace.
-
-Run `npm run migrate` from `ProjectSourceCode` to apply all pending migrations (including `zz_004_recipe_comments.sql` through `zz_014_schema_integrity_and_indexes.sql`), and run `npm run test:node` (or `npm test` with a PostgreSQL `_test` database) to verify comments, privacy, CSRF, rendering, and existing features.
+Work on your own branch and never push to `main`. Open a pull request, make sure CI passes, and get a teammate's review before merging.

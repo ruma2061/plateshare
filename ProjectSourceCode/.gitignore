@@ -1,0 +1,19 @@
+# Dependencies (installed with `npm ci`)
+node_modules/
+
+# Local secrets: only the *.example files are committed
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Local helper that contains the Render database URL. Never commit it.
+init_db.sh
+
+# Test and build artifacts
+coverage/
+.nyc_output/
+*.log
+
+# OS clutter
+.DS_Store
