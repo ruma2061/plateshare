@@ -4,7 +4,7 @@
 
 PlateShare is a social recipe book for people who want to cook more at home. You can find recipes by what is already in your fridge, rate dishes by comparing them with ones you have tried, and follow friends to see what they are cooking. You can also plan the week's meals and send the ingredients to a grocery cart.
 
-**Live app:** https://REPLACE-WITH-RENDER-URL.onrender.com (hosted on Render, free tier: the first load after a quiet period can take about a minute)
+**Live app:** https://plateshare-t4z0.onrender.com (hosted on Render, free tier: the first load after a quiet period can take about a minute)
 
 CSCI 3308, Section 014, Team 01 (Kalshi). Final report: [`MilestoneSubmissions/ProjectReport_014-1.pdf`](MilestoneSubmissions/ProjectReport_014-1.pdf).
 
@@ -151,7 +151,7 @@ docker compose -p plateshare-lab10 -f docker-compose.test.yaml run --rm --no-dep
 
 PlateShare runs on [Render](https://render.com/) as a Node web service with a Render PostgreSQL database.
 
-**Live URL:** https://REPLACE-WITH-RENDER-URL.onrender.com
+**Live URL:** https://plateshare-t4z0.onrender.com
 
 Render's free tier puts the app to sleep after a quiet period, so the first visit can take about a minute.
 
@@ -180,7 +180,7 @@ AI_FALLBACK_MODEL=gemini-3.5-flash
 
 **Privacy:** photos stay in memory, are shrunk to 1024 px and have EXIF (including GPS) removed, and are never saved. No username, email or account ID is sent to Gemini. Google may use free-tier requests to improve its products, and the scan form says so.
 
-The prompts, a real request and response, and the build transcripts are in [`genAI_usage_extra_credit.txt`](genAI_usage_extra_credit.txt).
+The prompts and a real request and response are in [`genAI_usage_extra_credit.txt`](genAI_usage_extra_credit.txt).
 
 ## Repository layout
 

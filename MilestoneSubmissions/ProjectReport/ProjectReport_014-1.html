@@ -254,11 +254,16 @@
   <tr><td>UAT-05 Approve follow</td><td>The private account's owner approves a request; the follower gains access</td><td>server.spec follow request; profiles "follow and privacy routes update access"</td><td class="ok">Pass</td></tr>
   <tr><td>UAT-06 Private content</td><td>Private recipes stay hidden from non-followers, including direct URLs</td><td>profiles "content and counts stay hidden"; recipe-posting; postgres-replicas.spec</td><td class="ok">Pass</td></tr>
 </table>
-<div class="todo-box small"><b>Team: real-user observations go here.</b> For each tester outside the team (T1, T2 and so on), record what they did, their reasoning, whether their behavior matched the use case, the reason for any deviation, and what you changed as a result. Copy the finished table from section 4 of <code>TestResults.md</code>. Do not invent results.</div>
+<p class="small" style="margin-bottom:3pt"><b>Testing with real users.</b> Classmates from outside the team created accounts on PlateShare in the Engineering Center (full notes in section 4 of <code>TestResults.md</code>):</p>
+<table class="small">
+  <tr><th style="width:17%">Case</th><th>What testers did and what we saw</th><th style="width:9%">Matched?</th><th>Deviation and reason</th><th>Change made</th></tr>
+  <tr><td>UAT-01 Register</td><td>Created their own accounts and got into the app</td><td class="ok">Yes</td><td>None</td><td>None</td></tr>
+  <tr><td>Account privacy (UAT-05/06)</td><td>Got confused navigating the app, especially account privacy: what public and private mean for their account</td><td>No</td><td>New accounts went straight to the profile page; nothing walked users through privacy</td><td>New-user onboarding (PR #45): Profile, Friends and Taste steps that explain public and private accounts and follow requests as the user chooses. 11 tests.</td></tr>
+</table>
 
 <!-- ============ deployment ============ -->
 <h2>Deployment</h2>
-<p><b>Live app:</b> <span class="todo">https://REPLACE-WITH-RENDER-URL.onrender.com</span>. Open it and choose <b>Register</b> to create an account. Render's free tier puts the app to sleep after a quiet period, so the first visit can take about a minute.</p>
+<p><b>Live app:</b> <a href="https://plateshare-t4z0.onrender.com">https://plateshare-t4z0.onrender.com</a>. Open it and choose <b>Register</b> to create an account. Render's free tier puts the app to sleep after a quiet period, so the first visit can take about a minute.</p>
 <p>PlateShare runs on <b>Render</b> as a Node web service connected to a Render PostgreSQL database. The schema and 1,427-recipe catalog were loaded from <code>src/init_data/</code>, and the server applies any new <code>zz_*.sql</code> migration when it starts. The database password, session secret and the Gemini, Instacart and Kroger keys are set only in Render's Environment settings, never in Git.</p>
 <p><b>Run it locally:</b> install Docker Desktop, then <code>cd ProjectSourceCode</code>, <code>cp .env.example .env</code> (set a database password and session secret), run <code>docker compose up</code>, and open <code>http://localhost:3000</code>. The README has the full steps.</p>
 
@@ -283,7 +288,7 @@
   <b>Different from a tutorial app</b>
   <div>PlateShare goes well beyond create, read, update and delete. It has a pairwise-comparison rating algorithm that produces personal 0 to 10 scores, AI vision that matches fridge items to a catalog of 1,427 recipes, and AI recipe import from YouTube. A privacy model with follow requests is enforced in every query. A meal planner merges ingredients into a cart and checks out through two real grocery APIs, Instacart and Kroger OAuth. Streaks, kitchen ranks and cook-voted difficulty add motivation. It is hardened with CSP, CSRF tokens, rate limiting and session regeneration, and checked by 256 automated tests in CI.</div>
   <b>Testing with the target audience</b>
-  <div class="todo-box" style="margin:0"><b>Team:</b> summarize the sessions with students outside the team: who they were (for example "3 CU students who cook 2 to 4 times a week"), the tasks you gave them (such as scanning a fridge photo, finding a recipe, rating it, and planning it into the week), what you saw, and what you changed. Use only real observations.</div>
+  <div>Classmates, students like the people PlateShare is for, created accounts and used the app in the Engineering Center. Signing up worked, but account privacy confused them, so we added a three-step onboarding flow (PR #45) that explains public and private accounts as a new user chooses. Details are in Test Results.</div>
 </div>
 <p class="small muted" style="margin-top:6pt">Sources: (1) USDA, "Food Waste FAQs," usda.gov/foodwaste/faqs. (2) Instacart, "62% of Americans Are Confident in the Kitchen: 2025 Survey" (1,011 U.S. adults, September 2025), company.instacart.com/ideas/cooking-at-home-survey. (3) CBS Minnesota (May 9, 2018), "Survey: Nearly Two-Thirds Of Americans Stressed By Meal Planning," reporting a survey by Innit.</p>
 
@@ -310,7 +315,7 @@
   <li><b>Useful and grounded:</b> AI output only fills a form the user confirms. Unknown items are greyed out as "not in our catalog", vague items such as "juice" ask the user to clarify, and a fixed seed makes repeat scans of a photo agree.</li>
   <li><b>Reliable:</b> JSON mode with a response schema, defensive parsing, one retry, a fallback model and a 15-second limit. If Gemini fails, the page says the scanner is busy and the manual form keeps working. 38 tests use a stubbed Gemini.</li>
   <li><b>Private:</b> photos are re-encoded to 1024 px with EXIF (including GPS) removed and never stored. No user data is sent. The UI says Google may use free-tier requests.</li>
-  <li><b>Reproducible and documented:</b> setup is in the README's "AI features" section. <code>genAI_usage_extra_credit.txt</code> has the prompts, a real request and response, and the Claude Code build transcripts.</li>
+  <li><b>Reproducible and documented:</b> setup is in the README's "AI features" section. <code>genAI_usage_extra_credit.txt</code> has the prompts and a real request and response.</li>
 </ul>
 
 <h2>Extra Credit 4: Professional Repository Organization</h2>

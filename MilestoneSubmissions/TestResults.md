@@ -11,7 +11,7 @@ Team 014-1 (Kalshi). This document records the results of the automated tests an
 | Full CI (`npm test`: syntax check, all SQL loaded into PostgreSQL 17, both suites) | [GitHub Actions run on `139516a`](https://github.com/ruma2061/plateshare/actions/runs/47226578222) | **Success** |
 | CI history | All 68 completed workflow runs on pull requests and `main` | 68 successful |
 | UAT acceptance criteria, checked by automated tests | Local and CI | 6 / 6 criteria verified |
-| UAT sessions with real users | See section 4 | Recorded by the team in section 4 |
+| UAT session with real users | Classmates outside the team, Engineering Center (section 4) | Registration worked. Account privacy confused new testers, which led to the onboarding flow (#45) |
 
 ## 2. Automated tests
 
@@ -63,20 +63,21 @@ The Lab 10 plan listed six UAT cases. Recipe creation (UAT-03 and UAT-04) was st
 
 ## 4. UAT with real users
 
-**Environment:** the live Render deployment, Google Chrome on a laptop, and a phone browser.
-**Testers:** people outside the team who cook or use recipe sites, identified only as T1, T2 and so on.
-**For each session we record:** what the user did, why (their reasoning, in their words), whether their behavior matched the use case, the reason for any deviation, and any change we made because of it.
+**Where:** the Engineering Center on campus.
+**Testers:** classmates from outside our team. Each one created their own PlateShare account and then used the app.
+**What we looked for:** whether a new user could register (UAT-01) and then find their way around their account, including the privacy behavior that UAT-05 and UAT-06 cover.
 
-> **Team: fill in this section from your real test sessions before you build the final PDF.** Do not invent results. If teammates had to act as testers, say so here.
+| Case | What the testers did | What we observed | Matched the use case? | Deviation and reason | Change made |
+|---|---|---|---|---|---|
+| UAT-01 Register an account | Created their own accounts | Registration worked and they got into the app | Yes | None | None |
+| Account privacy (UAT-05, UAT-06) | Tried to find their way around their new account and its privacy | They got confused about how to navigate the app, especially account privacy: what public and private accounts mean and how they affect the account | No | At the time, a new account went straight to its profile page. Nothing walked a new user through privacy, so they had to work it out on their own. | We built a new-user onboarding flow ([#45](https://github.com/ruma2061/plateshare/pull/45)), described below |
 
-| Case | Tester | Date | What the user did | User's reasoning | Matched the use case? | Deviation and reason | Change made |
-|---|---|---|---|---|---|---|---|
-| UAT-01 | | | | | | | |
-| UAT-02 | | | | | | | |
-| UAT-03 | | | | | | | |
-| UAT-04 | | | | | | | |
-| UAT-05 | | | | | | | |
-| UAT-06 | | | | | | | |
-| Fridge scan (extra) | | | | | | | |
+**The change: new-user onboarding.** New accounts now go through a three-step setup before reaching the rest of the app:
 
-**Overall observations:** _(team to complete)_
+1. **Profile:** display name, bio, photo, and an "Account visibility" choice that spells out the difference: *Public (anyone can see your recipes)* or *Private (only approved followers can see your recipes)*.
+2. **Friends:** suggested cooks to follow. The page explains that public accounts can be followed right away and private accounts need approval, and the button reads "Request to follow" for private accounts.
+3. **Taste:** rate a few recipes to start building the user's personal scores.
+
+A user can skip or finish at any step, and an unfinished user starts again at the profile step at their next login. The flow is covered by 11 tests in `onboarding.test.js`, including saving the privacy choice, keeping follow requests to private accounts private until approved, and accepting pending followers when a user switches back to public.
+
+**Overall observations:** creating an account worked, but account privacy confused new users when nothing explained it to them. The onboarding flow now explains privacy at the moment the user makes the choice, instead of leaving them to work it out from the profile page.
