@@ -8,7 +8,7 @@ PlateShare is a social recipe book for people who want to cook more at home. You
 
 CSCI 3308, Section 014, Team 01 (Kalshi). Final report: [`MilestoneSubmissions/ProjectReport_014-1.pdf`](MilestoneSubmissions/ProjectReport_014-1.pdf).
 
-**Presentation:** [ProjectPresentation_014-1.pdf](MilestoneSubmissions/ProjectPresentation_014-1.pdf)
+**Presentation:** [ProjectPresentation_014-1.pdf](MilestoneSubmissions/ProjectPresentation_014-1.pdf) · **Demo (2m 44s):** [Download MP4](https://raw.githubusercontent.com/ruma2061/plateshare/main/VideoDemo/PlateShare_Demo.mp4)
 
 ---
 
