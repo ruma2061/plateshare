@@ -2,7 +2,7 @@
 
 PlateShare is a social recipe book: people discover dishes, keep recipes they
 want to cook, rate meals they have tried, comment, and follow other cooks. The product
-brief is `MilestoneSubmissions/GROUP DOC-3.pdf`. The app uses Express
+brief is `MilestoneSubmissions/ProjectProposal_014-1.pdf`. The app uses Express
 and Handlebars on the server, local Bootstrap CSS plus custom CSS/JS in the browser,
 PostgreSQL-backed sessions for authentication, and PostgreSQL 17 for persistent accounts and recipe data.
 
@@ -43,9 +43,9 @@ Saved includes a generic cleanup control for unavailable bookmarks, with no priv
 
 | Reference | Corresponding app behavior |
 | --- | --- |
-| `SavedRecipeFrame.png` | Recipe-book identity, three summary counts, Saved/Rated tabs, ranked rating rows and image cards |
-| `RatingWireFrame.png` | Photo-led detail, saved state, 0–10 personal rating and pairwise comparison flow, ingredient/step/nutrition links |
-| `DiscoverWireFrame.png` | Green/cream light theme and high-contrast dark theme, rounded cards, Discover/Following tabs, and mobile navigation |
+| `Wireframes/MyRecipesWireframe.png` | Recipe-book identity, three summary counts, Saved/Rated tabs, ranked rating rows and image cards |
+| `Wireframes/RecipeRatingWireframe.png` | Photo-led detail, saved state, 0–10 personal rating and pairwise comparison flow, ingredient/step/nutrition links |
+| `Wireframes/DiscoverWireframe.png` | Green/cream light theme and high-contrast dark theme, rounded cards, Discover/Following tabs, and mobile navigation |
 
 ## Migrations & checks
 

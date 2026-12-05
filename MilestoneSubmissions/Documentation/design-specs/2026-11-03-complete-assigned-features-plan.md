@@ -58,7 +58,7 @@ Produces: `createApp(db, {sessionSecret})` and
 ## Task 3: Wireframe layouts and delivery
 
 Files: recipe/profile templates, shared navigation, recipes.css, README and
-`docs/assigned-features.md`.
+`MilestoneSubmissions/Documentation/implementation-map.md`.
 
 Consumes: Task 1/2 content and route interfaces; no new backend interfaces.
 

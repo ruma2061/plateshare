@@ -147,3 +147,19 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# ---- PlateShare additions ----
+# Example env files are tracked on purpose
+!.env.test.example
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local-only scripts that hold deployment credentials
+init_db.sh
+
+# Personal AI-assistant scratch output (not project deliverables)
+Claude outputs/

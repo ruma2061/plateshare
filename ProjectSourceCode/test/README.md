@@ -127,6 +127,10 @@ clean up their test accounts and relationships after execution.
 
 9. Verifies that a login session, a private recipe photo, and logout work across two processes sharing PostgreSQL.
 
+### Meal Planner Concurrency
+
+10. Verifies that two requests scheduling the same empty planner slot at the same time force the user to review the conflict.
+
 ## Test Data and Cleanup
 
 The integration tests use a separate PostgreSQL test database.
@@ -147,7 +151,7 @@ The test suite requires no manual database cleanup between runs.
 `npm run test:lab10` reports the Mocha results.
 
 ```text
-9 passing
+10 passing
 ```
 
 Run the test suite twice consecutively to confirm it passes without manual cleanup.
@@ -156,11 +160,11 @@ Run the test suite twice consecutively to confirm it passes without manual clean
 
 The team UAT plan is located at:
 
-`../../milestones/uat-plan.md`
+`../../MilestoneSubmissions/UAT_Plan.md` (results: `../../MilestoneSubmissions/TestResults.md`)
 
 It covers three project features with successful-task and invalid-input or alternate-path test cases.
 
-The plan is submitted with Lab 10. Actual UAT execution results will be recorded during the project testing milestone.
+The plan was submitted with Lab 10. Results are recorded in `MilestoneSubmissions/TestResults.md`.
 
 ## Additional Test Runner
 
